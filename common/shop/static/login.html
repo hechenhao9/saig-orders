@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>店主登录 · 陶仙居小店后台</title><link rel="stylesheet" href="/shop/shop.css">
+<style>body{display:flex;min-height:100vh;align-items:center;justify-content:center}.box{width:min(380px,92vw)}.box input{width:100%;font-size:18px;padding:10px}.box button{width:100%;font-size:17px;padding:10px;margin-top:12px}</style>
+</head><body>
+<div class="card box">
+  <h2 id="h">店主登录</h2>
+  <p class="note" id="hint">输入店主密码。顾客扫码点单不需要登录，后台只有店主能进。</p>
+  <input id="pw" type="password" placeholder="店主密码" autocomplete="current-password">
+  <input id="pw2" type="password" placeholder="再输一次" style="display:none;margin-top:8px">
+  <button class="primary" id="go">登录</button>
+  <p class="note" id="err" style="color:var(--bad)"></p>
+</div>
+<script src="/shop/shop.js"></script>
+<script>
+let first = false;
+(async () => {
+  const s = await api('/api/auth/state');
+  if (!s.has_owner) { first = true; $('#h').textContent = '第一次使用：设置店主密码'; $('#hint').textContent = '这台电脑就是小店后台，账目和会员数据只存在这里。先设一个店主密码（至少 4 位），以后进后台都要用。'; $('#pw2').style.display = 'block'; $('#go').textContent = '设置并进入'; }
+  $('#pw').focus();
+})();
+async function go() {
+  if (first && $('#pw').value !== $('#pw2').value) { $('#err').textContent = '两次输入不一样'; return; }
+  try { await api('/api/auth/login', {password: $('#pw').value}); location.href = new URLSearchParams(location.search).get('next') || '/admin'; }
+  catch (e) { $('#err').textContent = e.message; }
+}
+$('#go').onclick = go; document.addEventListener('keydown', e => e.key === 'Enter' && go());
+</script></body></html>
