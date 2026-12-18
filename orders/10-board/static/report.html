@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>值班日报</title><link rel="stylesheet" href="/common/saig.css">
+<style>
+body{background:#e9edf2}.page{max-width:860px;margin:20px auto;background:#fff;padding:36px 44px;border-radius:6px;box-shadow:0 2px 12px #0001}
+h1{margin:0;font-size:24px}.meta{color:#6b7280;font-size:12px;margin:4px 0 16px}
+h2{font-size:16px;border-left:4px solid #2563eb;padding-left:8px;margin:22px 0 8px}
+.sum li{margin:4px 0}.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.kp div{border:1px solid #e3e6ec;border-radius:8px;padding:8px 10px}
+.kp b{font-size:22px;display:block}.kp span{font-size:12px;color:#6b7280}
+.hours{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #ccd}.hours i{flex:1;background:#60a5fa;min-height:1px}
+.hl{display:flex;justify-content:space-between;font-size:11px;color:#6b7280}
+.tools{max-width:860px;margin:16px auto 0;display:flex;gap:8px;align-items:center}
+.ok{color:#15803d}.bad{color:#b91c1c}
+@media print{.tools{display:none}body{background:#fff}.page{box-shadow:none;margin:0;padding:0}}
+</style></head><body>
+<div class="tools"><input type="date" id="d" style="width:auto"><button class="primary" onclick="print()">打印 / 存为 PDF</button>
+  <a class="btn" id="csv">导出 CSV 明细</a><a class="btn" id="md">导出 Markdown</a><span class="note">日报每 10 分钟自动生成一次，同时保存在 data/reports/</span></div>
+<div class="page" id="p">加载中…</div>
+<script src="/static/board.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const qd = new URLSearchParams(location.search).get('date');
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$('d').value = qd || today; $('d').onchange = () => location.search = '?date=' + $('d').value;
+async function load() {
+  const d = $('d').value, r = await B.api('/api/report?date=' + d);
+  $('csv').href = B.k('/api/report.csv?date=' + d); $('md').href = B.k('/api/report.md?date=' + d);
+  const s = r.by_status, hm = Math.max(1, ...r.hourly);
+  $('p').innerHTML = `<h1>值班日报 · ${r.date}</h1><div class="meta">自动生成于 ${r.generated} · 数据来源：#01–#09 各题本机提示台账 · 所有结果为辅助提示，经人工复核</div>
+  <div class="kp"><div><b>${r.total}</b><span>提示总数</span></div><div><b>${s['待复核']}</b><span>待复核</span></div><div><b>${s['确认'] + s['已处置']}</b><span>确认（含已处置）</span></div>
+  <div><b>${s['误报']}</b><span>误报</span></div><div><b>${r.median_review_min ?? '—'}</b><span>首次复核中位(分钟)</span></div></div>
+  <h2>概况</h2><ul class="sum">${r.summary.map((x) => `<li>${B.esc(x)}</li>`).join('')}</ul>
+  <h2>分时分布</h2><div class="hours">${r.hourly.map((v, i) => `<i style="height:${v * 100 / hm}%" title="${i}时 ${v} 条"></i>`).join('')}</div><div class="hl"><span>0时</span><span>6时</span><span>12时</span><span>18时</span><span>23时</span></div>
+  <h2>分题统计</h2><table><tr><th>题号</th><th>类型</th><th>总数</th><th>待复核</th><th>确认</th><th>已处置</th><th>误报</th><th>误报率</th></tr>
+  ${r.orders.map((o) => `<tr><td>#${o.order}</td><td>${o.name}</td><td>${o.total}</td><td>${o.pending}</td><td>${o.confirmed}</td><td>${o.disposed}</td><td>${o.false}</td><td>${o.false_rate === null ? '—' : Math.round(o.false_rate * 100) + '%'}</td></tr>`).join('')}</table>
+  <h2>点位排行</h2><table><tr><th>点位</th><th>提示数</th></tr>${r.cameras.slice(0, 10).map((c) => `<tr><td>${B.esc(c.camera)}</td><td>${c.n}</td></tr>`).join('')}</table>
+  <h2>处置记录</h2>${r.disposals.length ? `<table><tr><th>时间</th><th>题号</th><th>点位</th><th>提示</th><th>处置人</th><th>处置记录</th></tr>${r.disposals.map((x) => `<tr><td>${x.time}</td><td>#${x.order}</td><td>${B.esc(x.camera)}</td><td>${B.esc(x.title)}</td><td>${B.esc(x.actor)}</td><td>${B.esc(x.note)}</td></tr>`).join('')}</table>` : '<p class="note">无</p>'}
+  <h2>交班待复核（按等级）</h2>${r.backlog.length ? `<table><tr><th>时间</th><th>等级</th><th>题号</th><th>点位</th><th>内容</th></tr>${r.backlog.map((x) => `<tr><td>${x.time}</td><td>${B.LVN[Math.min(3, x.level)]}</td><td>#${x.order}</td><td>${B.esc(x.camera)}</td><td>${B.esc(x.title)}</td></tr>`).join('')}</table>` : '<p class="note">无，全部复核完毕</p>'}
+  <h2>记录完整性</h2><p class="${r.audit.ok ? 'ok' : 'bad'}">${r.audit.ok ? '✔ 校验通过' : '✘ 校验未通过，第 ' + r.audit.broken_at + ' 条起记录被改动'}：共 ${r.audit.rows} 条操作记录，每条带前一条的 SHA-256 校验值，数据库层禁止修改和删除。</p>
+  ${r.demo ? `<p class="note">注：本日有 ${r.demo} 条演示数据。</p>` : ''}
+  <p class="note" style="margin-top:30px">值班员签字：__________　　交接班时间：__________</p>`;
+}
+load();
+</script></body></html>

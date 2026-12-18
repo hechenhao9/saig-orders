@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>预警态势大屏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07101f;color:#dbe6f5;font:15px/1.5 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;height:100vh;overflow:hidden}
+.top{display:flex;align-items:center;padding:14px 26px;background:linear-gradient(90deg,#0b2347,#07101f);border-bottom:1px solid #16345e}
+.top h1{margin:0;font-size:26px;letter-spacing:3px;color:#fff}.top .sub{margin-left:16px;color:#7fa3cf;font-size:13px}
+.top .clock{margin-left:auto;font-size:24px;font-variant-numeric:tabular-nums;color:#9cc3ff}
+.g{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:16px;padding:16px 26px;height:calc(100vh - 64px)}
+.p{background:#0c1a31;border:1px solid #17345d;border-radius:10px;padding:14px 16px;overflow:hidden;display:flex;flex-direction:column}
+.p h2{margin:0 0 10px;font-size:15px;color:#7fb0ff;font-weight:600;letter-spacing:1px}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:10px}.k div{background:#0f2342;border-radius:8px;padding:12px}
+.k b{display:block;font-size:40px;font-variant-numeric:tabular-nums;line-height:1.1}.k span{font-size:13px;color:#88a3c7}
+.c1 b{color:#ff6b5e}.c2 b{color:#ffb14a}.c3 b{color:#aab6c8}.c4 b{color:#4ade80}
+svg#map{width:100%;height:auto;border-radius:8px;opacity:.96}
+svg#map .lbl{fill:#1d2330;paint-order:stroke;stroke:#fff;stroke-width:3px}
+svg#map .pulse{animation:pl 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pl{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.bars div{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.bars i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.hours{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:6px}.hours i{flex:1;background:#2563eb;border-radius:3px 3px 0 0;min-height:2px}
+.hours i.now{background:#f59e0b}.hl{display:flex;justify-content:space-between;font-size:11px;color:#6b86ad}
+.feed{flex:1;overflow:hidden}.feed div{padding:8px 0;border-bottom:1px dashed #1c3a63;font-size:14px}
+.feed em{font-style:normal;color:#7fa3cf;margin-right:8px;font-variant-numeric:tabular-nums}.feed .s{float:right;font-size:12px;border-radius:999px;padding:1px 8px}
+.s0{background:#7f1d1d;color:#fecaca}.s1{background:#7c2d12;color:#fed7aa}.s2{background:#374151;color:#d1d5db}.s3{background:#14532d;color:#bbf7d0}
+.foot{font-size:12px;color:#55739c;margin-top:8px}.rate{font-size:30px;color:#4ade80}
+</style></head><body>
+<div class="top"><h1>公共安全预警态势</h1><span class="sub">大屏模式 · 不显示截图 · 只作辅助提示，均经人工复核</span><span class="clock" id="clock"></span></div>
+<div class="g">
+  <div class="p"><h2>今日概况（近 24 小时）</h2><div class="k" id="k"></div>
+    <h2 style="margin-top:16px">复核完成率</h2><div class="rate" id="rate"></div>
+    <h2 style="margin-top:16px">分题统计</h2><div class="bars" id="bars"></div></div>
+  <div class="p"><h2>点位态势</h2><svg id="map"></svg><h2 style="margin-top:12px">分时提示量</h2><div class="hours" id="hours"></div><div class="hl"><span>0时</span><span>6时</span><span>12时</span><span>18时</span><span>23时</span></div></div>
+  <div class="p"><h2>最新提示</h2><div class="feed" id="feed"></div><div class="foot" id="foot"></div></div>
+</div>
+<script src="/static/board.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const mapR = B.map($('map'), {labels: true});
+const SC = {'待复核': 's0', '确认': 's1', '误报': 's2', '已处置': 's3'};
+async function load() {
+  const S = await B.api('/api/state?days=1&demo=1');
+  const c = S.counts, tot = Object.values(c).reduce((a, b) => a + b, 0);
+  $('k').innerHTML = `<div class="c1"><b>${c['待复核']}</b><span>待复核</span></div><div class="c2"><b>${c['确认']}</b><span>已确认待处置</span></div>
+    <div class="c3"><b>${c['误报']}</b><span>误报</span></div><div class="c4"><b>${c['已处置']}</b><span>已处置</span></div>`;
+  $('rate').textContent = tot ? Math.round((tot - c['待复核']) * 100 / tot) + '%' : '—';
+  const mx = Math.max(1, ...Object.values(S.by_order));
+  $('bars').innerHTML = Object.entries(S.by_order).sort().map(([k, v]) => `<div><span>#${k} ${S.orders[k] || ''}</span><i style="width:${v * 100 / mx}%"></i><span>${v}</span></div>`).join('');
+  mapR(S.cameras, '');
+  const h = Array(24).fill(0); S.alerts.forEach((a) => h[new Date(a.ts * 1000).getHours()]++);
+  const hm = Math.max(1, ...h), now = new Date().getHours();
+  $('hours').innerHTML = h.map((v, i) => `<i class="${i === now ? 'now' : ''}" style="height:${v * 100 / hm}%" title="${i}时 ${v} 条"></i>`).join('');
+  $('feed').innerHTML = S.alerts.slice(0, 14).map((a) => `<div><em>${B.t(a.ts)}</em>#${a.order_no} ${B.esc(a.kind)} · ${B.esc(a.camera)}<span class="s ${SC[a.status]}">${a.status}</span></div>`).join('');
+  $('foot').textContent = '更新于 ' + B.t(Date.now() / 1000) + ' · 点位为示意图，非真实布控';
+}
+setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleDateString('zh-CN') + ' ' + d.toTimeString().slice(0, 8); }, 1000);
+B.live(load); setInterval(load, 30000);
+</script></body></html>

@@ -1,0 +1,150 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#10 统一预警看板 · 人工复核闭环</title>
+<link rel="stylesheet" href="/common/saig.css"><link rel="stylesheet" href="/static/board.css">
+</head><body>
+<header><h1>统一预警看板</h1><span class="tag">#01–#09 提示汇总 · 人工复核闭环</span>
+  <span class="tag" id="live">● 实时</span>
+  <div class="right hb">
+    <button id="bPhone">📱 手机联动</button><a class="btn" href="/screen" target="_blank">🖥 大屏</a>
+    <a class="btn" href="/report" target="_blank">📄 值班日报</a><a class="btn" id="bCsv">⬇ 导出</a>
+  </div></header>
+<div class="banner">所有结果仅为<b>辅助提示</b>，必须经值班员人工复核；系统不做人脸识别、不输出身份信息、不自动定性或处置。</div>
+<section class="top">
+  <div class="kpis4" id="kpis"></div>
+  <div class="filters">
+    <select id="fDays"><option value="1">近 24 小时</option><option value="0.125">近 3 小时</option><option value="7">近 7 天</option><option value="0">全部</option></select>
+    <select id="fOrder"><option value="">全部题号</option></select>
+    <select id="fStatus"><option value="">全部状态</option><option>待复核</option><option>确认</option><option>误报</option><option>已处置</option></select>
+    <input id="fQ" type="text" placeholder="搜索内容/点位" style="width:150px">
+    <label class="note"><input type="checkbox" id="fDemo" checked> 含演示数据</label>
+    <span id="fCam" class="chip" hidden></span>
+  </div>
+</section>
+<main class="board">
+  <div class="card mapcard"><h2>点位分布 <span class="note">点击点位筛选 · 按住 Alt 拖动调整位置</span></h2>
+    <svg id="map"></svg>
+    <div class="legend"><span><i style="background:#d93025"></i>高等级待复核</span><span><i style="background:#f07a1a"></i>较高</span><span><i style="background:#e8b500"></i>一般</span><span><i style="background:#16a34a"></i>已全部复核</span><span><i style="background:#9aa3b2"></i>无提示</span></div>
+    <div class="byorder" id="byOrder"></div>
+  </div>
+  <div class="card listcard"><h2>提示列表 <span class="note" id="nList"></span><span class="note" style="float:right">J/K 上下 · 1 确认 · 2 误报 · 3 已处置</span></h2>
+    <div id="list"></div></div>
+  <div class="card detcard" id="det"><div class="empty">在地图或列表中选择一条提示</div></div>
+</main>
+<div class="modal" id="mPhone" hidden><div class="mbox">
+  <h2>手机扫码联动</h2><div id="qr"></div><div id="qrUrl" class="note"></div>
+  <div class="code">联动码 <b id="qrCode"></b></div>
+  <p class="note" id="qrHint"></p>
+  <button onclick="mPhone.hidden=true">关闭</button></div></div>
+<div id="toast" hidden></div>
+<script src="/static/board.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let S = {alerts: [], cameras: []}, sel = null, camF = '', actor = localStorage.getItem('saig10_actor') || '';
+const render = B.map($('map'), {onPick: (n) => { camF = camF === n ? '' : n; load(); },
+  editable: (name, x, y) => B.api('/api/cameras/' + encodeURIComponent(name), {method: 'POST', body: {x, y}}).then(load)});
+function params() {
+  const p = new URLSearchParams({days: $('fDays').value, order: $('fOrder').value, status: $('fStatus').value,
+    camera: camF, q: $('fQ').value, demo: $('fDemo').checked ? 1 : 0});
+  return p.toString();
+}
+async function load() {
+  S = await B.api('/api/state?' + params());
+  $('bCsv').href = B.k('/api/report.csv');
+  if ($('fOrder').options.length === 1) for (const [k, v] of Object.entries(S.orders)) $('fOrder').add(new Option('#' + k + ' ' + v, k));
+  const c = S.counts, tot = Object.values(c).reduce((a, b) => a + b, 0);
+  $('kpis').innerHTML = [['待复核', c['待复核'], 'p'], ['确认', c['确认'], 'c'], ['误报', c['误报'], 'f'], ['已处置', c['已处置'], 'd']]
+    .map(([l, v, k]) => `<div class="kpi k-${k}" data-s="${l}"><div class="v">${v}</div><div class="l">${l}${tot ? ' · ' + Math.round(v * 100 / tot) + '%' : ''}</div></div>`).join('');
+  document.querySelectorAll('.kpi').forEach((e) => e.onclick = () => { $('fStatus').value = $('fStatus').value === e.dataset.s ? '' : e.dataset.s; load(); });
+  $('fCam').hidden = !camF; $('fCam').innerHTML = '📍 ' + B.esc(camF) + ' ✕'; 
+  const cur = S.alerts.find((a) => a.id === sel);
+  render(S.cameras, camF, cur && cur.camera);
+  const mx = Math.max(1, ...Object.values(S.by_order));
+  $('byOrder').innerHTML = Object.entries(S.by_order).sort().map(([k, v]) =>
+    `<div class="bo" data-o="${k}"><span>#${k} ${B.esc(S.orders[k] || '')}</span><b style="width:${v * 100 / mx}%"></b><em>${v}</em></div>`).join('');
+  document.querySelectorAll('.bo').forEach((e) => e.onclick = () => { $('fOrder').value = $('fOrder').value === e.dataset.o ? '' : e.dataset.o; load(); });
+  $('nList').textContent = S.alerts.length + ' 条';
+  $('list').innerHTML = S.alerts.map((a) => `<div class="it ${a.id === sel ? 'sel' : ''} lvl${a.level}" data-id="${a.id}">
+      ${a.snapshots[0] ? `<img loading="lazy" src="${B.snap(a.snapshots[0])}">` : '<div class="noimg">无图</div>'}
+      <div class="tx"><div class="t1"><span class="ono">#${a.order_no}</span> ${B.esc(a.title)}</div>
+      <div class="t2">📍 ${B.esc(a.camera)} · ${B.t(a.ts, true)} · ${B.ago(a.ts)}${a.demo ? ' · <span class="demo">演示</span>' : ''}</div></div>
+      <span class="st ${B.ST[a.status]}">${a.status}</span></div>`).join('') || '<div class="empty">当前筛选下没有提示</div>';
+  document.querySelectorAll('.it').forEach((e) => e.onclick = () => pick(+e.dataset.id));
+  if (sel && !cur) { /* keep detail */ }
+  if (!sel && S.alerts.length) pick(S.alerts.find((a) => a.status === '待复核')?.id || S.alerts[0].id);
+  else if (sel) detail(sel, true);
+}
+function pick(id) {
+  sel = id; document.querySelectorAll('.it').forEach((e) => e.classList.toggle('sel', +e.dataset.id === id));
+  const a = S.alerts.find((x) => x.id === id); render(S.cameras, camF, a && a.camera);
+  const el = document.querySelector(`.it[data-id="${id}"]`); if (el) el.scrollIntoView({block: 'nearest'});
+  detail(id);
+}
+const KEYS = {zone: '区域', cls3: '类别', kmh: '速度 km/h', nearby_people: '周边人数', down_s: '倒地时长 s', p_down: '倒地概率',
+  density: '密度 人/㎡', in_zone: '区域人数', n: '人数', dwell_s: '停留 s', radius_m: '半径 m', recent: '近 1 分钟均值', base: '基线', rise: '增量',
+  score: '置信度', why: '判断依据', note: '说明', duration_s: '持续 s', object: '物品', conf: '置信度'};
+function fields(d) {
+  return Object.entries(d || {}).filter(([k, v]) => KEYS[k] && v !== null && v !== '' && typeof v !== 'object' || (k === 'why' && v))
+    .map(([k, v]) => `<tr><th>${KEYS[k] || k}</th><td>${B.esc(Array.isArray(v) ? v.join('；') : (typeof v === 'number' ? +v.toFixed(2) : v))}</td></tr>`).join('');
+}
+async function detail(id, quiet) {
+  const a = await B.api('/api/alert/' + id);
+  if (sel !== id) return;
+  const keepNote = quiet ? ($('note') || {}).value : '';
+  const btn = (to, cls, key) => a.next.includes(to) ? `<button class="act ${cls}" data-to="${to}">${to === '待复核' ? '退回待复核' : to}<small>${key}</small></button>` : '';
+  $('det').innerHTML = `
+    <div class="dh"><span class="lv lv-${Math.min(3, a.level)}">${B.LVN[Math.min(3, a.level)]}</span>
+      <b>#${a.order_no} ${B.esc(S.orders[a.order_no] || a.kind)}</b><span class="st ${B.ST[a.status]}">${a.status}</span>${a.demo ? '<span class="demo">演示数据</span>' : ''}</div>
+    <div class="dtitle">${B.esc(a.title)}</div>
+    <div class="note">📍 ${B.esc(a.camera)} · ${B.t(a.ts, true)} · 编号 ${a.id}</div>
+    <div class="shots">${a.snapshots.map((s, i) => `<a href="${B.snap(s)}" target="_blank"><img src="${B.snap(s)}" class="${i ? 'sm' : ''}"></a>`).join('') || '<div class="noimg big">该提示未附截图</div>'}</div>
+    <table class="kv">${fields(a.detail)}</table>
+    ${a.next.length ? `<div class="review">
+      <div class="row"><input id="actor" type="text" placeholder="值班员姓名/工号" value="${B.esc(actor)}" style="width:140px">
+        <input id="note" type="text" placeholder="复核意见 / 处置记录（处置、退回必填）" style="flex:1;width:auto"></div>
+      <div class="row">${btn('确认', 'ok', '1')}${btn('误报', 'bad', '2')}${btn('已处置', 'done', '3')}${btn('待复核', 'back', '')}</div>
+      <div id="err" class="err"></div></div>` : '<div class="review note">已处置，流程结束；记录只能追加、不能修改或删除。</div>'}
+    <h3>处置记录 <span class="note">追加式，每条带校验值，不可删改</span></h3>
+    <ol class="audit">${a.audit.map((r) => `<li><b>${B.t(r.ts, true)}</b> ${B.esc(r.actor)}${r.device ? `<span class="dev">${B.esc(r.device)}</span>` : ''}
+      <span class="arrow">${r.from_status ? B.esc(r.from_status) + ' → ' : ''}${B.esc(r.to_status || '')}</span>
+      ${r.note && r.action !== '生成提示' ? `<div class="an">“${B.esc(r.note)}”</div>` : ''}<code title="${r.hash}">${r.hash.slice(0, 10)}</code></li>`).join('')}</ol>`;
+  if (keepNote && $('note')) $('note').value = keepNote;
+  document.querySelectorAll('.act').forEach((b) => b.onclick = () => act(a.id, b.dataset.to));
+}
+async function act(id, to) {
+  actor = $('actor').value.trim(); localStorage.setItem('saig10_actor', actor);
+  try {
+    await B.api(`/api/alert/${id}/action`, {method: 'POST', body: {to, note: $('note').value, actor}});
+    toast(`#${id} 已标记为「${to}」`);
+    if (to !== '已处置' && $('fStatus').value === '待复核') { const i = S.alerts.findIndex((x) => x.id === id); const nx = S.alerts[i + 1]; if (nx) sel = nx.id; }
+    $('note').value = ''; await load();
+  } catch (e) { $('err').textContent = e.message; }
+}
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 2600); }
+['fDays', 'fOrder', 'fStatus', 'fDemo'].forEach((i) => $(i).onchange = load);
+$('fQ').oninput = () => { clearTimeout($('fQ')._h); $('fQ')._h = setTimeout(load, 250); };
+$('fCam').onclick = () => { camF = ''; load(); };
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const i = S.alerts.findIndex((a) => a.id === sel);
+  if (e.key === 'j' && S.alerts[i + 1]) pick(S.alerts[i + 1].id);
+  if (e.key === 'k' && i > 0) pick(S.alerts[i - 1].id);
+  const m = {'1': '确认', '2': '误报', '3': '已处置'}[e.key];
+  if (m && sel) { const b = document.querySelector(`.act[data-to="${m}"]`); if (b) b.click(); }
+});
+$('bPhone').onclick = async () => {
+  const r = await B.api('/api/link'); $('qr').innerHTML = r.svg; $('qrUrl').textContent = r.url; $('qrCode').textContent = r.code;
+  $('qrHint').innerHTML = r.lan ? '手机连同一 Wi-Fi，用相机扫码即可复核；手机上的操作会实时出现在这里。'
+    : '当前只监听本机。要让手机联动，请用 <code>python run.py 10 lan</code> 启动（仅在可信的自用局域网内使用）。本机可直接打开 <a href="/m" target="_blank">手机版页面</a> 预览。';
+  $('mPhone').hidden = false;
+};
+let lastV = null;
+B.live((v) => {
+  $('live').textContent = '● 实时 ' + B.t(Date.now() / 1000);
+  if (lastV && (v.audit > lastV.audit || v.alerts > lastV.alerts)) {
+    toast(v.alerts > lastV.alerts ? `收到 ${v.alerts - lastV.alerts} 条新提示` : '复核记录已更新（含手机端操作）');
+    load();
+  }
+  lastV = v;
+});
+load();
+</script></body></html>
