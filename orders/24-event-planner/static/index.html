@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文化活动策划和报名助手 · 墨以文化</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23963c2b%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="seal" aria-hidden="true">江岸<br>老街</div>
+  <div>
+    <h1>文化活动策划和报名助手</h1>
+    <div class="sub">江岸区墨以文化 · 输入主题出策划案、文案、海报；报名、候补、提醒、签到、小结一条龙</div>
+  </div>
+  <div class="sp"></div>
+  <span id="badges"></span>
+</header>
+<div class="wrap">
+  <aside class="side">
+    <button class="primary" id="btn-new" style="width:100%">＋ 新建活动</button>
+    <h3>我的活动（每个活动的数据互相隔离）</h3>
+    <div id="evlist"></div>
+    <p class="muted small" style="margin-top:18px">管理功能只在本机可用；手机只能打开报名页和自己的个人页。</p>
+  </aside>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<script src="/static/console.js"></script>
+</body>
+</html>
