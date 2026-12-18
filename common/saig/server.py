@@ -63,3 +63,55 @@ def run(app: FastAPI, port: int, open_browser: bool = True):
         except Exception:
             pass
     uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+def add_ops_routes(app: FastAPI, order_no: str) -> None:
+    """Routes every public-safety app shares: /health, alert ledger (+CSV), review and snapshots."""
+    import csv
+    import io
+    import os
+    import sys
+    import time
+
+    from fastapi.responses import Response
+
+    from . import db
+
+    def fmt(ts):
+        return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)) if ts else ""
+
+    @app.get("/health")
+    def health():
+        sys.path.insert(0, str(ROOT / "tools"))
+        from check_models import check  # noqa: PLC0415
+
+        problems = check()
+        return {"ok": not problems, "order": order_no, "production": os.environ.get("SAIG_PRODUCTION") == "1",
+                "models_ok": not problems, "model_problems": problems}
+
+    @app.get("/api/alerts")
+    def alerts():
+        return db.list_alerts(50, order_no=order_no)
+
+    @app.post("/api/alerts/{aid}")
+    def review(aid: int, body: dict):
+        db.review(aid, body.get("status", "确认"), body.get("note", ""))
+        return {"ok": True}
+
+    @app.get("/api/alerts.csv")
+    def alerts_csv():
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["编号", "时间", "摄像头", "等级", "内容", "复核状态", "复核人", "复核时间", "备注"])
+        for a in db.list_alerts(10000, order_no=order_no):
+            w.writerow([a["id"], fmt(a["ts"]), a["camera"], a["level"], a["title"], a["status"], a["reviewer"],
+                        fmt(a["reviewed_ts"]), a["note"]])
+        return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f"attachment; filename=saig{order_no}_alerts.csv"})
+
+    @app.get("/snap/{name}")
+    def snap(name: str):
+        p = db.SNAP / Path(name).name
+        if not p.exists():
+            raise HTTPException(404)
+        return FileResponse(p)

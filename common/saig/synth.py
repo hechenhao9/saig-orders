@@ -115,3 +115,33 @@ def sources_used() -> list[str]:
     names = sorted({n for _, n in crops(0)} | {n for _, n in crops(2, min_h=60, max_ratio=9)}
                    | {n for _, n in crops(1, min_h=60, max_ratio=9)})
     return names
+
+
+CROPS = ROOT / "datasets" / "coco_crops"
+SCALE = {"person": 1.0, "car": 0.85, "bus": 1.45, "truck": 1.3, "bicycle": 0.68, "motorcycle": 0.72}
+
+
+@lru_cache(maxsize=8)
+def pool(kind: str) -> list[Image.Image]:
+    """Clean COCO val2017 crops of one class (see tools/make_crops.py)."""
+    files = sorted((CROPS / kind).glob("*.png"))
+    return [Image.open(f).convert("RGB") for f in files]
+
+
+def compose2(agents: list[dict], seed: int = 7, mark: str = "合成示意 · COCO 公开图片拼贴",
+             bg: Image.Image | None = None) -> Image.Image:
+    """Like compose() but with the COCO val crop pools. agent: kind, idx, x, y (ground point), flip."""
+    img = (bg or background(seed)).copy()
+    for a in sorted(agents, key=lambda a: a["y"]):
+        p = pool(a.get("kind", "person"))
+        crop = p[a["idx"] % len(p)]
+        if a.get("flip"):
+            crop = crop.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        base_h = height_at(a["y"]) * SCALE.get(a.get("kind", "person"), 1.0) * a.get("scale", 1.0)
+        s = base_h / crop.height
+        c = crop.resize((max(1, int(crop.width * s)), max(1, int(crop.height * s))))
+        img.paste(c, (int(a["x"] - c.width / 2), int(a["y"] - c.height)))
+    d = ImageDraw.Draw(img)
+    d.rectangle([W - 380, H - 34, W, H], fill=(0, 0, 0))
+    d.text((W - 372, H - 30), mark, fill=(255, 255, 255), font=font(20))
+    return img

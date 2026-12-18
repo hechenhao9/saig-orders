@@ -1,0 +1,68 @@
+{
+ "generated": "2026-12-18 14:59",
+ "hardware": "x86_64 CPU，无 GPU",
+ "model": "yolo11m.pt @960, conf 0.35",
+ "accuracy": {
+  "images": 60,
+  "per_class_all_sizes": {
+   "行人": {
+    "tp": 177,
+    "fp": 52,
+    "fn": 75,
+    "precision": 77.3,
+    "recall": 70.2,
+    "F1": 73.6
+   },
+   "机动车": {
+    "tp": 172,
+    "fp": 27,
+    "fn": 59,
+    "precision": 86.4,
+    "recall": 74.5,
+    "F1": 80.0
+   },
+   "非机动车": {
+    "tp": 28,
+    "fp": 5,
+    "fn": 27,
+    "precision": 84.8,
+    "recall": 50.9,
+    "F1": 63.6
+   }
+  },
+  "recall_by_size": {
+   "small": 54.4,
+   "medium": 85.3,
+   "large": 77.8
+  },
+  "medium_large": {
+   "tp": 247,
+   "fp": 36,
+   "fn": 52,
+   "confused": 0,
+   "precision": 87.3,
+   "recall": 82.6,
+   "F1": 84.9
+  },
+  "ms_mean": 361,
+  "ms_max": 438
+ },
+ "replay": {
+  "minutes": 60,
+  "stills": 360,
+  "step_s": 10,
+  "confirm_frames": 2,
+  "true_events": 11,
+  "detected_events": 10,
+  "recall_pct": 90.9,
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "missed": [
+   {
+    "start_s": 140,
+    "kind": "car"
+   }
+  ],
+  "false_alarm_list": []
+ }
+}

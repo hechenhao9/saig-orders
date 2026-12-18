@@ -1,0 +1,1533 @@
+{
+ "source": "COCO val2017 (CC BY 4.0)",
+ "counts": {
+  "person": 160,
+  "bicycle": 25,
+  "car": 19,
+  "motorcycle": 38,
+  "bus": 38,
+  "truck": 24
+ },
+ "crops": [
+  {
+   "file": "person/139_7.png",
+   "class": "person",
+   "coco_image_id": 139
+  },
+  {
+   "file": "person/785_0.png",
+   "class": "person",
+   "coco_image_id": 785
+  },
+  {
+   "file": "person/1000_15.png",
+   "class": "person",
+   "coco_image_id": 1000
+  },
+  {
+   "file": "person/1490_0.png",
+   "class": "person",
+   "coco_image_id": 1490
+  },
+  {
+   "file": "bus/1584_0.png",
+   "class": "bus",
+   "coco_image_id": 1584
+  },
+  {
+   "file": "bus/2006_0.png",
+   "class": "bus",
+   "coco_image_id": 2006
+  },
+  {
+   "file": "person/2532_0.png",
+   "class": "person",
+   "coco_image_id": 2532
+  },
+  {
+   "file": "person/3156_0.png",
+   "class": "person",
+   "coco_image_id": 3156
+  },
+  {
+   "file": "person/4765_0.png",
+   "class": "person",
+   "coco_image_id": 4765
+  },
+  {
+   "file": "bus/5037_0.png",
+   "class": "bus",
+   "coco_image_id": 5037
+  },
+  {
+   "file": "person/5529_0.png",
+   "class": "person",
+   "coco_image_id": 5529
+  },
+  {
+   "file": "person/6471_0.png",
+   "class": "person",
+   "coco_image_id": 6471
+  },
+  {
+   "file": "person/7088_2.png",
+   "class": "person",
+   "coco_image_id": 7088
+  },
+  {
+   "file": "person/7281_2.png",
+   "class": "person",
+   "coco_image_id": 7281
+  },
+  {
+   "file": "motorcycle/7816_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 7816
+  },
+  {
+   "file": "person/7977_0.png",
+   "class": "person",
+   "coco_image_id": 7977
+  },
+  {
+   "file": "motorcycle/8211_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 8211
+  },
+  {
+   "file": "person/8211_3.png",
+   "class": "person",
+   "coco_image_id": 8211
+  },
+  {
+   "file": "person/9400_0.png",
+   "class": "person",
+   "coco_image_id": 9400
+  },
+  {
+   "file": "person/9448_1.png",
+   "class": "person",
+   "coco_image_id": 9448
+  },
+  {
+   "file": "truck/9769_4.png",
+   "class": "truck",
+   "coco_image_id": 9769
+  },
+  {
+   "file": "person/9772_1.png",
+   "class": "person",
+   "coco_image_id": 9772
+  },
+  {
+   "file": "bicycle/11149_0.png",
+   "class": "bicycle",
+   "coco_image_id": 11149
+  },
+  {
+   "file": "person/11511_0.png",
+   "class": "person",
+   "coco_image_id": 11511
+  },
+  {
+   "file": "person/11511_1.png",
+   "class": "person",
+   "coco_image_id": 11511
+  },
+  {
+   "file": "person/12280_0.png",
+   "class": "person",
+   "coco_image_id": 12280
+  },
+  {
+   "file": "person/12576_12.png",
+   "class": "person",
+   "coco_image_id": 12576
+  },
+  {
+   "file": "person/12639_0.png",
+   "class": "person",
+   "coco_image_id": 12639
+  },
+  {
+   "file": "person/12639_10.png",
+   "class": "person",
+   "coco_image_id": 12639
+  },
+  {
+   "file": "bicycle/13177_0.png",
+   "class": "bicycle",
+   "coco_image_id": 13177
+  },
+  {
+   "file": "person/13201_0.png",
+   "class": "person",
+   "coco_image_id": 13201
+  },
+  {
+   "file": "person/13546_0.png",
+   "class": "person",
+   "coco_image_id": 13546
+  },
+  {
+   "file": "person/13729_2.png",
+   "class": "person",
+   "coco_image_id": 13729
+  },
+  {
+   "file": "bus/15338_2.png",
+   "class": "bus",
+   "coco_image_id": 15338
+  },
+  {
+   "file": "bus/15338_3.png",
+   "class": "bus",
+   "coco_image_id": 15338
+  },
+  {
+   "file": "bus/15517_0.png",
+   "class": "bus",
+   "coco_image_id": 15517
+  },
+  {
+   "file": "person/15956_3.png",
+   "class": "person",
+   "coco_image_id": 15956
+  },
+  {
+   "file": "person/16249_0.png",
+   "class": "person",
+   "coco_image_id": 16249
+  },
+  {
+   "file": "car/17029_1.png",
+   "class": "car",
+   "coco_image_id": 17029
+  },
+  {
+   "file": "person/17436_0.png",
+   "class": "person",
+   "coco_image_id": 17436
+  },
+  {
+   "file": "car/17627_3.png",
+   "class": "car",
+   "coco_image_id": 17627
+  },
+  {
+   "file": "person/17905_2.png",
+   "class": "person",
+   "coco_image_id": 17905
+  },
+  {
+   "file": "motorcycle/18737_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 18737
+  },
+  {
+   "file": "truck/18837_0.png",
+   "class": "truck",
+   "coco_image_id": 18837
+  },
+  {
+   "file": "person/19432_10.png",
+   "class": "person",
+   "coco_image_id": 19432
+  },
+  {
+   "file": "person/20333_1.png",
+   "class": "person",
+   "coco_image_id": 20333
+  },
+  {
+   "file": "person/21604_1.png",
+   "class": "person",
+   "coco_image_id": 21604
+  },
+  {
+   "file": "person/21839_1.png",
+   "class": "person",
+   "coco_image_id": 21839
+  },
+  {
+   "file": "person/22705_2.png",
+   "class": "person",
+   "coco_image_id": 22705
+  },
+  {
+   "file": "bus/22755_3.png",
+   "class": "bus",
+   "coco_image_id": 22755
+  },
+  {
+   "file": "person/23034_2.png",
+   "class": "person",
+   "coco_image_id": 23034
+  },
+  {
+   "file": "person/23126_1.png",
+   "class": "person",
+   "coco_image_id": 23126
+  },
+  {
+   "file": "person/23359_0.png",
+   "class": "person",
+   "coco_image_id": 23359
+  },
+  {
+   "file": "person/24243_0.png",
+   "class": "person",
+   "coco_image_id": 24243
+  },
+  {
+   "file": "person/24243_1.png",
+   "class": "person",
+   "coco_image_id": 24243
+  },
+  {
+   "file": "person/25057_3.png",
+   "class": "person",
+   "coco_image_id": 25057
+  },
+  {
+   "file": "person/25393_2.png",
+   "class": "person",
+   "coco_image_id": 25393
+  },
+  {
+   "file": "person/25394_0.png",
+   "class": "person",
+   "coco_image_id": 25394
+  },
+  {
+   "file": "car/26926_1.png",
+   "class": "car",
+   "coco_image_id": 26926
+  },
+  {
+   "file": "person/27186_2.png",
+   "class": "person",
+   "coco_image_id": 27186
+  },
+  {
+   "file": "person/29187_1.png",
+   "class": "person",
+   "coco_image_id": 29187
+  },
+  {
+   "file": "person/30504_0.png",
+   "class": "person",
+   "coco_image_id": 30504
+  },
+  {
+   "file": "person/31620_8.png",
+   "class": "person",
+   "coco_image_id": 31620
+  },
+  {
+   "file": "person/32081_0.png",
+   "class": "person",
+   "coco_image_id": 32081
+  },
+  {
+   "file": "person/32887_1.png",
+   "class": "person",
+   "coco_image_id": 32887
+  },
+  {
+   "file": "person/32887_2.png",
+   "class": "person",
+   "coco_image_id": 32887
+  },
+  {
+   "file": "person/33005_1.png",
+   "class": "person",
+   "coco_image_id": 33005
+  },
+  {
+   "file": "truck/33109_3.png",
+   "class": "truck",
+   "coco_image_id": 33109
+  },
+  {
+   "file": "person/33221_3.png",
+   "class": "person",
+   "coco_image_id": 33221
+  },
+  {
+   "file": "person/33368_1.png",
+   "class": "person",
+   "coco_image_id": 33368
+  },
+  {
+   "file": "person/33638_0.png",
+   "class": "person",
+   "coco_image_id": 33638
+  },
+  {
+   "file": "person/33759_1.png",
+   "class": "person",
+   "coco_image_id": 33759
+  },
+  {
+   "file": "person/34452_0.png",
+   "class": "person",
+   "coco_image_id": 34452
+  },
+  {
+   "file": "person/36539_0.png",
+   "class": "person",
+   "coco_image_id": 36539
+  },
+  {
+   "file": "motorcycle/37751_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 37751
+  },
+  {
+   "file": "person/37988_1.png",
+   "class": "person",
+   "coco_image_id": 37988
+  },
+  {
+   "file": "person/38118_0.png",
+   "class": "person",
+   "coco_image_id": 38118
+  },
+  {
+   "file": "person/38210_0.png",
+   "class": "person",
+   "coco_image_id": 38210
+  },
+  {
+   "file": "bicycle/38829_0.png",
+   "class": "bicycle",
+   "coco_image_id": 38829
+  },
+  {
+   "file": "motorcycle/38829_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 38829
+  },
+  {
+   "file": "person/39480_1.png",
+   "class": "person",
+   "coco_image_id": 39480
+  },
+  {
+   "file": "person/39551_1.png",
+   "class": "person",
+   "coco_image_id": 39551
+  },
+  {
+   "file": "person/39951_1.png",
+   "class": "person",
+   "coco_image_id": 39951
+  },
+  {
+   "file": "person/40036_1.png",
+   "class": "person",
+   "coco_image_id": 40036
+  },
+  {
+   "file": "truck/41633_2.png",
+   "class": "truck",
+   "coco_image_id": 41633
+  },
+  {
+   "file": "bus/42070_0.png",
+   "class": "bus",
+   "coco_image_id": 42070
+  },
+  {
+   "file": "person/42102_2.png",
+   "class": "person",
+   "coco_image_id": 42102
+  },
+  {
+   "file": "person/43816_1.png",
+   "class": "person",
+   "coco_image_id": 43816
+  },
+  {
+   "file": "motorcycle/44590_23.png",
+   "class": "motorcycle",
+   "coco_image_id": 44590
+  },
+  {
+   "file": "person/45070_1.png",
+   "class": "person",
+   "coco_image_id": 45070
+  },
+  {
+   "file": "person/46048_3.png",
+   "class": "person",
+   "coco_image_id": 46048
+  },
+  {
+   "file": "person/46252_0.png",
+   "class": "person",
+   "coco_image_id": 46252
+  },
+  {
+   "file": "person/46252_1.png",
+   "class": "person",
+   "coco_image_id": 46252
+  },
+  {
+   "file": "person/46252_4.png",
+   "class": "person",
+   "coco_image_id": 46252
+  },
+  {
+   "file": "person/46872_2.png",
+   "class": "person",
+   "coco_image_id": 46872
+  },
+  {
+   "file": "person/47571_1.png",
+   "class": "person",
+   "coco_image_id": 47571
+  },
+  {
+   "file": "person/47819_3.png",
+   "class": "person",
+   "coco_image_id": 47819
+  },
+  {
+   "file": "person/48396_3.png",
+   "class": "person",
+   "coco_image_id": 48396
+  },
+  {
+   "file": "person/48504_0.png",
+   "class": "person",
+   "coco_image_id": 48504
+  },
+  {
+   "file": "motorcycle/48924_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 48924
+  },
+  {
+   "file": "bicycle/50145_0.png",
+   "class": "bicycle",
+   "coco_image_id": 50145
+  },
+  {
+   "file": "person/50326_0.png",
+   "class": "person",
+   "coco_image_id": 50326
+  },
+  {
+   "file": "person/50380_2.png",
+   "class": "person",
+   "coco_image_id": 50380
+  },
+  {
+   "file": "person/50638_0.png",
+   "class": "person",
+   "coco_image_id": 50638
+  },
+  {
+   "file": "person/51314_0.png",
+   "class": "person",
+   "coco_image_id": 51314
+  },
+  {
+   "file": "person/51712_0.png",
+   "class": "person",
+   "coco_image_id": 51712
+  },
+  {
+   "file": "bus/52007_0.png",
+   "class": "bus",
+   "coco_image_id": 52007
+  },
+  {
+   "file": "person/52507_0.png",
+   "class": "person",
+   "coco_image_id": 52507
+  },
+  {
+   "file": "person/52591_0.png",
+   "class": "person",
+   "coco_image_id": 52591
+  },
+  {
+   "file": "person/52996_7.png",
+   "class": "person",
+   "coco_image_id": 52996
+  },
+  {
+   "file": "person/53626_0.png",
+   "class": "person",
+   "coco_image_id": 53626
+  },
+  {
+   "file": "person/53626_1.png",
+   "class": "person",
+   "coco_image_id": 53626
+  },
+  {
+   "file": "person/54164_0.png",
+   "class": "person",
+   "coco_image_id": 54164
+  },
+  {
+   "file": "person/54592_0.png",
+   "class": "person",
+   "coco_image_id": 54592
+  },
+  {
+   "file": "person/54592_1.png",
+   "class": "person",
+   "coco_image_id": 54592
+  },
+  {
+   "file": "person/54654_0.png",
+   "class": "person",
+   "coco_image_id": 54654
+  },
+  {
+   "file": "person/54931_1.png",
+   "class": "person",
+   "coco_image_id": 54931
+  },
+  {
+   "file": "bus/55167_0.png",
+   "class": "bus",
+   "coco_image_id": 55167
+  },
+  {
+   "file": "person/55950_1.png",
+   "class": "person",
+   "coco_image_id": 55950
+  },
+  {
+   "file": "car/57149_0.png",
+   "class": "car",
+   "coco_image_id": 57149
+  },
+  {
+   "file": "person/59635_0.png",
+   "class": "person",
+   "coco_image_id": 59635
+  },
+  {
+   "file": "person/60347_0.png",
+   "class": "person",
+   "coco_image_id": 60347
+  },
+  {
+   "file": "person/60507_4.png",
+   "class": "person",
+   "coco_image_id": 60507
+  },
+  {
+   "file": "person/60823_3.png",
+   "class": "person",
+   "coco_image_id": 60823
+  },
+  {
+   "file": "person/60899_2.png",
+   "class": "person",
+   "coco_image_id": 60899
+  },
+  {
+   "file": "person/61418_4.png",
+   "class": "person",
+   "coco_image_id": 61418
+  },
+  {
+   "file": "person/61747_0.png",
+   "class": "person",
+   "coco_image_id": 61747
+  },
+  {
+   "file": "person/62355_1.png",
+   "class": "person",
+   "coco_image_id": 62355
+  },
+  {
+   "file": "person/62355_6.png",
+   "class": "person",
+   "coco_image_id": 62355
+  },
+  {
+   "file": "person/62692_0.png",
+   "class": "person",
+   "coco_image_id": 62692
+  },
+  {
+   "file": "person/62808_3.png",
+   "class": "person",
+   "coco_image_id": 62808
+  },
+  {
+   "file": "person/64718_1.png",
+   "class": "person",
+   "coco_image_id": 64718
+  },
+  {
+   "file": "person/65736_1.png",
+   "class": "person",
+   "coco_image_id": 65736
+  },
+  {
+   "file": "person/66231_1.png",
+   "class": "person",
+   "coco_image_id": 66231
+  },
+  {
+   "file": "person/67180_0.png",
+   "class": "person",
+   "coco_image_id": 67180
+  },
+  {
+   "file": "car/67213_1.png",
+   "class": "car",
+   "coco_image_id": 67213
+  },
+  {
+   "file": "car/67616_0.png",
+   "class": "car",
+   "coco_image_id": 67616
+  },
+  {
+   "file": "person/68387_1.png",
+   "class": "person",
+   "coco_image_id": 68387
+  },
+  {
+   "file": "truck/69138_1.png",
+   "class": "truck",
+   "coco_image_id": 69138
+  },
+  {
+   "file": "motorcycle/69213_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 69213
+  },
+  {
+   "file": "person/69356_1.png",
+   "class": "person",
+   "coco_image_id": 69356
+  },
+  {
+   "file": "person/69356_2.png",
+   "class": "person",
+   "coco_image_id": 69356
+  },
+  {
+   "file": "person/70254_2.png",
+   "class": "person",
+   "coco_image_id": 70254
+  },
+  {
+   "file": "person/72281_0.png",
+   "class": "person",
+   "coco_image_id": 72281
+  },
+  {
+   "file": "bicycle/72852_3.png",
+   "class": "bicycle",
+   "coco_image_id": 72852
+  },
+  {
+   "file": "person/73153_1.png",
+   "class": "person",
+   "coco_image_id": 73153
+  },
+  {
+   "file": "person/73946_0.png",
+   "class": "person",
+   "coco_image_id": 73946
+  },
+  {
+   "file": "person/74058_8.png",
+   "class": "person",
+   "coco_image_id": 74058
+  },
+  {
+   "file": "person/74058_9.png",
+   "class": "person",
+   "coco_image_id": 74058
+  },
+  {
+   "file": "person/74092_14.png",
+   "class": "person",
+   "coco_image_id": 74092
+  },
+  {
+   "file": "bus/76416_1.png",
+   "class": "bus",
+   "coco_image_id": 76416
+  },
+  {
+   "file": "person/76547_2.png",
+   "class": "person",
+   "coco_image_id": 76547
+  },
+  {
+   "file": "person/78170_3.png",
+   "class": "person",
+   "coco_image_id": 78170
+  },
+  {
+   "file": "person/78170_4.png",
+   "class": "person",
+   "coco_image_id": 78170
+  },
+  {
+   "file": "motorcycle/78748_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 78748
+  },
+  {
+   "file": "person/79229_2.png",
+   "class": "person",
+   "coco_image_id": 79229
+  },
+  {
+   "file": "person/80153_1.png",
+   "class": "person",
+   "coco_image_id": 80153
+  },
+  {
+   "file": "person/80273_0.png",
+   "class": "person",
+   "coco_image_id": 80273
+  },
+  {
+   "file": "person/80659_5.png",
+   "class": "person",
+   "coco_image_id": 80659
+  },
+  {
+   "file": "truck/81394_4.png",
+   "class": "truck",
+   "coco_image_id": 81394
+  },
+  {
+   "file": "person/81594_1.png",
+   "class": "person",
+   "coco_image_id": 81594
+  },
+  {
+   "file": "bus/82846_0.png",
+   "class": "bus",
+   "coco_image_id": 82846
+  },
+  {
+   "file": "person/82986_4.png",
+   "class": "person",
+   "coco_image_id": 82986
+  },
+  {
+   "file": "person/83172_3.png",
+   "class": "person",
+   "coco_image_id": 83172
+  },
+  {
+   "file": "person/83540_0.png",
+   "class": "person",
+   "coco_image_id": 83540
+  },
+  {
+   "file": "bus/84170_2.png",
+   "class": "bus",
+   "coco_image_id": 84170
+  },
+  {
+   "file": "person/84492_0.png",
+   "class": "person",
+   "coco_image_id": 84492
+  },
+  {
+   "file": "motorcycle/85376_6.png",
+   "class": "motorcycle",
+   "coco_image_id": 85376
+  },
+  {
+   "file": "bicycle/87038_0.png",
+   "class": "bicycle",
+   "coco_image_id": 87038
+  },
+  {
+   "file": "person/87144_1.png",
+   "class": "person",
+   "coco_image_id": 87144
+  },
+  {
+   "file": "truck/88432_4.png",
+   "class": "truck",
+   "coco_image_id": 88432
+  },
+  {
+   "file": "person/88848_4.png",
+   "class": "person",
+   "coco_image_id": 88848
+  },
+  {
+   "file": "person/88970_1.png",
+   "class": "person",
+   "coco_image_id": 88970
+  },
+  {
+   "file": "person/89078_0.png",
+   "class": "person",
+   "coco_image_id": 89078
+  },
+  {
+   "file": "bus/90208_0.png",
+   "class": "bus",
+   "coco_image_id": 90208
+  },
+  {
+   "file": "person/90891_0.png",
+   "class": "person",
+   "coco_image_id": 90891
+  },
+  {
+   "file": "person/93353_0.png",
+   "class": "person",
+   "coco_image_id": 93353
+  },
+  {
+   "file": "person/94326_1.png",
+   "class": "person",
+   "coco_image_id": 94326
+  },
+  {
+   "file": "person/94614_0.png",
+   "class": "person",
+   "coco_image_id": 94614
+  },
+  {
+   "file": "person/94871_7.png",
+   "class": "person",
+   "coco_image_id": 94871
+  },
+  {
+   "file": "person/94944_0.png",
+   "class": "person",
+   "coco_image_id": 94944
+  },
+  {
+   "file": "bus/95843_0.png",
+   "class": "bus",
+   "coco_image_id": 95843
+  },
+  {
+   "file": "person/96493_1.png",
+   "class": "person",
+   "coco_image_id": 96493
+  },
+  {
+   "file": "person/96825_0.png",
+   "class": "person",
+   "coco_image_id": 96825
+  },
+  {
+   "file": "person/97278_0.png",
+   "class": "person",
+   "coco_image_id": 97278
+  },
+  {
+   "file": "person/99039_0.png",
+   "class": "person",
+   "coco_image_id": 99039
+  },
+  {
+   "file": "truck/99054_5.png",
+   "class": "truck",
+   "coco_image_id": 99054
+  },
+  {
+   "file": "person/99242_0.png",
+   "class": "person",
+   "coco_image_id": 99242
+  },
+  {
+   "file": "person/100428_2.png",
+   "class": "person",
+   "coco_image_id": 100428
+  },
+  {
+   "file": "person/100510_1.png",
+   "class": "person",
+   "coco_image_id": 100510
+  },
+  {
+   "file": "person/100624_5.png",
+   "class": "person",
+   "coco_image_id": 100624
+  },
+  {
+   "file": "motorcycle/102331_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 102331
+  },
+  {
+   "file": "motorcycle/102356_1.png",
+   "class": "motorcycle",
+   "coco_image_id": 102356
+  },
+  {
+   "file": "motorcycle/102411_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 102411
+  },
+  {
+   "file": "car/102805_0.png",
+   "class": "car",
+   "coco_image_id": 102805
+  },
+  {
+   "file": "person/102805_2.png",
+   "class": "person",
+   "coco_image_id": 102805
+  },
+  {
+   "file": "person/102820_0.png",
+   "class": "person",
+   "coco_image_id": 102820
+  },
+  {
+   "file": "person/104424_2.png",
+   "class": "person",
+   "coco_image_id": 104424
+  },
+  {
+   "file": "person/105264_3.png",
+   "class": "person",
+   "coco_image_id": 105264
+  },
+  {
+   "file": "bus/106048_0.png",
+   "class": "bus",
+   "coco_image_id": 106048
+  },
+  {
+   "file": "person/106912_0.png",
+   "class": "person",
+   "coco_image_id": 106912
+  },
+  {
+   "file": "person/107094_0.png",
+   "class": "person",
+   "coco_image_id": 107094
+  },
+  {
+   "file": "person/107339_2.png",
+   "class": "person",
+   "coco_image_id": 107339
+  },
+  {
+   "file": "person/109313_1.png",
+   "class": "person",
+   "coco_image_id": 109313
+  },
+  {
+   "file": "truck/109900_12.png",
+   "class": "truck",
+   "coco_image_id": 109900
+  },
+  {
+   "file": "car/111086_2.png",
+   "class": "car",
+   "coco_image_id": 111086
+  },
+  {
+   "file": "person/111207_0.png",
+   "class": "person",
+   "coco_image_id": 111207
+  },
+  {
+   "file": "person/111207_4.png",
+   "class": "person",
+   "coco_image_id": 111207
+  },
+  {
+   "file": "person/111609_1.png",
+   "class": "person",
+   "coco_image_id": 111609
+  },
+  {
+   "file": "person/114049_1.png",
+   "class": "person",
+   "coco_image_id": 114049
+  },
+  {
+   "file": "person/115898_0.png",
+   "class": "person",
+   "coco_image_id": 115898
+  },
+  {
+   "file": "person/116068_0.png",
+   "class": "person",
+   "coco_image_id": 116068
+  },
+  {
+   "file": "bus/122606_0.png",
+   "class": "bus",
+   "coco_image_id": 122606
+  },
+  {
+   "file": "truck/123131_0.png",
+   "class": "truck",
+   "coco_image_id": 123131
+  },
+  {
+   "file": "bus/124798_5.png",
+   "class": "bus",
+   "coco_image_id": 124798
+  },
+  {
+   "file": "bus/128051_0.png",
+   "class": "bus",
+   "coco_image_id": 128051
+  },
+  {
+   "file": "bus/133819_0.png",
+   "class": "bus",
+   "coco_image_id": 133819
+  },
+  {
+   "file": "car/134886_0.png",
+   "class": "car",
+   "coco_image_id": 134886
+  },
+  {
+   "file": "bicycle/135670_0.png",
+   "class": "bicycle",
+   "coco_image_id": 135670
+  },
+  {
+   "file": "motorcycle/136715_1.png",
+   "class": "motorcycle",
+   "coco_image_id": 136715
+  },
+  {
+   "file": "bicycle/138639_15.png",
+   "class": "bicycle",
+   "coco_image_id": 138639
+  },
+  {
+   "file": "motorcycle/140420_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 140420
+  },
+  {
+   "file": "car/141597_0.png",
+   "class": "car",
+   "coco_image_id": 141597
+  },
+  {
+   "file": "truck/141597_2.png",
+   "class": "truck",
+   "coco_image_id": 141597
+  },
+  {
+   "file": "motorcycle/142324_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 142324
+  },
+  {
+   "file": "car/142472_0.png",
+   "class": "car",
+   "coco_image_id": 142472
+  },
+  {
+   "file": "motorcycle/143556_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 143556
+  },
+  {
+   "file": "bicycle/144333_1.png",
+   "class": "bicycle",
+   "coco_image_id": 144333
+  },
+  {
+   "file": "motorcycle/145620_4.png",
+   "class": "motorcycle",
+   "coco_image_id": 145620
+  },
+  {
+   "file": "motorcycle/146667_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 146667
+  },
+  {
+   "file": "bus/147223_2.png",
+   "class": "bus",
+   "coco_image_id": 147223
+  },
+  {
+   "file": "car/147725_0.png",
+   "class": "car",
+   "coco_image_id": 147725
+  },
+  {
+   "file": "bus/147725_2.png",
+   "class": "bus",
+   "coco_image_id": 147725
+  },
+  {
+   "file": "truck/147745_0.png",
+   "class": "truck",
+   "coco_image_id": 147745
+  },
+  {
+   "file": "truck/147745_1.png",
+   "class": "truck",
+   "coco_image_id": 147745
+  },
+  {
+   "file": "motorcycle/149406_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 149406
+  },
+  {
+   "file": "car/151962_1.png",
+   "class": "car",
+   "coco_image_id": 151962
+  },
+  {
+   "file": "motorcycle/152120_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 152120
+  },
+  {
+   "file": "bicycle/152771_0.png",
+   "class": "bicycle",
+   "coco_image_id": 152771
+  },
+  {
+   "file": "truck/154000_0.png",
+   "class": "truck",
+   "coco_image_id": 154000
+  },
+  {
+   "file": "car/165039_0.png",
+   "class": "car",
+   "coco_image_id": 165039
+  },
+  {
+   "file": "bus/165039_3.png",
+   "class": "bus",
+   "coco_image_id": 165039
+  },
+  {
+   "file": "bicycle/167486_0.png",
+   "class": "bicycle",
+   "coco_image_id": 167486
+  },
+  {
+   "file": "bicycle/169996_1.png",
+   "class": "bicycle",
+   "coco_image_id": 169996
+  },
+  {
+   "file": "truck/174004_0.png",
+   "class": "truck",
+   "coco_image_id": 174004
+  },
+  {
+   "file": "car/175438_5.png",
+   "class": "car",
+   "coco_image_id": 175438
+  },
+  {
+   "file": "bus/176037_0.png",
+   "class": "bus",
+   "coco_image_id": 176037
+  },
+  {
+   "file": "bus/177893_2.png",
+   "class": "bus",
+   "coco_image_id": 177893
+  },
+  {
+   "file": "bus/179265_0.png",
+   "class": "bus",
+   "coco_image_id": 179265
+  },
+  {
+   "file": "motorcycle/179765_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 179765
+  },
+  {
+   "file": "motorcycle/181542_1.png",
+   "class": "motorcycle",
+   "coco_image_id": 181542
+  },
+  {
+   "file": "car/181816_0.png",
+   "class": "car",
+   "coco_image_id": 181816
+  },
+  {
+   "file": "truck/184338_0.png",
+   "class": "truck",
+   "coco_image_id": 184338
+  },
+  {
+   "file": "bicycle/185472_0.png",
+   "class": "bicycle",
+   "coco_image_id": 185472
+  },
+  {
+   "file": "bus/187144_0.png",
+   "class": "bus",
+   "coco_image_id": 187144
+  },
+  {
+   "file": "truck/188439_0.png",
+   "class": "truck",
+   "coco_image_id": 188439
+  },
+  {
+   "file": "motorcycle/190756_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 190756
+  },
+  {
+   "file": "car/191013_1.png",
+   "class": "car",
+   "coco_image_id": 191013
+  },
+  {
+   "file": "truck/192670_18.png",
+   "class": "truck",
+   "coco_image_id": 192670
+  },
+  {
+   "file": "bicycle/193926_0.png",
+   "class": "bicycle",
+   "coco_image_id": 193926
+  },
+  {
+   "file": "truck/196759_2.png",
+   "class": "truck",
+   "coco_image_id": 196759
+  },
+  {
+   "file": "truck/198805_2.png",
+   "class": "truck",
+   "coco_image_id": 198805
+  },
+  {
+   "file": "bus/200839_0.png",
+   "class": "bus",
+   "coco_image_id": 200839
+  },
+  {
+   "file": "bus/203294_0.png",
+   "class": "bus",
+   "coco_image_id": 203294
+  },
+  {
+   "file": "bicycle/203317_0.png",
+   "class": "bicycle",
+   "coco_image_id": 203317
+  },
+  {
+   "file": "motorcycle/204186_14.png",
+   "class": "motorcycle",
+   "coco_image_id": 204186
+  },
+  {
+   "file": "truck/205289_0.png",
+   "class": "truck",
+   "coco_image_id": 205289
+  },
+  {
+   "file": "truck/205647_0.png",
+   "class": "truck",
+   "coco_image_id": 205647
+  },
+  {
+   "file": "motorcycle/206487_1.png",
+   "class": "motorcycle",
+   "coco_image_id": 206487
+  },
+  {
+   "file": "bicycle/210299_1.png",
+   "class": "bicycle",
+   "coco_image_id": 210299
+  },
+  {
+   "file": "bus/211674_1.png",
+   "class": "bus",
+   "coco_image_id": 211674
+  },
+  {
+   "file": "bus/213605_1.png",
+   "class": "bus",
+   "coco_image_id": 213605
+  },
+  {
+   "file": "motorcycle/214192_3.png",
+   "class": "motorcycle",
+   "coco_image_id": 214192
+  },
+  {
+   "file": "bicycle/224051_0.png",
+   "class": "bicycle",
+   "coco_image_id": 224051
+  },
+  {
+   "file": "motorcycle/226154_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 226154
+  },
+  {
+   "file": "bus/226154_1.png",
+   "class": "bus",
+   "coco_image_id": 226154
+  },
+  {
+   "file": "motorcycle/226417_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 226417
+  },
+  {
+   "file": "motorcycle/226417_3.png",
+   "class": "motorcycle",
+   "coco_image_id": 226417
+  },
+  {
+   "file": "motorcycle/226417_4.png",
+   "class": "motorcycle",
+   "coco_image_id": 226417
+  },
+  {
+   "file": "bicycle/226903_1.png",
+   "class": "bicycle",
+   "coco_image_id": 226903
+  },
+  {
+   "file": "bicycle/227399_0.png",
+   "class": "bicycle",
+   "coco_image_id": 227399
+  },
+  {
+   "file": "bicycle/228436_0.png",
+   "class": "bicycle",
+   "coco_image_id": 228436
+  },
+  {
+   "file": "motorcycle/230008_1.png",
+   "class": "motorcycle",
+   "coco_image_id": 230008
+  },
+  {
+   "file": "bus/233727_2.png",
+   "class": "bus",
+   "coco_image_id": 233727
+  },
+  {
+   "file": "bicycle/242287_0.png",
+   "class": "bicycle",
+   "coco_image_id": 242287
+  },
+  {
+   "file": "motorcycle/245448_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 245448
+  },
+  {
+   "file": "motorcycle/246963_4.png",
+   "class": "motorcycle",
+   "coco_image_id": 246963
+  },
+  {
+   "file": "bus/249219_0.png",
+   "class": "bus",
+   "coco_image_id": 249219
+  },
+  {
+   "file": "bicycle/251140_0.png",
+   "class": "bicycle",
+   "coco_image_id": 251140
+  },
+  {
+   "file": "bus/255749_0.png",
+   "class": "bus",
+   "coco_image_id": 255749
+  },
+  {
+   "file": "car/255917_16.png",
+   "class": "car",
+   "coco_image_id": 255917
+  },
+  {
+   "file": "motorcycle/256192_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 256192
+  },
+  {
+   "file": "bicycle/261888_2.png",
+   "class": "bicycle",
+   "coco_image_id": 261888
+  },
+  {
+   "file": "car/263594_1.png",
+   "class": "car",
+   "coco_image_id": 263594
+  },
+  {
+   "file": "bus/269632_2.png",
+   "class": "bus",
+   "coco_image_id": 269632
+  },
+  {
+   "file": "truck/272049_1.png",
+   "class": "truck",
+   "coco_image_id": 272049
+  },
+  {
+   "file": "motorcycle/273551_2.png",
+   "class": "motorcycle",
+   "coco_image_id": 273551
+  },
+  {
+   "file": "motorcycle/276284_4.png",
+   "class": "motorcycle",
+   "coco_image_id": 276284
+  },
+  {
+   "file": "bicycle/277005_0.png",
+   "class": "bicycle",
+   "coco_image_id": 277005
+  },
+  {
+   "file": "bus/278848_1.png",
+   "class": "bus",
+   "coco_image_id": 278848
+  },
+  {
+   "file": "motorcycle/279887_0.png",
+   "class": "motorcycle",
+   "coco_image_id": 279887
+  },
+  {
+   "file": "truck/281693_1.png",
+   "class": "truck",
+   "coco_image_id": 281693
+  },
+  {
+   "file": "bicycle/281929_0.png",
+   "class": "bicycle",
+   "coco_image_id": 281929
+  },
+  {
+   "file": "bus/284725_4.png",
+   "class": "bus",
+   "coco_image_id": 284725
+  }
+ ]
+}

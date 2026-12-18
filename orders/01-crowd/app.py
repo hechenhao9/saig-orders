@@ -11,17 +11,17 @@ sys.path.insert(0, str(HERE.parents[1] / "common"))
 sys.path.insert(0, str(HERE))
 
 from fastapi import HTTPException  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
 from saig import db, vision  # noqa: E402
 from saig.io import load_image  # noqa: E402
 from saig.stream import Registry  # noqa: E402
-from saig.server import make_app, run  # noqa: E402
+from saig.server import add_ops_routes, make_app, run  # noqa: E402
 
 import engine  # noqa: E402
 
 SAMPLES = HERE / "samples"
 ROOT = HERE.parents[1]
 app = make_app(HERE, "#01 大客流风险识别与预警")
+add_ops_routes(app, "01")
 PRODUCTION = os.environ.get("SAIG_PRODUCTION") == "1"  # production: demo samples are refused
 REG = Registry()
 LIVE: dict[str, dict] = {}
@@ -92,58 +92,6 @@ def del_source(name: str):
     REG.remove(name)
     LIVE.pop(name, None)
     return {"ok": True}
-
-
-@app.get("/health")
-def health():
-    sys.path.insert(0, str(ROOT / "tools"))
-    from check_models import check  # noqa: PLC0415
-
-    problems = check()
-    return {"ok": not problems, "order": "01", "production": PRODUCTION, "sources": REG.list(),
-            "models_ok": not problems, "model_problems": problems}
-
-
-@app.get("/api/alerts.csv")
-def alerts_csv():
-    import csv
-    import io
-
-    from fastapi.responses import Response
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["编号", "时间", "摄像头", "等级", "内容", "复核状态", "复核人", "复核时间", "备注"])
-    for a in db.list_alerts(10000, order_no="01"):
-        w.writerow([a["id"], time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(a["ts"])), a["camera"], a["level"],
-                    a["title"], a["status"], a["reviewer"],
-                    time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(a["reviewed_ts"])) if a["reviewed_ts"] else "",
-                    a["note"]])
-    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": "attachment; filename=saig01_alerts.csv"})
-
-
-@app.post("/api/validate")
-def validate(body: dict):
-    return {"errors": engine.validate({**engine.DEFAULT_CFG, **body})}
-
-
-@app.get("/api/alerts")
-def alerts():
-    return db.list_alerts(50, order_no="01")
-
-
-@app.post("/api/alerts/{aid}")
-def review(aid: int, body: dict):
-    db.review(aid, body.get("status", "确认"), body.get("note", ""))
-    return {"ok": True}
-
-
-@app.get("/snap/{name}")
-def snap(name: str):
-    p = db.SNAP / Path(name).name
-    if not p.exists():
-        raise HTTPException(404)
-    return FileResponse(p)
 
 
 @app.get("/api/manifest")

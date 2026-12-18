@@ -28,6 +28,11 @@ COCO_NAMES = {
 def load_model(name: str = "yolo11s.pt"):
     from ultralytics import YOLO
 
+    try:  # torch imports these lazily on some first calls (~1 s); pay that at start-up instead
+        import torch._dynamo  # noqa: F401
+        import torch.distributed.tensor  # noqa: F401
+    except Exception:
+        pass
     path = MODELS / name
     model = YOLO(str(path))
     # warm up so the first real request is fast

@@ -44,14 +44,18 @@ def sets():
     except ImportError:
         pass
     coco = ROOT / "datasets" / "coco128"
+    # COCO marks dense spectator areas as "iscrowd" and leaves them out of the per-person labels, so the
+    # label count is far below the real head count. Such images cannot be scored and are listed here.
+    EXCLUDE = {"000000000544.jpg": "棒球场看台有数百名观众，COCO 只标了场上 13 人（看台为 iscrowd 区域）"}
     rows = []
     for lab in sorted((coco / "labels" / "train2017").glob("*.txt")):
         img = coco / "images" / "train2017" / (lab.stem + ".jpg")
         n = sum(1 for ln in lab.read_text().splitlines() if ln.split()[0] == "0")
-        if img.exists() and n:
+        if img.exists() and n and img.name not in EXCLUDE:
             rows.append((img.name, Image.open(img).convert("RGB"), n))
     random.Random(2026).shuffle(rows)
     out["COCO128"] = rows[:30]
+    out["_excluded"] = EXCLUDE
     return out
 
 
@@ -62,7 +66,9 @@ def main():
               "pipeline": "自动：YOLO11s 检测 + DM-Count(QNRF@768) 粗估路由 → 稀疏用检测 / 中等用 SHB / 高密度 SHA+QNRF 融合",
               "sets": {}}
     plan = []
-    for name, rows in sets().items():
+    all_sets = sets()
+    result["excluded"] = all_sets.pop("_excluded")
+    for name, rows in all_sets.items():
         plan.append((name, "auto", rows))
         if "留出" in name:  # the per-camera scene profile an operator would set once
             plan.append((name.replace("留出盲测", "留出盲测·固定场景"), "dense" if " A " in name else "medium", rows))
