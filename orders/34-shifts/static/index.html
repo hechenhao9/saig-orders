@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机器人咖啡厅 · 远程上岗排班</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%230f6b5f%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">☕</span>
+    <div>
+      <p class="brand-name">暖光机器人咖啡厅 <span class="fict">（虚构门店）</span></p>
+      <p class="brand-sub">伙伴远程上岗 · 排班 · 培训 · 计时结算</p>
+    </div>
+  </div>
+  <div class="tools" role="group" aria-label="显示与朗读设置">
+    <span class="badge" id="engine-badge" title="全部计算在本机完成，不需要联网">离线引擎</span>
+    <button type="button" id="btn-large" aria-pressed="false" title="快捷键 Alt+加号 / Alt+减号">大字</button>
+    <button type="button" id="btn-contrast" aria-pressed="false" title="快捷键 Alt+C">高对比</button>
+    <button type="button" id="btn-tts" aria-pressed="false" title="快捷键 Alt+N">朗读回复</button>
+    <span id="who" class="who"></span>
+    <button type="button" id="btn-logout" hidden>退出</button>
+  </div>
+</header>
+<nav id="nav" aria-label="主导航"></nav>
+<div id="announcer" class="announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="alerter" class="sr-only" role="alert" aria-live="assertive"></div>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">
+  <p>本页所有人员、门店、时薪和记录都是演示用的虚构数据。所有计算在本机离线完成。</p>
+  <p>按 <kbd>Alt</kbd>+<kbd>H</kbd> 查看全部快捷键和语音指令。</p>
+</footer>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<script src="/static/a11ycheck.js"></script>
+<script src="/static/core.js"></script>
+<script src="/static/manager.js"></script>
+<script src="/static/employee.js"></script>
+</body>
+</html>

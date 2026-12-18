@@ -1,0 +1,58 @@
+{
+  "pages": 10,
+  "issues_total": 0,
+  "elements_checked": 4036,
+  "detail": {
+    "登录页": {
+      "checked": 64,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·排班周视图": {
+      "checked": 616,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·手动调整弹窗": {
+      "checked": 646,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·员工与可用时段": {
+      "checked": 465,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·门店需求": {
+      "checked": 216,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·计时结算": {
+      "checked": 543,
+      "issues": [],
+      "rules": 16
+    },
+    "店长·帮助与自检": {
+      "checked": 142,
+      "issues": [],
+      "rules": 16
+    },
+    "员工端·大字+高对比": {
+      "checked": 347,
+      "issues": [],
+      "rules": 16
+    },
+    "员工端·语音与帮助": {
+      "checked": 477,
+      "issues": [],
+      "rules": 16
+    },
+    "员工端·在线培训测验": {
+      "checked": 520,
+      "issues": [],
+      "rules": 16
+    }
+  },
+  "page_errors": []
+}

@@ -1,0 +1,165 @@
+{
+  "schedule": {
+    "demo_weeks": [
+      {
+        "week": "2026-12-07",
+        "violations": 0,
+        "hours_checked": 347,
+        "shifts": 110,
+        "coverage_pct": 93.8,
+        "gaps_with_reason": 17,
+        "solve_ms": 77.9,
+        "load_min_max_pct": [
+          50.0,
+          100.0
+        ]
+      },
+      {
+        "week": "2026-12-14",
+        "violations": 0,
+        "hours_checked": 347,
+        "shifts": 110,
+        "coverage_pct": 93.8,
+        "gaps_with_reason": 17,
+        "solve_ms": 72.2,
+        "load_min_max_pct": [
+          50.0,
+          100.0
+        ]
+      },
+      {
+        "week": "2026-12-21",
+        "violations": 0,
+        "hours_checked": 347,
+        "shifts": 110,
+        "coverage_pct": 93.8,
+        "gaps_with_reason": 17,
+        "solve_ms": 74.2,
+        "load_min_max_pct": [
+          50.0,
+          100.0
+        ]
+      }
+    ],
+    "example_reason": "周三 19:00–20:00 送餐巡场缺 1 人：20 位伙伴中，8 人这一时段不在可工作时段，8 人未完成该岗位培训，3 人此时段已有班，1 人只能排 1 小时，不足最短班次 2 小时。",
+    "random_teams": {
+      "teams": 200,
+      "violations": 0,
+      "hours_checked": 38994,
+      "coverage_pct": 53.0,
+      "avg_solve_ms": 79.1
+    },
+    "checker_mutation_test": {
+      "mutations": 134,
+      "caught": 134
+    }
+  },
+  "payroll": {
+    "random_sessions": 500,
+    "mismatches": 0,
+    "examples": [],
+    "hand_cases": [
+      {
+        "minutes": 61,
+        "wage_cents": 2650,
+        "expect_cents": 2694,
+        "got_cents": 2694,
+        "ok": true
+      },
+      {
+        "minutes": 3,
+        "wage_cents": 2610,
+        "expect_cents": 131,
+        "got_cents": 131,
+        "ok": true
+      },
+      {
+        "minutes": 1,
+        "wage_cents": 2700,
+        "expect_cents": 45,
+        "got_cents": 45,
+        "ok": true
+      },
+      {
+        "minutes": 1043,
+        "wage_cents": 2600,
+        "expect_cents": 45197,
+        "got_cents": 45197,
+        "ok": true
+      },
+      {
+        "minutes": 60,
+        "wage_cents": 2799,
+        "expect_cents": 2799,
+        "got_cents": 2799,
+        "ok": true
+      }
+    ],
+    "hand_cases_ok": true
+  },
+  "voice": {
+    "cases": 89,
+    "correct": 89,
+    "accuracy_pct": 100.0,
+    "wrong": []
+  },
+  "a11y": {
+    "pages": 10,
+    "issues_total": 0,
+    "elements_checked": 4036,
+    "detail": {
+      "登录页": {
+        "checked": 64,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·排班周视图": {
+        "checked": 616,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·手动调整弹窗": {
+        "checked": 646,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·员工与可用时段": {
+        "checked": 465,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·门店需求": {
+        "checked": 216,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·计时结算": {
+        "checked": 543,
+        "issues": [],
+        "rules": 16
+      },
+      "店长·帮助与自检": {
+        "checked": 142,
+        "issues": [],
+        "rules": 16
+      },
+      "员工端·大字+高对比": {
+        "checked": 347,
+        "issues": [],
+        "rules": 16
+      },
+      "员工端·语音与帮助": {
+        "checked": 477,
+        "issues": [],
+        "rules": 16
+      },
+      "员工端·在线培训测验": {
+        "checked": 520,
+        "issues": [],
+        "rules": 16
+      }
+    },
+    "page_errors": []
+  },
+  "seconds": 22.2
+}
