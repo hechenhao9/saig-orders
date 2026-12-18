@@ -419,7 +419,8 @@ def add_visible_label(img, text: str = "AI生成", position: str = "br", style: 
     x, y = pos.get(position, pos["br"])
     x, y = max(0, min(x, w - bw)), max(0, min(y, h - bh))
     crop = base.crop((x, y, x + bw, y + bh)).convert("L")
-    luma = sum(crop.getdata()) / max(1, bw * bh)
+    from PIL import ImageStat
+    luma = ImageStat.Stat(crop).mean[0]
     dark = style == "dark" or (style == "auto" and luma > 135)
     bg, fg = ((20, 18, 17, 210), (255, 255, 255, 255)) if dark else ((255, 255, 255, 225), (25, 20, 18, 255))
     d.rounded_rectangle([x, y, x + bw, y + bh], radius=int(bh * 0.25), fill=bg)

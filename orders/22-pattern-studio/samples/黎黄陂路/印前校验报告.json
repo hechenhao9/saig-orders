@@ -1,0 +1,335 @@
+[
+ {
+  "material_id": "MY22-LIHUAN-A-PC",
+  "file": "MY22-LIHUAN-A-PC_黎黄陂路_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 38688,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-A-TB",
+  "file": "MY22-LIHUAN-A-TB_黎黄陂路_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 42357,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-A-FM",
+  "file": "MY22-LIHUAN-A-FM_黎黄陂路_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 34083,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-B-PC",
+  "file": "MY22-LIHUAN-B-PC_黎黄陂路_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 95312,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-B-TB",
+  "file": "MY22-LIHUAN-B-TB_黎黄陂路_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 81647,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-B-FM",
+  "file": "MY22-LIHUAN-B-FM_黎黄陂路_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 73327,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-C-PC",
+  "file": "MY22-LIHUAN-C-PC_黎黄陂路_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 39323,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-C-TB",
+  "file": "MY22-LIHUAN-C-TB_黎黄陂路_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 39892,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-LIHUAN-C-FM",
+  "file": "MY22-LIHUAN-C-FM_黎黄陂路_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 34778,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ }
+]

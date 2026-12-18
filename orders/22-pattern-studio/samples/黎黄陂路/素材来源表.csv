@@ -1,0 +1,8 @@
+﻿编号,素材名称,类型,来源/出处,许可,作者/权利人,SHA256,日期,AI生成,用于
+S01,A 砖拱连续纹样（矢量母版）,矢量图形（程序生成）,本工具 studio/motifs.py 参数化绘制，无外部图片,墨以文化自有（代码 MIT）,墨以文化,63b975a065e51a9df7f3f619da65c8d4f05024d86e6e1b3e75ec9abf7029b641,2026-12-18,否,砖拱连续纹样：明信片 / 帆布袋 / 冰箱贴
+S02,B 复古套色海报（矢量母版）,矢量图形（程序生成）,本工具 studio/motifs.py 参数化绘制，无外部图片,墨以文化自有（代码 MIT）,墨以文化,e2adc7df335f033c84c45bf43c14c16b8271651e1cda71fa23b0301b3d5d6fdf,2026-12-18,否,复古套色海报：明信片 / 帆布袋 / 冰箱贴
+S03,C 装饰艺术徽章（矢量母版）,矢量图形（程序生成）,本工具 studio/motifs.py 参数化绘制，无外部图片,墨以文化自有（代码 MIT）,墨以文化,27314e9d76c54b13528d9aa90b7064596a3a74b304d90240b636f6eecf416540,2026-12-18,否,装饰艺术徽章：明信片 / 帆布袋 / 冰箱贴
+S04,史实文字 ymca.address,文字（史实引用）,江岸区文化和旅游局（武汉市江岸区人民政府网站）《江岸区文物保护单位名录》 https://www.jiangan.gov.cn/jaxxw/zfxxgk/fdzdgk/shgysy_41394/ggwhtyly/ggwhtyfw/202312/t20231215_2320835.shtml,事实性信息，注明出处引用,江岸区文化和旅游局（武汉市江岸区人民政府网站）,42588f7f462edd9b4bdd4cadb203c66069511c1dd1ebeb43381dcf27b57dc528,2026-12-18,否,印在图案上：“汉口美国海军青年会旧址位于黎黄陂路10号。”
+S05,中文字体 wqy-zenhei.ttc,字体,/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc,GPL-2.0（附字体嵌入例外，可嵌入印刷文件）,文泉驿项目,79c18ebe7b811951e8311bad7103ebeae8c337ed9988ea69e8a78a66cfe029b9,2026-12-18,否,全部 9 个印刷稿（子集嵌入）
+S06,配色方案 #F3ECDF #1F2A3C #B9553A #DDA449 #21405F,配色,本工具预设（studio/themes.py）,墨以文化自有,墨以文化,a3ae52c58ecb76e779470c8220177c8ae92bcb1df0f524c97c42f7948a2e2443,2026-12-18,否,全部图案
+S07,印前代码（出血/裁切线/校验思路）,软件,github.com/37chengshan/saig-22-laojie-pattern-studio（改编）,MIT（随包附许可全文）,37chengshan,336eb93b3cd2d48209e9a6d02f9507f3afd87b67be29252e55a2ea14719d5708,2026-12-18,否,生成工具本身，不出现在图案上

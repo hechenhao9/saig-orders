@@ -1,0 +1,335 @@
+[
+ {
+  "material_id": "MY22-BAGONG-A-PC",
+  "file": "MY22-BAGONG-A-PC_巴公房子_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 39243,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-A-TB",
+  "file": "MY22-BAGONG-A-TB_巴公房子_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 42963,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-A-FM",
+  "file": "MY22-BAGONG-A-FM_巴公房子_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 34534,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-B-PC",
+  "file": "MY22-BAGONG-B-PC_巴公房子_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 94580,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-B-TB",
+  "file": "MY22-BAGONG-B-TB_巴公房子_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 80189,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-B-FM",
+  "file": "MY22-BAGONG-B-FM_巴公房子_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 72943,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-C-PC",
+  "file": "MY22-BAGONG-C-PC_巴公房子_明信片_148x100mm_出血3mm.pdf",
+  "bytes": 37578,
+  "trim_mm": [
+   148.0,
+   100.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   182.0,
+   150.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-C-TB",
+  "file": "MY22-BAGONG-C-TB_巴公房子_帆布袋印面_240x280mm_出血5mm.pdf",
+  "bytes": 38004,
+  "trim_mm": [
+   240.0,
+   280.0
+  ],
+  "bleed_margins_mm": [
+   5.0,
+   5.0,
+   5.0,
+   5.0
+  ],
+  "media_mm": [
+   278.0,
+   334.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ },
+ {
+  "material_id": "MY22-BAGONG-C-FM",
+  "file": "MY22-BAGONG-C-FM_巴公房子_冰箱贴_70x50mm_出血3mm.pdf",
+  "bytes": 34397,
+  "trim_mm": [
+   70.0,
+   50.0
+  ],
+  "bleed_margins_mm": [
+   3.0,
+   3.0,
+   3.0,
+   3.0
+  ],
+  "media_mm": [
+   104.0,
+   108.0
+  ],
+  "vector_only": true,
+  "min_raster_dpi": null,
+  "fonts_embedded": [
+   "/AAAAAA+WenQuanYiZenHei-0"
+  ],
+  "aigc": false,
+  "checks": {
+   "成品尺寸": true,
+   "四边出血": true,
+   "Box 嵌套": true,
+   "裁切线在出血外": true,
+   "≥300dpi": true,
+   "字体已嵌入": true,
+   "模切专色线": true,
+   "AIGC标识一致": true,
+   "文件<3MB": true
+  },
+  "all_passed": true
+ }
+]

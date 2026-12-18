@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="76.00mm" height="56.00mm" viewBox="0 0 76.00 56.00">
+<defs><symbol id="sym_0" viewBox="0 0 20.00 10.00" width="20.00" height="10.00" overflow="visible">
+<path d="M0.00 10.00 L0.06 8.88 L0.25 7.77 L0.56 6.70 L0.99 5.66 L1.53 4.68 L2.18 3.77 L2.93 2.93 L3.77 2.18 L4.68 1.53 L5.66 0.99 L6.70 0.56 L7.77 0.25 L8.88 0.06 L10.00 0.00 L11.12 0.06 L12.23 0.25 L13.30 0.56 L14.34 0.99 L15.32 1.53 L16.23 2.18 L17.07 2.93 L17.82 3.77 L18.47 4.68 L19.01 5.66 L19.44 6.70 L19.75 7.77 L19.94 8.88 L20.00 10.00 L10.00 10.00Z" fill="#3B5B49"/>
+<path d="M2.20 10.00 L2.25 9.13 L2.40 8.26 L2.64 7.42 L2.97 6.62 L3.40 5.85 L3.90 5.14 L4.48 4.48 L5.14 3.90 L5.85 3.40 L6.62 2.97 L7.42 2.64 L8.26 2.40 L9.13 2.25 L10.00 2.20 L10.87 2.25 L11.74 2.40 L12.58 2.64 L13.38 2.97 L14.15 3.40 L14.86 3.90 L15.52 4.48 L16.10 5.14 L16.60 5.85 L17.03 6.62 L17.36 7.42 L17.60 8.26 L17.75 9.13 L17.80 10.00 L10.00 10.00Z" fill="#1E4D49"/>
+<path d="M4.40 10.00 L4.44 9.37 L4.54 8.75 L4.71 8.15 L4.95 7.57 L5.26 7.02 L5.62 6.51 L6.04 6.04 L6.51 5.62 L7.02 5.26 L7.57 4.95 L8.15 4.71 L8.75 4.54 L9.37 4.44 L10.00 4.40 L10.63 4.44 L11.25 4.54 L11.85 4.71 L12.43 4.95 L12.98 5.26 L13.49 5.62 L13.96 6.04 L14.38 6.51 L14.74 7.02 L15.05 7.57 L15.29 8.15 L15.46 8.75 L15.56 9.37 L15.60 10.00 L10.00 10.00Z" fill="#3B5B49"/>
+<path d="M6.60 10.00 L6.62 9.62 L6.69 9.24 L6.79 8.88 L6.94 8.52 L7.12 8.19 L7.34 7.88 L7.60 7.60 L7.88 7.34 L8.19 7.12 L8.52 6.94 L8.88 6.79 L9.24 6.69 L9.62 6.62 L10.00 6.60 L10.38 6.62 L10.76 6.69 L11.12 6.79 L11.48 6.94 L11.81 7.12 L12.12 7.34 L12.40 7.60 L12.66 7.88 L12.88 8.19 L13.06 8.52 L13.21 8.88 L13.31 9.24 L13.38 9.62 L13.40 10.00 L10.00 10.00Z" fill="#1E4D49"/>
+</symbol></defs>
+<path d="M0.00 0.00 L76.00 0.00 L76.00 56.00 L0.00 56.00Z" fill="#1E4D49"/>
+<use href="#sym_0" transform="translate(-20.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 0.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 5.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 10.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 15.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 20.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 25.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 30.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 35.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 40.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 45.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 50.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 55.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-20.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(0.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(20.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(40.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(60.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(80.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(100.00 60.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(-10.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(10.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(30.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(50.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(70.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(90.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<use href="#sym_0" transform="translate(110.00 65.00) scale(1.0000) translate(-10.00 -5.00)"/>
+<polyline points="6.00,12.00 6.00,6.00 12.00,6.00" fill="none" stroke="#D9A54E" stroke-width="0.300" stroke-linecap="square" stroke-linejoin="round"/>
+<polyline points="7.32,9.60 7.32,7.32 9.60,7.32" fill="none" stroke="#D9A54E" stroke-width="0.210" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M8.90 8.24 L9.05 8.75 L9.56 8.90 L9.05 9.05 L8.90 9.56 L8.75 9.05 L8.24 8.90 L8.75 8.75Z" fill="#D9A54E"/>
+<polyline points="70.00,12.00 70.00,6.00 64.00,6.00" fill="none" stroke="#D9A54E" stroke-width="0.300" stroke-linecap="square" stroke-linejoin="round"/>
+<polyline points="68.68,9.60 68.68,7.32 66.40,7.32" fill="none" stroke="#D9A54E" stroke-width="0.210" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M67.10 8.24 L67.25 8.75 L67.76 8.90 L67.25 9.05 L67.10 9.56 L66.95 9.05 L66.44 8.90 L66.95 8.75Z" fill="#D9A54E"/>
+<polyline points="6.00,44.00 6.00,50.00 12.00,50.00" fill="none" stroke="#D9A54E" stroke-width="0.300" stroke-linecap="square" stroke-linejoin="round"/>
+<polyline points="7.32,46.40 7.32,48.68 9.60,48.68" fill="none" stroke="#D9A54E" stroke-width="0.210" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M8.90 46.44 L9.05 46.95 L9.56 47.10 L9.05 47.25 L8.90 47.76 L8.75 47.25 L8.24 47.10 L8.75 46.95Z" fill="#D9A54E"/>
+<polyline points="70.00,44.00 70.00,50.00 64.00,50.00" fill="none" stroke="#D9A54E" stroke-width="0.300" stroke-linecap="square" stroke-linejoin="round"/>
+<polyline points="68.68,46.40 68.68,48.68 66.40,48.68" fill="none" stroke="#D9A54E" stroke-width="0.210" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M67.10 46.44 L67.25 46.95 L67.76 47.10 L67.25 47.25 L67.10 47.76 L66.95 47.25 L66.44 47.10 L66.95 46.95Z" fill="#D9A54E"/>
+<circle cx="38.00" cy="28.00" r="21.32" fill="#1E4D49"/>
+<circle cx="38.00" cy="28.00" r="20.50" fill="#D9A54E"/>
+<circle cx="38.00" cy="28.00" r="19.58" fill="#F4EBDC"/>
+<circle cx="38.00" cy="28.00" r="19.07" fill="none" stroke="#1E4D49" stroke-width="0.200" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38.96" y="10.33" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(3.12 38.96 10.33)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">巴</text>
+<text x="40.88" y="10.54" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(9.37 40.88 10.54)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">公</text>
+<text x="42.76" y="10.96" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(15.61 42.76 10.96)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">房</text>
+<text x="44.59" y="11.58" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(21.86 44.59 11.58)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">子</text>
+<text x="46.42" y="12.44" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(28.42 46.42 12.44)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="47.87" y="13.32" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(33.93 47.87 13.32)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">B</text>
+<text x="48.87" y="14.04" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(37.92 48.87 14.04)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">A</text>
+<text x="50.38" y="15.36" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(44.42 50.38 15.36)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="51.31" y="16.35" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(48.80 51.31 16.35)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="52.16" y="17.39" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(53.17 52.16 17.39)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">N</text>
+<text x="52.93" y="18.51" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(57.54 52.93 18.51)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="53.94" y="20.33" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(64.32 53.94 20.33)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">H</text>
+<text x="54.48" y="21.57" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(68.69 54.48 21.57)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="54.92" y="22.83" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(73.01 54.92 22.83)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">U</text>
+<text x="55.25" y="24.09" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(77.22 55.25 24.09)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">S</text>
+<text x="55.48" y="25.30" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(81.21 55.48 25.30)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">E</text>
+<text x="55.66" y="26.94" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(86.56 55.66 26.94)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="55.67" y="28.96" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(93.12 55.67 28.96)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">巴</text>
+<text x="55.46" y="30.88" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(99.37 55.46 30.88)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">公</text>
+<text x="55.04" y="32.76" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(105.61 55.04 32.76)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">房</text>
+<text x="54.42" y="34.59" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(111.86 54.42 34.59)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">子</text>
+<text x="53.56" y="36.42" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(118.42 53.56 36.42)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="52.68" y="37.87" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(123.93 52.68 37.87)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">B</text>
+<text x="51.96" y="38.87" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(127.92 51.96 38.87)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">A</text>
+<text x="50.64" y="40.38" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(134.42 50.64 40.38)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="49.65" y="41.31" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(138.80 49.65 41.31)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="48.61" y="42.16" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(143.17 48.61 42.16)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">N</text>
+<text x="47.49" y="42.93" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(147.54 47.49 42.93)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="45.67" y="43.94" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(154.32 45.67 43.94)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">H</text>
+<text x="44.43" y="44.48" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(158.69 44.43 44.48)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="43.17" y="44.92" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(163.01 43.17 44.92)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">U</text>
+<text x="41.91" y="45.25" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(167.22 41.91 45.25)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">S</text>
+<text x="40.70" y="45.48" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(171.21 40.70 45.48)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">E</text>
+<text x="39.06" y="45.66" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(176.56 39.06 45.66)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="37.04" y="45.67" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(183.12 37.04 45.67)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">巴</text>
+<text x="35.12" y="45.46" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(189.37 35.12 45.46)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">公</text>
+<text x="33.24" y="45.04" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(195.61 33.24 45.04)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">房</text>
+<text x="31.41" y="44.42" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(201.86 31.41 44.42)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">子</text>
+<text x="29.58" y="43.56" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(208.42 29.58 43.56)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="28.13" y="42.68" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(213.93 28.13 42.68)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">B</text>
+<text x="27.13" y="41.96" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(217.92 27.13 41.96)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">A</text>
+<text x="25.62" y="40.64" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(224.42 25.62 40.64)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="24.69" y="39.65" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(228.80 24.69 39.65)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="23.84" y="38.61" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(233.17 23.84 38.61)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">N</text>
+<text x="23.07" y="37.49" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(237.54 23.07 37.49)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="22.06" y="35.67" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(244.32 22.06 35.67)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">H</text>
+<text x="21.52" y="34.43" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(248.69 21.52 34.43)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="21.08" y="33.17" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(253.01 21.08 33.17)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">U</text>
+<text x="20.75" y="31.91" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(257.22 20.75 31.91)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">S</text>
+<text x="20.52" y="30.70" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(261.21 20.52 30.70)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">E</text>
+<text x="20.34" y="29.06" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(266.56 20.34 29.06)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="20.33" y="27.04" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(273.12 20.33 27.04)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">巴</text>
+<text x="20.54" y="25.12" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(279.37 20.54 25.12)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">公</text>
+<text x="20.96" y="23.24" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(285.61 20.96 23.24)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">房</text>
+<text x="21.58" y="21.41" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(291.86 21.58 21.41)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">子</text>
+<text x="22.44" y="19.58" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(298.42 22.44 19.58)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<text x="23.32" y="18.13" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(303.93 23.32 18.13)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">B</text>
+<text x="24.04" y="17.13" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(307.92 24.04 17.13)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">A</text>
+<text x="25.36" y="15.62" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(314.42 25.36 15.62)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="26.35" y="14.69" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(318.80 26.35 14.69)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="27.39" y="13.84" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(323.17 27.39 13.84)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">N</text>
+<text x="28.51" y="13.07" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(327.54 28.51 13.07)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">G</text>
+<text x="30.33" y="12.06" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(334.32 30.33 12.06)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">H</text>
+<text x="31.57" y="11.52" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(338.69 31.57 11.52)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">O</text>
+<text x="32.83" y="11.08" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(343.01 32.83 11.08)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">U</text>
+<text x="34.09" y="10.75" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(347.22 34.09 10.75)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">S</text>
+<text x="35.30" y="10.52" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(351.21 35.30 10.52)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">E</text>
+<text x="36.94" y="10.34" font-size="1.64" fill="#1E4D49" text-anchor="middle" transform="rotate(356.56 36.94 10.34)" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">·</text>
+<circle cx="38.00" cy="28.00" r="14.96" fill="none" stroke="#1E4D49" stroke-width="0.200" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="38.00" cy="28.00" r="14.35" fill="#A53B27"/>
+<clipPath id="c140282708223920_1"><path d="M52.35 28.00 L52.30 29.25 L52.13 30.49 L51.86 31.71 L51.48 32.91 L51.01 34.06 L50.43 35.17 L49.75 36.23 L48.99 37.22 L48.15 38.15 L47.22 38.99 L46.23 39.75 L45.18 40.43 L44.06 41.01 L42.91 41.48 L41.71 41.86 L40.49 42.13 L39.25 42.30 L38.00 42.35 L36.75 42.30 L35.51 42.13 L34.29 41.86 L33.09 41.48 L31.94 41.01 L30.83 40.43 L29.77 39.75 L28.78 38.99 L27.85 38.15 L27.01 37.22 L26.25 36.23 L25.57 35.17 L24.99 34.06 L24.52 32.91 L24.14 31.71 L23.87 30.49 L23.70 29.25 L23.65 28.00 L23.70 26.75 L23.87 25.51 L24.14 24.29 L24.52 23.09 L24.99 21.94 L25.57 20.82 L26.25 19.77 L27.01 18.78 L27.85 17.85 L28.78 17.01 L29.77 16.25 L30.82 15.57 L31.94 14.99 L33.09 14.52 L34.29 14.14 L35.51 13.87 L36.75 13.70 L38.00 13.65 L39.25 13.70 L40.49 13.87 L41.71 14.14 L42.91 14.52 L44.06 14.99 L45.18 15.57 L46.23 16.25 L47.22 17.01 L48.15 17.85 L48.99 18.78 L49.75 19.77 L50.43 20.82 L51.01 21.94 L51.48 23.09 L51.86 24.29 L52.13 25.51 L52.30 26.75 L52.35 28.00Z"/></clipPath><g clip-path="url(#c140282708223920_1)">
+<path d="M38.00 28.00 L53.78 28.00 L53.76 28.92 L53.68 29.83 L53.55 30.74ZM38.00 28.00 L52.83 33.40 L52.49 34.25 L52.11 35.08 L51.67 35.89ZM38.00 28.00 L50.09 38.15 L49.48 38.83 L48.83 39.48 L48.15 40.09ZM38.00 28.00 L45.89 41.67 L45.08 42.11 L44.25 42.49 L43.40 42.83ZM38.00 28.00 L40.74 43.55 L39.83 43.68 L38.92 43.76 L38.00 43.78ZM38.00 28.00 L35.26 43.55 L34.36 43.36 L33.47 43.12 L32.60 42.83ZM38.00 28.00 L30.11 41.67 L29.33 41.19 L28.57 40.66 L27.85 40.09ZM38.00 28.00 L25.91 38.15 L25.34 37.43 L24.81 36.67 L24.33 35.89ZM38.00 28.00 L23.17 33.40 L22.88 32.53 L22.64 31.64 L22.45 30.74ZM38.00 28.00 L22.21 28.00 L22.24 27.08 L22.32 26.17 L22.45 25.26ZM38.00 28.00 L23.17 22.60 L23.51 21.75 L23.89 20.92 L24.33 20.11ZM38.00 28.00 L25.91 17.85 L26.52 17.17 L27.17 16.52 L27.85 15.91ZM38.00 28.00 L30.11 14.33 L30.92 13.89 L31.75 13.51 L32.60 13.17ZM38.00 28.00 L35.26 12.45 L36.17 12.32 L37.08 12.24 L38.00 12.21ZM38.00 28.00 L40.74 12.45 L41.64 12.64 L42.53 12.88 L43.40 13.17ZM38.00 28.00 L45.89 14.33 L46.67 14.81 L47.43 15.34 L48.15 15.91ZM38.00 28.00 L50.09 17.85 L50.66 18.57 L51.19 19.33 L51.67 20.11ZM38.00 28.00 L52.83 22.60 L53.12 23.47 L53.36 24.36 L53.55 25.26Z" fill="#B0522F"/>
+</g>
+<circle cx="38.00" cy="28.00" r="7.46" fill="#A53B27"/>
+<polyline points="38.00,27.70 38.00,20.89" fill="none" stroke="#D9A54E" stroke-width="0.360" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M37.93 25.38 L37.60 25.44 L37.27 25.45 L36.94 25.42 L36.62 25.35 L36.31 25.23 L36.01 25.07 L35.75 24.87 L35.51 24.64 L35.30 24.38 L35.13 24.10 L35.00 23.79 L34.91 23.47 L34.87 23.14 L34.87 22.81 L34.87 22.81 L35.19 22.75 L35.52 22.74 L35.86 22.77 L36.18 22.85 L36.49 22.96 L36.78 23.12 L37.05 23.32 L37.29 23.55 L37.50 23.81 L37.67 24.09 L37.80 24.40 L37.89 24.72 L37.93 25.05 L37.93 25.38Z" fill="#D9A54E"/>
+<polyline points="37.69,25.18 35.11,23.01" fill="none" stroke="#F4EBDC" stroke-width="0.160" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M38.07 24.18 L38.07 23.85 L38.11 23.52 L38.20 23.20 L38.33 22.89 L38.50 22.61 L38.71 22.35 L38.95 22.12 L39.22 21.92 L39.51 21.76 L39.82 21.64 L40.14 21.57 L40.48 21.54 L40.81 21.55 L41.13 21.61 L41.13 21.61 L41.13 21.94 L41.09 22.27 L41.00 22.59 L40.87 22.90 L40.70 23.18 L40.49 23.44 L40.25 23.67 L39.99 23.87 L39.69 24.03 L39.38 24.14 L39.06 24.22 L38.73 24.25 L38.40 24.24 L38.07 24.18Z" fill="#D9A54E"/>
+<polyline points="38.31,23.98 40.89,21.81" fill="none" stroke="#F4EBDC" stroke-width="0.160" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M38.00 22.17 L37.81 22.01 L37.64 21.82 L37.49 21.62 L37.38 21.39 L37.30 21.15 L37.25 20.90 L37.23 20.65 L37.25 20.40 L37.30 20.15 L37.38 19.91 L37.49 19.69 L37.64 19.48 L37.81 19.29 L38.00 19.13 L38.00 19.13 L38.19 19.29 L38.36 19.48 L38.51 19.69 L38.62 19.91 L38.70 20.15 L38.75 20.40 L38.77 20.65 L38.75 20.90 L38.70 21.15 L38.62 21.39 L38.51 21.62 L38.36 21.82 L38.19 22.01 L38.00 22.17Z" fill="#D9A54E"/>
+<polyline points="38.00,21.93 38.00,19.37" fill="none" stroke="#F4EBDC" stroke-width="0.150" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M49.85 30.30 L50.00 30.31 L50.15 30.35 L50.28 30.43 L50.40 30.52 L50.50 30.64 L50.57 30.77 L50.61 30.92 L50.63 31.07 L50.63 35.14 L50.61 35.29 L50.57 35.44 L50.50 35.57 L50.40 35.69 L50.28 35.78 L50.15 35.86 L50.00 35.90 L49.85 35.91 L26.15 35.91 L26.00 35.90 L25.85 35.86 L25.72 35.78 L25.60 35.69 L25.50 35.57 L25.43 35.44 L25.39 35.29 L25.37 35.14 L25.37 31.07 L25.39 30.92 L25.43 30.77 L25.50 30.64 L25.60 30.52 L25.72 30.43 L25.85 30.35 L26.00 30.31 L26.15 30.30Z" fill="#1E4D49"/>
+<text x="38.00" y="34.48" font-size="3.87" fill="#F4EBDC" text-anchor="middle" stroke="#F4EBDC" stroke-width="0.136" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">巴公房子</text>
+<text x="38.00" y="39.04" font-size="2.15" fill="#D9A54E" text-anchor="middle" letter-spacing="0.65" font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">1910</text>
+</svg>
