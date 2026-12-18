@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语音记账和备料 · 陶仙居小店后台</title>
+<link rel="stylesheet" href="/shop/shop.css">
+<link rel="stylesheet" href="/o/18/ledger.css">
+</head><body>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="lg">
+    <div>
+      <div class="card" id="voicecard">
+        <h2>说一句，记一笔 <span class="sub">收工后说今天卖了什么、进了什么货</span></h2>
+        <div class="mic-row">
+          <button id="mic" class="mic" title="点一下开始说，说完再点一下"><span class="dot"></span><span id="micl">点我开始说</span></button>
+          <div class="micinfo">
+            <div id="micstate" class="note">本机离线识别，录音不上传。</div>
+            <div class="meter"><i id="lvl"></i></div>
+            <label class="note">记到哪天 <input type="date" id="day"></label>
+          </div>
+        </div>
+        <textarea id="text" rows="2" placeholder="也可以打字，或用手机输入法的语音键说：今天卖了四十二碗鱼籽炸酱面，进了二十斤猪肉末花了三百二"></textarea>
+        <div class="row">
+          <button class="primary" id="parse">解析</button>
+          <label class="btn" title="手机录好的语音、微信语音导出的文件都可以">上传录音<input type="file" id="file" accept="audio/*" hidden></label>
+          <span class="note" id="engine"></span>
+        </div>
+        <div class="chips" id="examples"></div>
+        <div id="confirm"></div>
+      </div>
+      <div class="card">
+        <h2>最近 7 天流水 <span class="sub">扫码点单自动进账，这里只列口述/手记的</span></h2>
+        <div id="recent" class="recent"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="tabs" id="tabs">
+          <button data-t="day" class="on">日报</button><button data-t="week">周报</button><button data-t="prep">明天备料</button><button data-t="stock">盘点和配方</button><button data-t="test">识别自测</button>
+        </div>
+        <div id="panel-day" class="panel"></div>
+        <div id="panel-week" class="panel" hidden></div>
+        <div id="panel-prep" class="panel" hidden></div>
+        <div id="panel-stock" class="panel" hidden></div>
+        <div id="panel-test" class="panel" hidden></div>
+      </div>
+    </div>
+  </div>
+  <p class="note" style="text-align:center">账目只存在这台电脑的 data/shop.db，只有店主登录才能看；模拟数据可在总览页一键清除。</p>
+</div>
+<script src="/shop/shop.js"></script>
+<script src="/o/18/ledger.js"></script>
+</body></html>

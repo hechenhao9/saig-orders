@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>菜单管理 · 陶仙居</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.price{width:84px;text-align:right;font-weight:700}
+.sw{position:relative;display:inline-block;width:46px;height:24px}
+.sw input{display:none}.sw span{position:absolute;inset:0;background:#d9d2c9;border-radius:999px;transition:.2s;cursor:pointer}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:#c62828}.sw input:checked+span::after{left:25px}
+tr.so td{background:#fff5f3}
+tr.off td{opacity:.5}
+.saved{color:var(--ok);font-size:12px;position:absolute;right:2px;bottom:-14px;white-space:nowrap}
+td.pc{position:relative;white-space:nowrap}
+#tb td:nth-child(2),#tb th{white-space:nowrap}
+</style></head><body>
+<div class="wrap">
+  <div class="side">
+    <div>
+      <div class="card">
+        <h2>菜单和价格 <span class="sub">改价、售罄保存后，所有打开的顾客点单页 1 秒内同步，海报和记账也读这份菜单</span></h2>
+        <div class="row"><button id="reset">一键恢复全部售罄（每天开门前）</button><span class="note" id="ver"></span></div>
+        <table id="tb"><thead><tr><th>菜名</th><th>分类</th><th class="num">价格（元）</th><th>售罄</th><th>今日已卖</th><th>标签</th><th>上架</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>新增菜品</h2>
+        <div class="row"><input id="n-name" placeholder="菜名" style="flex:1"><input id="n-price" placeholder="价格 元" style="width:90px" inputmode="decimal"></div>
+        <div class="row"><select id="n-cat"><option>面</option><option>套餐</option><option>小菜</option><option>加料</option><option>饮品</option></select>
+          <input id="n-unit" placeholder="单位（碗/份/杯）" style="width:120px">
+          <select id="n-spicy"><option value="0">不辣</option><option value="1">微辣</option><option value="2">辣</option></select>
+          <label><input type="checkbox" id="n-veg"> 素</label><label><input type="checkbox" id="n-sig"> 招牌</label></div>
+        <input id="n-desc" placeholder="一句话介绍（不写“最”“第一”这类词）" style="width:100%;margin:4px 0">
+        <input id="n-all" placeholder="过敏原，用逗号隔开，如：小麦,鱼,大豆" style="width:100%;margin:4px 0">
+        <button class="primary" id="add">加到菜单</button> <span class="note" id="addmsg"></span>
+      </div>
+      <div class="card"><h2>调价记录</h2><table id="hist"><tbody></tbody></table></div>
+    </div>
+  </div>
+</div>
+<script src="/shop/shop.js"></script>
+<script>
+ownerBar('menu');
+const BAD = /(最|第一|正宗|顶级|唯一|国家级|极品|治|疗效|养生|降压|减肥)/;
+async function load() {
+  const r = await api('/api/admin/menu');
+  $('#ver').textContent = '菜单版本 ' + r.version;
+  $('#tb tbody').innerHTML = r.menu.map(m => `<tr data-id="${m.id}" class="${m.sold_out ? 'so' : ''} ${m.active ? '' : 'off'}">
+    <td><b>${esc(m.name)}</b><div class="note">${esc(m.descr)}</div></td><td>${esc(m.category)}</td>
+    <td class="num pc"><input class="price" value="${yuan(m.price)}" inputmode="decimal"> <span class="saved"></span></td>
+    <td><label class="sw"><input type="checkbox" class="so" ${m.sold_out ? 'checked' : ''}><span></span></label></td>
+    <td class="num">${m.today}</td>
+    <td>${m.signature ? '<span class="tag red">招牌</span>' : ''}${m.veg ? '<span class="tag green">素</span>' : ''}${m.spicy ? `<span class="tag amber">${m.spicy > 1 ? '辣' : '微辣'}</span>` : ''}</td>
+    <td><input type="checkbox" class="act" ${m.active ? 'checked' : ''}></td></tr>`).join('');
+  $$('#tb tr[data-id]').forEach(tr => {
+    const id = +tr.dataset.id;
+    const p = $('.price', tr);
+    const save = async () => {
+      const v = Math.round(parseFloat(p.value) * 100);
+      if (!(v > 0)) { toast('价格要大于 0'); return; }
+      try { await api(`/api/admin/menu/${id}`, {price: v}); $('.saved', tr).textContent = '已生效'; setTimeout(() => $('.saved', tr).textContent = '', 2000); loadHist(); }
+      catch (e) { toast(e.message); }
+    };
+    p.addEventListener('change', save); p.addEventListener('keydown', e => e.key === 'Enter' && p.blur());
+    $('.so', tr).onchange = async e => { await api(`/api/admin/menu/${id}`, {sold_out: e.target.checked ? 1 : 0}); tr.classList.toggle('so', e.target.checked); toast(e.target.checked ? '已标记售罄，顾客页已同步' : '已恢复供应'); };
+    $('.act', tr).onchange = async e => { await api(`/api/admin/menu/${id}`, {active: e.target.checked ? 1 : 0}); tr.classList.toggle('off', !e.target.checked); };
+  });
+  loadHist(r.history);
+}
+async function loadHist(h) {
+  if (!h) h = (await api('/api/admin/menu')).history;
+  $('#hist tbody').innerHTML = h.map(x => `<tr><td>${fmtDate(x.ts)}</td><td>${esc(x.name)}</td><td class="num">${yuan(x.old_price)} → <b>${yuan(x.new_price)}</b></td></tr>`).join('') || '<tr><td class="empty">还没有调过价</td></tr>';
+}
+$('#reset').onclick = async () => { await api('/api/admin/soldout/reset', {}); toast('全部恢复供应'); load(); };
+$('#add').onclick = async () => {
+  const d = $('#n-desc').value;
+  if (BAD.test($('#n-name').value + d)) { $('#addmsg').textContent = '介绍里有广告法不允许的词（如“最”“第一”）或功效说法，请改一下'; return; }
+  try {
+    await api('/api/admin/menu', {name: $('#n-name').value, price: Math.round(parseFloat($('#n-price').value) * 100), category: $('#n-cat').value,
+      unit: $('#n-unit').value || '份', spicy: +$('#n-spicy').value, veg: $('#n-veg').checked ? 1 : 0, signature: $('#n-sig').checked ? 1 : 0, descr: d, allergens: $('#n-all').value.replace(/，/g, ',')});
+    $('#addmsg').textContent = '已上架'; load();
+  } catch (e) { $('#addmsg').textContent = e.message; }
+};
+load();
+</script></body></html>

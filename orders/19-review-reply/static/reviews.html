@@ -1,0 +1,187 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>评价回复 · 陶仙居小店后台</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.list{display:flex;flex-direction:column;gap:10px}
+.rv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;border-left:5px solid #e5d9cb}
+.rv:hover{border-color:#e2c7a8}
+.rv.sel{outline:2px solid var(--acc);outline-offset:1px}
+.rv.l-差评{border-left-color:var(--bad)}.rv.l-中评{border-left-color:var(--acc2)}.rv.l-好评{border-left-color:var(--ok)}
+.rv .meta{font-size:12px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rv .txt{margin:4px 0 6px;font-size:15px}
+.lab{font-weight:700;border-radius:6px;padding:0 8px;color:#fff;font-size:13px}
+.lab.差评{background:var(--bad)}.lab.中评{background:#d58a12}.lab.好评{background:var(--ok)}
+.stars{color:#e7a008;letter-spacing:1px}
+.panel{position:sticky;top:64px}
+.panel textarea{min-height:150px;font-size:15px;line-height:1.7}
+.chk{font-size:13px;margin:4px 0}
+.chk .ok{color:var(--ok)}.chk .no{color:var(--bad)}
+.why{font-size:12px;color:var(--mute)}
+.bars .b{display:grid;grid-template-columns:54px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bars .t{height:12px;border-radius:6px;background:#f1e8dc;overflow:hidden}.bars .t i{display:block;height:100%}
+.tabs button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.quote{background:#fbf6ee;border-radius:8px;padding:8px 10px;font-size:15px}
+#alertbar{display:none;background:#fde8e4;border:1px solid #f5b5aa;color:#8f1d12;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.kpi.red .v{color:var(--bad)}
+</style></head><body>
+<div class="wrap">
+  <div id="alertbar"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="side">
+    <div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="pill-switch" id="filters"></div>
+          <input id="q" placeholder="搜评价内容" style="width:180px">
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div>
+      <div class="card panel" id="panel"><div class="empty">左边点一条评价，这里写回复</div></div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:6px">
+    <div class="card">
+      <h2>读入评价 <span class="sub">美团 / 饿了么 / 大众点评导出的表格都能认</span></h2>
+      <div class="row tabs"><button data-t="paste" class="on">粘贴</button><button data-t="file">上传表格</button><button data-t="one">手动添加</button></div>
+      <div class="row"><select id="plat"><option>美团</option><option>饿了么</option><option>大众点评</option><option>其他</option></select></div>
+      <div data-p="paste"><textarea id="paste" rows="5" placeholder="每行一条评价，可以带星级：&#10;1星 等了一个小时面都坨了&#10;[5] 鱼籽很足，还会再点"></textarea><div class="row"><button class="primary" id="b-paste">读入并分类</button></div></div>
+      <div data-p="file" style="display:none"><p class="note">支持 .xlsx / .csv。自动识别「评价内容、评分/星级、评价时间、用户昵称、订单号」列，列的顺序不限。</p><input type="file" id="file" accept=".xlsx,.xlsm,.csv"><div class="row"><button class="primary" id="b-file">上传并分类</button></div></div>
+      <div data-p="one" style="display:none"><div class="row"><input id="one-stars" type="number" min="1" max="5" placeholder="星级" style="width:70px"><input id="one-nick" placeholder="昵称（可不填）" style="width:140px"></div><textarea id="one-text" rows="3" placeholder="评价内容"></textarea><div class="row"><button class="primary" id="b-one">添加</button></div></div>
+      <p class="note" id="imp-msg"></p>
+      <div class="row"><button id="b-demo">载入 50 条示例评价（模拟）</button><a class="btn" href="/api/admin/reviews-export.csv">导出全部（Excel 可打开）</a></div>
+    </div>
+    <div class="card">
+      <h2>分类和问题 <span class="sub">中评、差评里被提到最多的方面</span></h2>
+      <div class="bars" id="bars"></div>
+      <div class="bars" id="asp" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>设置</h2>
+      <p class="note" id="engine"></p>
+      <label class="note">发出后同时推送到（可选，填你自己的接口地址，比如对接了平台开放接口的服务）：</label>
+      <div class="row"><input id="hook" placeholder="https://…" style="flex:1"><button id="b-hook">保存</button></div>
+      <div class="tip" style="margin-top:8px">美团、饿了么、大众点评的"自动回评"要商家单独申请开放平台权限。没接之前：点「确认发出」会把回复复制好并打开对应商家后台，粘贴即可。<b>任何回复都要店主逐条确认，系统不会自动发出。</b></div>
+      <div class="row"><button id="b-notify">开启桌面通知</button></div>
+    </div>
+  </div>
+</div>
+<script src="/shop/shop.js"></script>
+<script src="/o/19/alert.js"></script>
+<script>
+let F = '待回复', ITEMS = [], SEL = null, TONE = '亲切', SEED = 0, STATS = null;
+const FILTERS = ['待回复', '差评', '中评', '好评', '待确认', '紧急', '已回复', '全部'];
+const stars = n => n ? '<span class="stars">' + '★'.repeat(n) + '<span style="color:#ddd">' + '★'.repeat(5 - n) + '</span></span>' : '';
+const ago = ts => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? m + ' 分钟前' : m < 1440 ? Math.round(m / 60) + ' 小时前' : Math.round(m / 1440) + ' 天前'; };
+const mins = m => m == null ? '—' : m < 60 ? m + ' 分钟' : (m / 60).toFixed(1) + ' 小时';
+
+function renderFilters() {
+  $('#filters').innerHTML = FILTERS.map(f => `<button class="${f === F ? 'on' : ''}" data-f="${f}">${f}</button>`).join('');
+  $$('#filters button').forEach(b => b.onclick = () => { F = b.dataset.f; renderFilters(); load(); });
+}
+function renderKpis(s) {
+  STATS = s;
+  $('#kpis').innerHTML = [
+    ['待回复', s.to_reply, ''], ['差评待回复', s.bad_open, s.bad_open ? 'red' : ''], ['其中紧急（食品安全）', s.urgent_open, s.urgent_open ? 'red' : ''],
+    ['分类拿不准、等你确认', s.needs_check, ''], ['差评回复用时（中位）', mins(s.bad_wait_median_min), ''], ['差评 2 小时内回复', s.bad_within_2h, '']
+  ].map(([l, v, c]) => `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const tot = Math.max(1, s.total), col = {'好评': 'var(--ok)', '中评': '#d58a12', '差评': 'var(--bad)'};
+  $('#bars').innerHTML = ['好评', '中评', '差评'].map(k => `<div class="b"><span>${k}</span><span class="t"><i style="width:${100 * s.by_label[k] / tot}%;background:${col[k]}"></i></span><span>${s.by_label[k]}</span></div>`).join('');
+  const mx = Math.max(1, ...s.complaint_aspects.map(a => a[1]));
+  $('#asp').innerHTML = s.complaint_aspects.length ? s.complaint_aspects.map(([a, n]) => `<div class="b"><span>${esc(a)}</span><span class="t"><i style="width:${100 * n / mx}%;background:#b58a63"></i></span><span>${n}</span></div>`).join('') : '<p class="note">暂无</p>';
+  const m = s.model;
+  $('#engine').innerHTML = `分类：规则引擎 + 点评情感模型（${esc(m.status)}）${s.llm ? ' · 回复草稿可用大模型改写' : ' · 回复草稿用本地模板（未配置大模型，也完全可用）'}`;
+  const ab = $('#alertbar');
+  if (s.urgent_open || s.bad_open) { ab.style.display = 'block'; ab.innerHTML = `<b>有 ${s.bad_open} 条差评还没回复</b>${s.urgent_open ? `，其中 <b>${s.urgent_open} 条涉及食品安全</b>，建议先处理` : ''}${s.oldest_open_bad_min != null ? `；最早的一条已等 ${mins(s.oldest_open_bad_min)}` : ''}。` }
+  else ab.style.display = 'none';
+}
+function card(r) {
+  return `<div class="rv l-${r.label} ${SEL && SEL.id === r.id ? 'sel' : ''}" data-id="${r.id}">
+    <div class="meta"><span class="lab ${r.label}">${r.label}</span>${r.urgent ? '<span class="tag red">紧急·食品安全</span>' : ''}${r.needs_check ? '<span class="tag amber">待你确认分类</span>' : ''}
+      ${stars(r.stars)}<span>${esc(r.platform)}</span><span>${esc(r.nickname_masked)}</span><span>${ago(r.created_ts)}</span>${r.demo ? '<span class="tag">模拟</span>' : ''}
+      <span style="margin-left:auto">${r.status === '已回复' ? '<span class="tag green">已回复</span>' : r.status === '不回复' ? '<span class="tag">不回复</span>' : '<span class="tag blue">待回复</span>'}</span></div>
+    <div class="txt">${esc(r.text)}</div>
+    <div class="meta">${r.aspects.map(a => `<span class="tag">${esc(a)}</span>`).join('')}</div></div>`;
+}
+async function load(keepSel) {
+  const d = await api('/api/admin/reviews?f=' + encodeURIComponent(F) + '&q=' + encodeURIComponent($('#q').value));
+  ITEMS = d.items; renderKpis(d.stats);
+  $('#list').innerHTML = ITEMS.length ? ITEMS.map(card).join('') : '<div class="card empty">这里没有评价。可以在下方「读入评价」粘贴或上传。</div>';
+  $$('#list .rv').forEach(el => el.onclick = () => select(+el.dataset.id));
+  if (keepSel && SEL) { const r = ITEMS.find(x => x.id === SEL.id); if (r) { SEL = r; } }
+}
+async function select(id, opts = {}) {
+  SEL = ITEMS.find(x => x.id === id) || SEL; SEED = 0;
+  $$('#list .rv').forEach(el => el.classList.toggle('sel', +el.dataset.id === id));
+  const r = SEL;
+  const replied = r.status === '已回复';
+  $('#panel').innerHTML = `
+    <h2><span class="lab ${r.label}">${r.label}</span> ${stars(r.stars)} <span class="sub">${esc(r.platform)} · ${esc(r.nickname_masked)} · 置信 ${Math.round(r.conf * 100)}%</span></h2>
+    <div class="quote">${esc(r.text)}</div>
+    <div class="row"><span class="note">分错了？改成：</span>${['好评', '中评', '差评'].map(l => `<button class="${l === r.label ? 'on' : ''}" data-l="${l}">${l}</button>`).join('')}</div>
+    <div class="why">判断依据：${esc(r.why.join('；'))}</div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+    ${replied ? `<div class="tip"><b>已回复</b>（${fmtDate(r.replied_ts)}，等了 ${mins(Math.round((r.replied_ts - r.imported_ts) / 60))}）<br>${esc(r.reply)}</div>` : `
+    <div class="row"><div class="pill-switch" id="tones">${['亲切', '正式', '简短'].map(t => `<button class="${t === TONE ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>
+      <button id="b-again">换一种说法</button>${STATS && STATS.llm ? '<button id="b-llm">大模型改写</button>' : ''}</div>
+    <textarea id="reply" placeholder="正在写草稿…"></textarea>
+    <div class="chk" id="chk"></div>
+    <div class="row"><button class="primary" id="b-send">确认发出</button><button class="ghost" id="b-ignore">不回复</button><span class="note">发出前请再读一遍</span></div>`}`;
+  $$('#panel [data-l]').forEach(b => b.onclick = async () => { await api(`/api/admin/reviews/${r.id}/label`, {label: b.dataset.l}); toast('已改为' + b.dataset.l + '，草稿按新分类重写'); await load(true); select(r.id); });
+  if (replied) return;
+  $$('#tones button').forEach(b => b.onclick = () => { TONE = b.dataset.t; $$('#tones button').forEach(x => x.classList.toggle('on', x === b)); draft(); });
+  $('#b-again').onclick = () => { SEED++; draft(); };
+  if ($('#b-llm')) $('#b-llm').onclick = () => draft(true);
+  $('#reply').oninput = debounce(check, 300);
+  $('#b-send').onclick = send;
+  $('#b-ignore').onclick = async () => { await api(`/api/admin/reviews/${r.id}/ignore`, {}); toast('已标记不回复'); await load(); };
+  await draft();
+}
+function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
+async function draft(llm) {
+  const d = await api(`/api/admin/reviews/${SEL.id}/draft`, {tone: TONE, seed: SEED, use_llm: !!llm});
+  $('#reply').value = d.text; showCheck(d.check, d.engine);
+}
+async function check() { const c = await api(`/api/admin/reviews/${SEL.id}/check`, {text: $('#reply').value}); showCheck(c); }
+function showCheck(c, engine) {
+  $('#chk').innerHTML = (c.privacy.length ? `<div class="no">✗ 有顾客信息，不能发：${esc(c.privacy.join('、'))}</div>` : '<div class="ok">✓ 没有顾客昵称、电话、地址、订单号</div>') +
+    (c.style.length ? `<div class="no">△ ${esc(c.style.join('；'))}</div>` : '<div class="ok">✓ 回应了顾客说的具体内容，没有套话和极限词</div>') + (engine ? `<div class="note">草稿来源：${engine}，可以直接改</div>` : '');
+  $('#b-send').disabled = c.privacy.length > 0;
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; }
+}
+async function send() {
+  const text = $('#reply').value.trim();
+  if (!confirm('确认把这条回复发出？\n\n' + text)) return;
+  try {
+    const r = await api(`/api/admin/reviews/${SEL.id}/send`, {text, confirm: true});
+    await copy(text);
+    toast('已确认，回复已复制' + (r.pushed ? '；' + r.pushed : '') + (r.platform_url ? '，正在打开商家后台' : ''), 3500);
+    if (r.platform_url && !r.pushed) window.open(r.platform_url, '_blank');
+    await load(); const next = ITEMS.find(x => x.status === '待回复'); if (next) select(next.id); else $('#panel').innerHTML = '<div class="empty">都回复完了 👍</div>';
+  } catch (e) { toast(e.message, 4000); }
+}
+async function afterImport(p) {
+  try { const r = await p; $('#imp-msg').textContent = `读入 ${r.added} 条（重复跳过 ${r.duplicates || 0} 条），其中差评/紧急 ${r.alerts} 条` + (r.columns ? `；识别到的列：${Object.entries(r.columns).filter(x => x[1]).map(x => x[1]).join('、')}` : ''); F = '待回复'; renderFilters(); await load(); }
+  catch (e) { $('#imp-msg').textContent = e.message; }
+}
+$$('.tabs button').forEach(b => b.onclick = () => { $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('[data-p]').forEach(p => p.style.display = p.dataset.p === b.dataset.t ? 'block' : 'none'); });
+$('#b-paste').onclick = () => afterImport(api('/api/admin/reviews/import', {text: $('#paste').value, platform: $('#plat').value}).then(r => { $('#paste').value = ''; return r; }));
+$('#b-file').onclick = () => { const f = $('#file').files[0]; if (!f) return toast('先选一个文件'); const fd = new FormData(); fd.append('file', f); fd.append('platform', $('#plat').value); afterImport(api('/api/admin/reviews/upload', fd)); };
+$('#b-one').onclick = () => afterImport(api('/api/admin/reviews/add', {text: $('#one-text').value, stars: $('#one-stars').value, nickname: $('#one-nick').value, platform: $('#plat').value}).then(r => { $('#one-text').value = ''; return r; }));
+$('#b-demo').onclick = () => afterImport(api('/api/admin/reviews/demo', {}));
+$('#b-hook').onclick = async () => { await api('/api/admin/reviews-settings', {webhook: $('#hook').value}); toast('已保存'); };
+$('#b-notify').onclick = async () => { if (!('Notification' in window)) return toast('这个浏览器不支持桌面通知'); const p = await Notification.requestPermission(); toast(p === 'granted' ? '已开启：新差评会弹系统通知' : '没有开启'); };
+$('#q').oninput = debounce(() => load(), 300);
+window.addEventListener('review-alert', () => load(true));
+(async () => {
+  await ownerBar('19'); renderFilters();
+  const s = await api('/api/admin/reviews-settings'); $('#hook').value = s.webhook;
+  await load();
+  const id = +new URLSearchParams(location.search).get('id');
+  if (id) { if (!ITEMS.find(x => x.id === id)) { F = '全部'; renderFilters(); await load(); } select(id); }
+  else if (ITEMS.length) select(ITEMS[0].id);
+})();
+</script></body></html>

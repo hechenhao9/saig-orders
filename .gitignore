@@ -7,3 +7,5 @@ datasets/eval/
 orders/*/samples/sht/
 *.onnx.tmp
 .venv-tuntun/
+models/asr-paraformer-zh/
+*.part

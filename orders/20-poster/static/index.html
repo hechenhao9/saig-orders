@@ -1,0 +1,191 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海报图文 · 陶仙居小店后台</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.head h1{font-size:22px;margin:0}
+.head .sp{flex:1}
+.status{font-size:13px;color:var(--mute)}
+.banner{display:flex;gap:12px;align-items:center;background:#fff4e6;border:1px solid #f6c98f;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.banner b{color:#9a4a00}
+.prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pc{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pc .pv{background:#efe7da;display:flex;justify-content:center;align-items:center;padding:14px;height:420px;cursor:zoom-in}
+.pc .pv img{max-height:100%;max-width:100%;box-shadow:0 6px 18px rgba(60,40,20,.25)}
+.pc .bd{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pc .t{font-weight:700;font-size:15px}
+.checks{display:flex;flex-wrap:wrap;gap:4px}
+.dl{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.dl a{font-size:13px;padding:4px 10px}
+.social{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.social figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.social img{width:100%;display:block;cursor:zoom-in;aspect-ratio:3/4;object-fit:cover}
+.social figcaption{font-size:12px;padding:6px 8px;display:flex;justify-content:space-between;color:var(--mute)}
+.copy label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+.copy input{width:100%}
+.copy textarea{min-height:170px;line-height:1.6}
+.hits{margin-top:6px;font-size:13px}
+.hl{background:#fde2dc;color:#b42318;border-radius:3px;padding:0 2px;font-weight:600}
+.mirror{white-space:pre-wrap;font-size:13px;line-height:1.6;background:#fcf9f4;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;max-height:150px;overflow:auto;margin-top:6px}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.slot{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.slot .im{position:relative;aspect-ratio:1/1;background:#eee}
+.slot .im img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .bd{padding:8px 10px}
+.slot .bd .h{font-weight:700}
+.slot .row{margin:4px 0 0}
+.slot button{font-size:12px;padding:3px 8px}
+#lb{position:fixed;inset:0;background:rgba(20,14,10,.86);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lb img{max-width:94vw;max-height:94vh;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #e9a23b;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.prints{grid-template-columns:1fr}.social,.slots{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<div class="wrap">
+  <div class="head">
+    <h1>海报图文</h1>
+    <span class="status" id="status"></span>
+    <span class="sp"></span>
+    <button id="b-build" class="primary">重新出图</button>
+    <a id="b-zip" class="btn" href="/api/admin/posters/zip">下载全部（印刷包 + 图文包 + 标识自检）</a>
+  </div>
+  <div id="stale" class="banner" style="display:none"><div><b>菜单或店铺资料改过了</b>，墙上的菜单和海报需要重出：<span id="changes"></span></div><span class="sp" style="flex:1"></span><button class="primary" id="b-rebuild">改价后重出</button></div>
+
+  <div class="card"><h2>印刷品 <span class="sub">海报 A2（420×594 mm）· 菜单 A3（297×420 mm）· 四边 3 mm 出血 · 300 dpi · CMYK PDF 设好 TrimBox / BleedBox</span></h2>
+    <div class="prints" id="prints"></div></div>
+
+  <div class="card"><h2>小红书图文 <span class="sub">6 张 1242×1656（3:4），菜单价格自动读后台</span></h2>
+    <div class="social" id="social"></div></div>
+
+  <div class="grid2">
+    <div class="card copy"><h2>小红书文案 <span class="sub" id="tlen"></span></h2>
+      <label>标题（≤20 字）</label><input id="xhs_title">
+      <label>正文</label><textarea id="xhs_body"></textarea>
+      <label>话题</label><input id="xhs_tags">
+      <div class="hits" id="hits-xhs"></div>
+      <div class="row"><button class="primary" data-save>保存</button><button data-copy="xhs">一键复制</button><button data-reset>恢复默认文案</button></div>
+    </div>
+    <div class="card copy"><h2>大众点评文案 <span class="sub">写清菜品、价格、口味、过敏提示</span></h2>
+      <label>标题</label><input id="dp_title">
+      <label>正文</label><textarea id="dp_body"></textarea>
+      <div class="hits" id="hits-dp"></div>
+      <div class="row"><button class="primary" data-save>保存</button><button data-copy="dp">一键复制</button></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>图片素材 <span class="sub">有自己拍的照片就上传替换（店家同意、不拍顾客的脸）；没上传的位置用 AI 示意图，海报上会自动标「AI生成」</span></h2>
+    <div class="slots" id="slots"></div></div>
+
+  <div class="card"><h2>AI 标识自检 <span class="sub">显式标识（图上角标 + 说明文字）+ 隐式标识（文件元数据，按 GB 45438-2025 写入后再读回）</span></h2>
+    <div id="audit"></div></div>
+</div>
+<div id="lb"><img></div>
+<input type="file" id="file" accept="image/*" style="display:none">
+<script src="/shop/shop.js"></script>
+<script>
+let S = null, polling = null, upSlot = null;
+const F = n => '/api/admin/posters/file/' + encodeURIComponent(n);
+const chip = (ok, text) => `<span class="tag ${ok ? 'green' : 'red'}">${ok ? '✓' : '✗'} ${esc(text)}</span>`;
+
+function lightbox(src) { const lb = $('#lb'); $('img', lb).src = src; lb.style.display = 'flex'; }
+$('#lb').onclick = () => $('#lb').style.display = 'none';
+
+function renderBuilt(b) {
+  const v = '?v=' + Math.round(b.built_ts);
+  const prints = b.items.filter(i => i.kind === 'print'), social = b.items.filter(i => i.kind === 'social');
+  $('#prints').innerHTML = prints.map(i => {
+    const pf = i.preflight, f = i.files;
+    return `<div class="pc"><div class="pv" data-big="${F(f.jpg)}"><img src="${F(f.preview)}${v}" alt=""></div><div class="bd">
+      <div class="t">${esc(i.name.replace(/_/g, ' '))}</div>
+      <div class="note">成品 ${i.trim_mm[0]}×${i.trim_mm[1]} mm + 出血 ${i.bleed_mm} mm · ${i.px[0]}×${i.px[1]} 像素 · ${i.dpi} dpi</div>
+      <div class="checks">${chip(pf.issues.filter(x => x.includes('裁切')).length === 0, '文字离裁切线 ≥6 mm')}${chip(!pf.issues.some(x => x.includes('字太小')), '最小字 ' + pf.min_text + ' mm')}${chip(!pf.issues.some(x => x.includes('重叠')), '无重叠')}${i.ai ? chip(pf.ai_badges_ok && pf.ai_note, 'AI 角标 + 说明') : '<span class="tag">无 AI 图</span>'}</div>
+      ${pf.issues.length ? `<div class="note bad">${pf.issues.map(esc).join('；')}</div>` : ''}
+      ${pf.lowres.length ? `<div class="note" style="color:#9a5b00">图片精度偏低：${pf.lowres.map(esc).join('；')}</div>` : ''}
+      <div class="dl"><a class="btn primary" href="${F(f.pdf_marks)}?dl=1">PDF 带裁切线</a><a class="btn" href="${F(f.pdf_bleed)}?dl=1">PDF 出血版</a><a class="btn" href="${F(f.jpg)}?dl=1">JPG 300dpi</a><a class="btn" href="${F(f.svg)}?dl=1">SVG 源文件</a></div>
+    </div></div>`;
+  }).join('');
+  $('#social').innerHTML = social.map((i, n) => `<figure><img src="${F(i.files.png)}${v}" data-big="${F(i.files.png)}${v}" alt=""><figcaption><span>${n + 1}. ${esc(i.name.split('_')[1])}</span><a href="${F(i.files.png)}?dl=1">下载</a></figcaption></figure>`).join('');
+  $$('[data-big]').forEach(el => el.onclick = () => lightbox(el.dataset.big));
+  const a = b.audit, pass = a.filter(r => r.ok).length;
+  $('#audit').innerHTML = `<p><b class="${pass === a.length ? 'ok' : 'bad'}">${pass} / ${a.length} 个文件通过</b> <span class="note">（含 AI 图的文件：${a.filter(r => r.contains_ai).length} 个，全部要有显式和隐式标识）</span></p>
+    <div style="max-height:430px;overflow:auto"><table><tr><th>文件</th><th>含 AI 图</th><th>显式标识</th><th>隐式标识（读回位置）</th><th>结果</th></tr>${a.map(r => `<tr><td>${esc(r.file)}</td><td>${r.contains_ai ? '是' : '否'}</td><td>${r.explicit === true ? '角标 + 说明文字' : esc(r.explicit)}</td><td>${esc(r.implicit)}</td><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '通过' : '不通过'}</td></tr>`).join('')}</table></div>`;
+}
+
+function markHits(text, hits) {
+  let out = '', i = 0;
+  for (const h of hits) { out += esc(text.slice(i, h.start)) + `<span class="hl" title="${h.type}">${esc(text.slice(h.start, h.end))}</span>`; i = h.end; }
+  return out + esc(text.slice(i));
+}
+function renderCheck(cc) {
+  const c = readCopy();
+  const xs = ['xhs_title', 'xhs_body', 'xhs_tags'], ds = ['dp_title', 'dp_body'];
+  const box = (keys, el) => {
+    const hs = keys.flatMap(k => cc.hits[k].map(h => ({...h, k})));
+    if (!hs.length) { el.innerHTML = '<span class="ok">✓ 没有极限词和功效词</span>'; return; }
+    el.innerHTML = `<span class="bad">✗ ${hs.length} 处要改（改完才能导出）：</span>` + hs.map(h => `<span class="hl">${esc(h.word)}</span>（${h.type}）`).join('、') +
+      keys.filter(k => cc.hits[k].length).map(k => `<div class="mirror">${markHits(c[k], cc.hits[k])}</div>`).join('');
+  };
+  box(xs, $('#hits-xhs')); box(ds, $('#hits-dp'));
+  $('#tlen').innerHTML = `标题 ${cc.title_len} 字 ${cc.title_ok ? '<span class="ok">✓</span>' : '<span class="bad">超过 20 字</span>'}`;
+  const blocked = cc.total > 0 || !cc.title_ok;
+  $('#b-zip').classList.toggle('primary', !blocked);
+  $('#b-zip').title = blocked ? '文案里还有极限词/功效词，改完再导出' : '';
+}
+const keys = ['xhs_title', 'xhs_body', 'xhs_tags', 'dp_title', 'dp_body'];
+function readCopy() { const c = {}; keys.forEach(k => c[k] = $('#' + k).value); return c; }
+function fillCopy(c) { keys.forEach(k => $('#' + k).value = c[k] || ''); }
+let ct = null;
+keys.forEach(k => $('#' + k).addEventListener('input', () => { clearTimeout(ct); ct = setTimeout(async () => {
+  const c = readCopy(); const hits = {}; let total = 0;
+  for (const kk of keys) { hits[kk] = (await api('/api/admin/posters/check', {text: c[kk]})).hits; total += hits[kk].length; }
+  renderCheck({hits, total, title_len: [...c.xhs_title].length, title_ok: [...c.xhs_title].length > 0 && [...c.xhs_title].length <= 20});
+}, 300); }));
+$$('[data-save]').forEach(b => b.onclick = async () => { const r = await api('/api/admin/posters/copy', readCopy()); renderCheck(r.check); toast(r.check.total ? `已保存，还有 ${r.check.total} 处要改` : '已保存'); });
+$('[data-reset]').onclick = async () => { const r = await api('/api/admin/posters/copy/reset', {}); fillCopy(r.copy); renderCheck(r.check); toast('已恢复默认文案'); };
+$$('[data-copy]').forEach(b => b.onclick = async () => {
+  const c = readCopy(); const t = b.dataset.copy === 'xhs' ? `${c.xhs_title}\n\n${c.xhs_body}\n\n${c.xhs_tags}` : `${c.dp_title}\n\n${c.dp_body}`;
+  try { await navigator.clipboard.writeText(t); toast('已复制，打开 App 直接粘贴'); } catch (e) { toast('浏览器不让复制，请手动全选'); }
+});
+
+function renderSlots(slots) {
+  $('#slots').innerHTML = slots.map(s => `<div class="slot"><div class="im"><img src="/api/admin/posters/slot/${s.slot}?v=${s.v}" alt="">${s.ai ? '<span class="aimark">AI生成</span>' : ''}</div>
+    <div class="bd"><div class="h">${esc(s.label)}</div><div class="note">${esc(s.hint)}</div>
+    <div class="row">${s.ai ? '<span class="tag amber">AI 示意图</span>' : '<span class="tag green">店主实拍</span>'}</div>
+    <div class="row"><button data-up="${s.slot}">${s.ai ? '上传实拍' : '换一张'}</button>${s.ai ? '' : `<button class="ghost" data-rm="${s.slot}">改回示意图</button>`}</div></div></div>`).join('');
+  $$('[data-up]').forEach(b => b.onclick = () => { upSlot = b.dataset.up; $('#file').click(); });
+  $$('[data-rm]').forEach(b => b.onclick = async () => { await api('/api/admin/posters/slot/' + b.dataset.rm, undefined, 'DELETE'); toast('已改回 AI 示意图，点「重新出图」生效'); load(); });
+}
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f);
+  try { const r = await api('/api/admin/posters/slot/' + upSlot, fd); toast(r.warn || '照片已换上，点「重新出图」生效', r.warn ? 5000 : 2500); load(); }
+  catch (err) { toast(err.message, 5000); }
+  e.target.value = '';
+};
+
+async function build() { await api('/api/admin/posters/build', {}); poll(); }
+$('#b-build').onclick = build; $('#b-rebuild').onclick = build;
+$('#b-zip').onclick = async e => {
+  e.preventDefault();
+  try { const r = await fetch('/api/admin/posters/zip'); if (!r.ok) { toast((await r.json()).detail, 5000); return; }
+    const blob = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = decodeURIComponent((r.headers.get('content-disposition') || '').split("''")[1] || 'posters.zip'); a.click(); }
+  catch (err) { toast(err.message); }
+};
+
+function poll() { clearInterval(polling); polling = setInterval(load, 1200); load(); }
+let first = true;
+async function load() {
+  S = await api('/api/admin/posters/state');
+  const j = S.job;
+  $('#status').innerHTML = j.running ? `<span class="spin"></span>${esc(j.msg)}` : j.error ? `<span class="bad">出图失败：${esc(j.error)}</span>` : S.built ? `上次出图 ${fmtDate(S.built.built_ts)} · 扫码地址 ${esc(S.order_url)}` : '';
+  $('#b-build').disabled = j.running;
+  $('#stale').style.display = S.stale && !j.running ? 'flex' : 'none';
+  $('#changes').textContent = S.price_changes.length ? S.price_changes.join('；') : '店铺资料或照片有变化';
+  if (!j.running) { clearInterval(polling); polling = null; }
+  if (S.built && (!j.running) && (first || load.lastBuilt !== S.built.built_ts)) { renderBuilt(S.built); load.lastBuilt = S.built.built_ts; }
+  if (first) { fillCopy(S.copy); renderCheck(S.copy_check); first = false; }
+  renderSlots(S.slots);
+  if (j.running && !polling) poll();
+}
+ownerBar('20').then(load);
+</script></body></html>

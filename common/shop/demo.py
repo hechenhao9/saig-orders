@@ -38,7 +38,7 @@ def make_weather(days: int, end: date, rng: random.Random) -> dict[str, dict]:
     return out
 
 
-def seed(days: int = 30, members: int = 160, end: date | None = None, rng_seed: int = 17) -> dict:
+def seed(days: int = 30, members: int = 200, end: date | None = None, rng_seed: int = 17) -> dict:
     """Fill the database with simulated history ending yesterday. Safe to call twice (does nothing the second time)."""
     db.init()
     if db.q1("SELECT 1 FROM orders WHERE demo=1 LIMIT 1"):
@@ -64,7 +64,7 @@ def seed(days: int = 30, members: int = 160, end: date | None = None, rng_seed: 
         mid = db.x("""INSERT INTO members(nickname,phone,birthday,consent,token,points,status,join_ts,demo)
                       VALUES(?,?,?,?,?,0,'会员',?,1)""", nick, phone, bday, json.dumps(consent, ensure_ascii=False),
                    secrets.token_urlsafe(12), _day_ts(join_day, rng.uniform(11, 20)))
-        freq = rng.choices([0.02, 0.06, 0.12, 0.25], [30, 35, 25, 10])[0]  # visits per day
+        freq = rng.choices([0.004, 0.02, 0.06, 0.2], [30, 35, 25, 10])[0]  # visits per day
         mem.append({"id": mid, "join": join_day, "freq": freq})
     # a few members have already left (one-tap quit) to show the quit flow in the stats
     for m in rng.sample(mem, 6):
@@ -101,7 +101,7 @@ def seed(days: int = 30, members: int = 160, end: date | None = None, rng_seed: 
                 items[nm] = items.get(nm, 0) + 1
             total = sum(menu[k]["price"] * q for k, q in items.items())
             mid = None
-            if active_members and rng.random() < 0.42:
+            if active_members and rng.random() < 0.2:
                 cand = rng.choices(active_members, [m["freq"] for m in active_members])[0]
                 mid = cand["id"]
             mode = "打包" if rng.random() < 0.22 else "堂食"

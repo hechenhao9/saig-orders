@@ -1,0 +1,9 @@
+{
+  "random_carts_exact": "1000/1000",
+  "push_latency_ms": {
+    "n": 30,
+    "open_phone_streams": 60,
+    "median": 28.4,
+    "max": 31.1
+  }
+}

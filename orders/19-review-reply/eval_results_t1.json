@@ -1,0 +1,125 @@
+{
+ "rules": {
+  "n": 136,
+  "model": "不用模型",
+  "sec_per_review": 0.0001,
+  "accuracy": 0.9779,
+  "per_class": {
+   "好评": {
+    "n": 49,
+    "recall": 0.9796,
+    "precision": 1.0
+   },
+   "中评": {
+    "n": 45,
+    "recall": 0.9556,
+    "precision": 0.9773
+   },
+   "差评": {
+    "n": 42,
+    "recall": 1.0,
+    "precision": 0.9545
+   }
+  },
+  "by_tag": {
+   "普通": "111/114",
+   "irony": "7/7",
+   "mixed": "7/7",
+   "short": "8/8"
+  },
+  "bad_as_good": 0,
+  "flagged_for_owner": 0,
+  "flagged_wrong": 0,
+  "confusion": {
+   "中评->中评": 43,
+   "中评->差评": 2,
+   "好评->中评": 1,
+   "好评->好评": 48,
+   "差评->差评": 42
+  },
+  "errors": [
+   {
+    "id": "T009",
+    "text": "酸梅汤酸甜刚好，配面很解腻",
+    "label": "好评",
+    "pred": "中评",
+    "p_pos": null,
+    "why": [
+     "有夸有怨"
+    ]
+   },
+   {
+    "id": "T069",
+    "text": "味道没问题，就是忘了给筷子",
+    "label": "中评",
+    "pred": "差评",
+    "p_pos": null,
+    "why": [
+     "有明显问题"
+    ]
+   },
+   {
+    "id": "T081",
+    "text": "酱多面少，比例可以调整一下",
+    "label": "中评",
+    "pred": "差评",
+    "p_pos": null,
+    "why": [
+     "有明显问题"
+    ]
+   }
+  ]
+ },
+ "rules+model": {
+  "n": 136,
+  "model": "已加载",
+  "sec_per_review": 0.1538,
+  "accuracy": 0.9926,
+  "per_class": {
+   "好评": {
+    "n": 49,
+    "recall": 0.9796,
+    "precision": 1.0
+   },
+   "中评": {
+    "n": 45,
+    "recall": 1.0,
+    "precision": 0.9783
+   },
+   "差评": {
+    "n": 42,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  "by_tag": {
+   "普通": "113/114",
+   "irony": "7/7",
+   "mixed": "7/7",
+   "short": "8/8"
+  },
+  "bad_as_good": 0,
+  "flagged_for_owner": 5,
+  "flagged_wrong": 0,
+  "confusion": {
+   "中评->中评": 45,
+   "好评->中评": 1,
+   "好评->好评": 48,
+   "差评->差评": 42
+  },
+  "errors": [
+   {
+    "id": "T009",
+    "text": "酸梅汤酸甜刚好，配面很解腻",
+    "label": "好评",
+    "pred": "中评",
+    "p_pos": 0.863,
+    "why": [
+     "有夸有怨",
+     "模型正面概率 0.86"
+    ]
+   }
+  ]
+ },
+ "test_set": "test_set.jsonl"
+}

@@ -1,0 +1,137 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>后厨屏 · 陶仙居</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.cols{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+@media(max-width:1000px){.cols{grid-template-columns:1fr}}
+.col h2{font-size:16px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.col h2 .n{background:#3b2a1f;color:#fff;border-radius:999px;padding:0 9px;font-size:13px}
+.oc{background:#fff;border:1px solid var(--line);border-left:6px solid #c8462b;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.oc.new{animation:flash 1s ease-in-out 3;box-shadow:0 0 0 3px #f6c3b6}
+@keyframes flash{50%{background:#fff1ea}}
+.oc.making{border-left-color:#e9a23b}.oc.ready{border-left-color:#2f8a4c;opacity:.85}
+.oc .top{display:flex;align-items:baseline;gap:8px}
+.oc .no{font-size:22px;font-weight:800}
+.oc .tb{font-size:18px;font-weight:700;color:#c8462b}
+.oc .tm{margin-left:auto;font-size:12px;color:var(--mute);text-align:right}
+.oc ul{margin:6px 0;padding-left:0;list-style:none;font-size:18px}
+.oc li{display:flex;justify-content:space-between;border-bottom:1px dashed #eee;padding:2px 0}
+.oc li b{font-size:20px}
+.oc .nt{background:#fff4e6;border-radius:6px;padding:3px 8px;font-size:15px;margin:4px 0}
+.oc .acts{display:flex;gap:6px;flex-wrap:wrap}
+.oc .acts button{font-size:15px;padding:6px 14px}
+.lat{font-size:12px;color:#2f8a4c}
+#toast{pointer-events:none}
+#gate{position:fixed;inset:0;background:#2a211bee;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:50;font-size:20px;cursor:pointer}
+#gate button{font-size:22px;padding:14px 30px;margin-top:16px}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:4px}
+.live.on{background:#2f8a4c}
+#ticket{display:none}
+@media print{
+  @page{size:58mm auto;margin:0}
+  body *{visibility:hidden}
+  #ticket,#ticket *{visibility:visible}
+  #ticket{display:block;position:absolute;left:0;top:0;width:58mm;padding:2mm 3mm;font:12px/1.4 "Microsoft YaHei",sans-serif;color:#000}
+  #ticket .c{text-align:center}#ticket .big{font-size:20px;font-weight:800}
+  #ticket table{width:100%;font-size:13px}#ticket td{border:0;padding:1px 0}
+  #ticket hr{border:0;border-top:1px dashed #000;margin:4px 0}
+}
+</style></head><body>
+<div id="gate"><div>后厨屏</div><div class="note" style="color:#e7d6c4">点一下开启新订单提示音和语音播报</div><button class="primary">开始接单</button></div>
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="l">今日订单（真实）</div><div class="v" id="k-n">0</div></div>
+    <div class="kpi"><div class="l">今日营业额</div><div class="v">¥<span id="k-s">0</span></div></div>
+    <div class="kpi"><div class="l">扫码→后厨收单 平均 / 最长</div><div class="v"><span id="k-w">—</span><small style="font-size:14px"> 秒</small></div></div>
+    <div class="kpi"><div class="l">下单到后厨屏（推送延迟）</div><div class="v"><span id="k-p">—</span><small style="font-size:14px"> 毫秒</small></div></div>
+    <div class="kpi"><div class="l">平均出餐</div><div class="v"><span id="k-m">—</span><small style="font-size:14px"> 分钟</small></div></div>
+  </div>
+  <div class="row card" style="padding:8px 12px">
+    <span><span class="live" id="live"></span><span id="livetxt">连接中</span></span>
+    <label><input type="checkbox" id="opt-voice" checked> 语音播报</label>
+    <label><input type="checkbox" id="opt-print"> 来单自动打印小票（58mm）</label>
+    <a class="btn" href="/m/?t=外卖窗口" target="_blank">柜台代客下单</a>
+    <a class="btn" href="/admin/menu">改价 / 售罄</a>
+    <span class="note" style="margin-left:auto">小票打印机设为默认打印机；Chrome 加启动参数 --kiosk-printing 可免弹窗直接出票</span>
+  </div>
+  <div class="cols">
+    <div class="col"><h2>待制作 <span class="n" id="n0">0</span></h2><div id="c0"></div></div>
+    <div class="col"><h2>制作中 <span class="n" id="n1">0</span></h2><div id="c1"></div></div>
+    <div class="col"><h2>已出餐（最近） <span class="n" id="n2">0</span></h2><div id="c2"></div></div>
+  </div>
+</div>
+<div id="ticket"></div>
+<script src="/shop/shop.js"></script>
+<script>
+ownerBar('17');
+const ORD = new Map(); const fresh = new Set();
+const voice = () => $('#opt-voice').checked;
+$('#opt-print').checked = localStorage.getItem('k_autoprint') === '1';
+$('#opt-print').onchange = e => localStorage.setItem('k_autoprint', e.target.checked ? '1' : '0');
+
+function card(o) {
+  const cls = o.status === '制作中' ? 'making' : o.status === '已出餐' ? 'ready' : '';
+  const ago = Math.max(0, Math.round((Date.now() / 1000 - o.created_ts) / 60));
+  return `<div class="oc ${cls} ${fresh.has(o.id) ? 'new' : ''}" data-id="${o.id}">
+    <div class="top"><span class="no">${esc(o.no.split('-')[1])}</span><span class="tb">${esc(o.table_name)}</span><span class="tag ${o.mode === '打包' ? 'amber' : 'blue'}">${o.mode}</span>
+    ${o.paid ? '<span class="tag green">已付</span>' : '<span class="tag">未付</span>'}${o.source === '柜台' ? '<span class="tag">柜台</span>' : ''}
+    <span class="tm">${fmtTime(o.created_ts)}　${ago} 分钟前<br><span class="lat">${o.wait_s != null ? `扫码→收单 ${o.wait_s} 秒` : ''}${o.push_ms != null ? `　推送 ${o.push_ms} ms` : ''}</span></span></div>
+    <ul>${o.items.map(i => `<li><span>${esc(i.name)}</span><b>×${i.qty}</b></li>`).join('')}</ul>
+    ${o.note ? `<div class="nt">备注：${esc(o.note)}</div>` : ''}
+    <div class="acts">
+      ${o.status === '待制作' ? '<button class="primary" data-a="制作中">开始做</button>' : ''}
+      ${o.status === '制作中' ? '<button class="ok" data-a="已出餐">出餐</button>' : ''}
+      ${!o.paid ? '<button data-a="paid">已收款</button>' : ''}
+      <button data-a="print">打印小票</button>
+      ${o.status !== '已出餐' ? '<button class="danger ghost" data-a="已取消">取消</button>' : ''}
+    </div></div>`;
+}
+function draw() {
+  const all = [...ORD.values()].filter(o => o.status !== '已取消');
+  const g = [all.filter(o => o.status === '待制作'), all.filter(o => o.status === '制作中'),
+    all.filter(o => o.status === '已出餐').sort((a, b) => b.done_ts - a.done_ts).slice(0, 8)];
+  g[0].sort((a, b) => a.created_ts - b.created_ts); g[1].sort((a, b) => a.created_ts - b.created_ts);
+  g.forEach((list, i) => { $('#c' + i).innerHTML = list.map(card).join('') || '<div class="empty">暂无</div>'; $('#n' + i).textContent = list.length; });
+  $$('.oc button').forEach(b => b.onclick = () => act(+b.closest('.oc').dataset.id, b.dataset.a));
+}
+async function act(id, a) {
+  if (a === 'print') return printTicket(ORD.get(id));
+  if (a === 'paid') { upd(await api(`/api/admin/orders/${id}/paid`, {paid: true})); return; }
+  if (a === '已取消' && !confirm('确定取消这一单？')) return;
+  fresh.delete(id); upd(await api(`/api/admin/orders/${id}/status`, {status: a}));
+  stats();
+}
+function upd(o) { const old = ORD.get(o.id); ORD.set(o.id, {...old, ...o, items: o.items || (old && old.items) || []}); draw(); }
+function printTicket(o) {
+  $('#ticket').innerHTML = `<div class="c">陶仙居 · 后厨单</div><div class="c big">${esc(o.no.split('-')[1])}　${esc(o.table_name)}</div>
+  <div class="c">${o.mode}　${fmtTime(o.created_ts)}</div><hr><table>${o.items.map(i => `<tr><td>${esc(i.name)}</td><td style="text-align:right">×${i.qty}</td><td style="text-align:right">${yuan(i.price * i.qty)}</td></tr>`).join('')}</table><hr>
+  ${o.note ? `<div><b>备注：${esc(o.note)}</b></div><hr>` : ''}<div>合计 ¥${yuan(o.total)}${o.discount ? `　优惠 −${yuan(o.discount)}　实付 ¥${yuan(o.pay)}` : ''}</div><div>${o.paid ? '已付款' : '未付款'}　单号 ${esc(o.no)}</div>`;
+  window.print();
+}
+async function stats() {
+  const s = await api('/api/admin/kitchen/stats');
+  $('#k-n').textContent = s.orders; $('#k-s').textContent = yuan(s.sales);
+  $('#k-w').textContent = s.avg_wait != null ? `${s.avg_wait} / ${s.max_wait}` : '—';
+  $('#k-p').textContent = s.avg_push_ms ?? '—'; $('#k-m').textContent = s.avg_make_min ?? '—';
+}
+async function loadAll() {
+  const list = await api('/api/admin/orders?scope=today');
+  list.forEach(o => ORD.set(o.id, o)); draw(); stats();
+  // orders that arrived while the screen was off count as received now
+  list.filter(o => !o.kitchen_ack_ts && o.status === '待制作').forEach(async o => upd(await api(`/api/admin/orders/${o.id}/ack`, {})));
+}
+function start() {
+  $('#gate').style.display = 'none';
+  listen('/api/admin/kitchen/stream', async m => {
+    if (m.kind === 'new_order') {
+      const o = m.order; fresh.add(o.id); ORD.set(o.id, o); draw();
+      const acked = await api(`/api/admin/orders/${o.id}/ack`, {}); upd(acked); stats();
+      beep(3);
+      if (voice()) setTimeout(() => say(`${o.table_name === '外卖窗口' ? '打包' : o.table_name + '桌'}新订单，${o.items.map(i => i.name + i.qty + '份').join('，')}`), 1100);
+      if ($('#opt-print').checked) printTicket(acked);
+      setTimeout(() => { fresh.delete(o.id); draw(); }, 8000);
+    } else if (m.kind === 'order') { upd(m.order); }
+  }, ok => { $('#live').classList.toggle('on', ok); $('#livetxt').textContent = ok ? '实时连接中' : '断线重连中…'; if (ok) loadAll(); });
+  setInterval(draw, 30000);
+}
+$('#gate').onclick = start;
+</script></body></html>

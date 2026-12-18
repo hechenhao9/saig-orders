@@ -1,0 +1,127 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的会员 · 陶仙居</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+body{font-size:16px;background:#f6efe4}
+.hd{background:var(--brown);color:#fff;padding:16px 18px 54px}
+.hd .s{font-size:20px;font-weight:700;letter-spacing:1px}.hd .n{font-size:13px;color:#e8d9c8}
+.hd a{color:#f3e2cd;font-size:14px;float:right;text-decoration:none;border:1px solid #6b5443;border-radius:999px;padding:2px 10px}
+.box{max-width:520px;margin:-40px auto 0;padding:0 12px 40px}
+.card{border-radius:14px}
+.pts{display:flex;align-items:flex-end;gap:10px}.pts .v{font-size:40px;font-weight:800;color:var(--acc);line-height:1}
+.chan{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.chan:last-child{border-bottom:0}
+.chan input[type=checkbox]{width:24px;height:24px;margin-top:2px;flex:none;accent-color:var(--acc)}
+.chan .t{font-weight:600}.chan .d{font-size:13px;color:var(--mute)}
+.big{width:100%;font-size:19px;padding:13px;border-radius:12px;margin-top:8px}
+.cp{display:flex;border:1px solid #f0c9a8;border-radius:12px;overflow:hidden;margin:10px 0;background:#fffaf4}
+.cp .l{background:var(--acc);color:#fff;padding:12px 10px;text-align:center;min-width:96px}
+.cp .l .v{font-size:28px;font-weight:800;line-height:1.1}.cp .l .m{font-size:12px}
+.cp .r{padding:10px 12px;flex:1}.cp .code{font-size:26px;letter-spacing:4px;font-weight:800;font-family:ui-monospace,Menlo,monospace}
+.cp.off{filter:grayscale(1);opacity:.6}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.sw:last-child{border:0}
+.sw button{min-width:92px}
+.msg{padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.f{display:flex;gap:8px;align-items:center;margin:8px 0}.f label{min-width:64px;color:var(--mute);font-size:14px}
+.f input,.f select{flex:1;font-size:16px;padding:8px}
+.ok-ico{font-size:44px;text-align:center}
+</style></head><body>
+<div class="hd"><a id="back" href="/m/">← 去点单</a><div class="s" id="shopname">陶仙居鱼籽炸酱面</div><div class="n">会员 · 积分 · 生日券</div></div>
+<div class="box" id="app"><div class="card empty">加载中…</div></div>
+<script src="/shop/shop.js"></script>
+<script>
+const KEY = 'shop_member';
+let INFO = null, ME = null;
+const tbl = localStorage.getItem('shop_table'); if (tbl) $('#back').href = '/m/?t=' + encodeURIComponent(tbl);
+
+async function boot() {
+  INFO = await api('/api/m/member/info'); $('#shopname').textContent = INFO.shop;
+  const tok = localStorage.getItem(KEY);
+  if (tok) { try { ME = await api('/api/m/member?token=' + encodeURIComponent(tok)); return renderMe(); } catch (e) { localStorage.removeItem(KEY); } }
+  renderJoin();
+}
+
+function renderJoin() {
+  const r = INFO.rules;
+  const months = '<option value="">月</option>' + Array.from({length: 12}, (_, i) => `<option>${String(i+1).padStart(2,'0')}</option>`).join('');
+  const days = '<option value="">日</option>' + Array.from({length: 31}, (_, i) => `<option>${String(i+1).padStart(2,'0')}</option>`).join('');
+  $('#app').innerHTML = `
+  <div class="card">
+    <h2>加入会员，一步完成</h2>
+    <div class="tip">每消费 1 元积 ${r.points_per_yuan} 分，${r.points_value} 分抵 1 元；留生日的会员在生日前 ${r.birthday_days} 天收到 ${yuan(r.birthday_coupon)} 元生日券（满 ${yuan(r.birthday_min_spend)} 元可用）。不收费，随时可退出。</div>
+    <div class="f"><label>怎么称呼</label><input id="nick" maxlength="12" placeholder="选填，例如 王阿姨"></div>
+    <div class="f"><label>生日</label><select id="bm">${months}</select><select id="bd">${days}</select></div>
+    <p class="note" style="margin:4px 0 0">生日选填，只用来发生日券，不填年份。</p>
+  </div>
+  <div class="card">
+    <h2>要不要收到店提醒？<span class="sub">默认都不发，勾了才发</span></h2>
+    ${INFO.channels.map(ch => `<label class="chan"><input type="checkbox" data-ch="${esc(ch)}"><div><div class="t">${esc(ch)}</div><div class="d">${esc(INFO.channel_text[ch])}</div></div></label>`).join('')}
+    <div class="f" id="phonerow" style="display:none"><label>手机号</label><input id="phone" inputmode="numeric" maxlength="11" placeholder="只用于短信提醒"></div>
+    <p class="note">每条消息里都有退订链接，点一下就停。</p>
+  </div>
+  <button class="primary big" id="join">加入会员</button>
+  <p class="note" id="err" style="color:var(--bad);text-align:center"></p>`;
+  $$('input[data-ch]').forEach(c => c.onchange = () => { $('#phonerow').style.display = $('input[data-ch="短信"]').checked ? 'flex' : 'none'; });
+  $('#join').onclick = async () => {
+    const consent = {}; $$('input[data-ch]').forEach(c => consent[c.dataset.ch] = c.checked ? 1 : 0);
+    const bday = ($('#bm').value && $('#bd').value) ? `${$('#bm').value}-${$('#bd').value}` : '';
+    try {
+      const r = await api('/api/m/member/join', {nickname: $('#nick').value, birthday: bday, phone: $('#phone').value, consent});
+      localStorage.setItem(KEY, r.token); ME = r.member; toast('已加入会员'); renderMe(true);
+    } catch (e) { $('#err').textContent = e.message; }
+  };
+}
+
+function coupon(c) {
+  const off = c.status !== '未使用';
+  return `<div class="cp ${off ? 'off' : ''}"><div class="l"><div class="v">¥${c.value_yuan}</div><div class="m">${c.min_spend ? '满' + c.min_yuan + '元可用' : '无门槛'}</div></div>
+  <div class="r"><div><b>${esc(c.kind)}</b> <span class="tag ${off ? '' : 'green'}">${esc(c.status)}</span></div>
+  <div class="code">${esc(c.code)}</div><div class="note">${off ? '' : '点单时勾选使用，或到柜台报券码 · '}${esc(c.expires)} 前有效</div></div></div>`;
+}
+
+function renderMe(justJoined) {
+  const m = ME, r = m.rules;
+  const live = m.coupons.filter(c => c.status === '未使用'), old = m.coupons.filter(c => c.status !== '未使用').slice(0, 3);
+  $('#app').innerHTML = `
+  ${justJoined ? `<div class="card" style="text-align:center"><div class="ok-ico">🎉</div><b>欢迎，${esc(m.nickname)}</b><p class="note">下次点单会自动积分。${Object.values(m.consent).some(v => v) ? '' : '你没有勾选任何提醒，门店不会给你发消息。'}</p></div>` : ''}
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${esc(m.nickname)}</b><span class="note">会员号 ${m.id} · 到店 ${m.visit_count} 次</span></div>
+    <div class="pts"><span class="v">${m.points}</span><span>积分</span><span class="note">≈ 可抵 ${m.points_yuan} 元（${r.points_value} 分抵 1 元）</span></div>
+  </div>
+  <div class="card"><h2>我的券 <span class="sub">${live.length} 张可用</span></h2>
+    ${live.length ? live.map(coupon).join('') : '<div class="note">暂时没有可用的券。' + (m.birthday ? '' : '留个生日，生日前会送生日券。') + '</div>'}
+    ${old.map(coupon).join('')}
+  </div>
+  <div class="card"><h2>提醒设置 <span class="sub">点一下就退订，立即生效</span></h2>
+    ${INFO.channels.map(ch => `<div class="sw"><div><div><b>${esc(ch)}</b></div><div class="note">${m.consent[ch] ? '已开启' : '已关闭，不会收到'}</div></div>
+      <button class="${m.consent[ch] ? '' : 'primary'}" data-ch="${esc(ch)}" data-on="${m.consent[ch] ? 0 : 1}">${m.consent[ch] ? '退订' : '开启'}</button></div>`).join('')}
+    <div class="row" style="justify-content:flex-end"><button id="unall" class="ghost">全部退订</button></div>
+    <div class="f" id="ph" style="display:${m.consent['短信'] && !m.has_phone ? 'flex' : 'none'}"><label>手机号</label><input id="phone" inputmode="numeric" maxlength="11"><button id="savephone">保存</button></div>
+  </div>
+  <div class="card"><h2>门店消息</h2>${m.messages.length ? m.messages.map(x => `<div class="msg"><span class="tag">${esc(x.kind)}</span>${esc(x.content.replace(/（不想再收：.*?）$/, ''))}<div class="note">${fmtDate(x.ts)}</div></div>`).join('') : '<div class="note">没有消息。</div>'}</div>
+  <div class="card"><h2>积分明细</h2>${m.points_log.length ? `<table>${m.points_log.map(p => `<tr><td>${fmtDate(p.ts)}</td><td>${esc(p.reason)}</td><td class="num" style="color:${p.delta >= 0 ? 'var(--ok)' : 'var(--bad)'}">${p.delta > 0 ? '+' : ''}${p.delta}</td></tr>`).join('')}</table>` : '<div class="note">下单后自动积分。</div>'}</div>
+  <div class="card"><h2>我的资料</h2>
+    <div class="f"><label>称呼</label><input id="nick" value="${esc(m.nickname)}" maxlength="12"></div>
+    <div class="f"><label>生日</label><input id="bday" value="${esc(m.birthday)}" placeholder="月-日，如 03-08"></div>
+    <div class="row" style="justify-content:flex-end"><button id="saveprof">保存</button></div>
+  </div>
+  <div class="card" id="quitbox"><h2>退出会员</h2><p class="note">退出后不再收到任何消息，手机号、生日、称呼马上删除，未用的积分和券作废。</p>
+    <button class="danger" id="quit">退出会员</button></div>`;
+  $$('button[data-ch]').forEach(b => b.onclick = () => setCh(b.dataset.ch, b.dataset.on === '1'));
+  $('#unall').onclick = () => setCh('all', false);
+  $('#savephone').onclick = async () => { try { await api('/api/m/member/profile', {token: localStorage.getItem(KEY), phone: $('#phone').value}); ME = await api('/api/m/member?token=' + localStorage.getItem(KEY)); renderMe(); toast('已保存'); } catch (e) { toast(e.message); } };
+  $('#saveprof').onclick = async () => { try { ME = await api('/api/m/member/profile', {token: localStorage.getItem(KEY), nickname: $('#nick').value, birthday: $('#bday').value}); renderMe(); toast('已保存'); } catch (e) { toast(e.message); } };
+  $('#quit').onclick = () => {
+    $('#quitbox').innerHTML = `<h2>确定退出？</h2><p class="note">现有 ${m.points} 积分和 ${live.length} 张券会作废。</p><div class="row"><button class="danger" id="q2">确定退出</button><button id="q3">再想想</button></div>`;
+    $('#q3').onclick = () => renderMe();
+    $('#q2').onclick = async () => { await api('/api/m/member/quit', {token: localStorage.getItem(KEY)}); localStorage.removeItem(KEY); ME = null;
+      $('#app').innerHTML = '<div class="card" style="text-align:center"><div class="ok-ico">👋</div><b>已退出会员</b><p class="note">你的手机号、生日和称呼已删除，门店不会再给你发任何消息。欢迎常来吃面。</p><button class="primary" onclick="renderJoin()">重新加入</button></div>'; };
+  };
+}
+
+async function setCh(ch, on) {
+  try { ME = await api('/api/m/member/consent', {token: localStorage.getItem(KEY), channel: ch, on}); renderMe(); toast(on ? `已开启${ch === 'all' ? '全部' : ch}提醒` : `已退订${ch === 'all' ? '全部提醒' : ch}`); }
+  catch (e) { toast(e.message); }
+}
+boot();
+</script></body></html>

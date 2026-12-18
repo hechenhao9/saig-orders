@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌码打印 · 陶仙居</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tc{background:#fff;border:2px solid #3b2a1f;border-radius:14px;padding:14px;text-align:center;page-break-inside:avoid;position:relative}
+.tc .sn{font-size:15px;color:#6b5443;letter-spacing:2px}
+.tc .t{font-size:34px;font-weight:800;color:#c8462b;line-height:1.2}
+.tc img{width:70%;aspect-ratio:1;display:block;margin:6px auto}
+.tc .h{font-size:16px;font-weight:700}
+.tc .s{font-size:12px;color:#6b5443}
+.tc .del{position:absolute;right:6px;top:6px;font-size:12px;padding:1px 7px}
+@media print{@page{size:A4;margin:10mm}.cards{grid-template-columns:repeat(2,1fr);gap:8mm}.tc{border-width:1.5px}.wrap{padding:0}}
+</style></head><body>
+<div class="wrap">
+  <div class="card noprint">
+    <h2>桌码 <span class="sub">打印后贴在每张桌上，顾客用微信或手机相机扫一扫就能点单</span></h2>
+    <div class="tip" id="base"></div>
+    <div class="row"><span>二维码里的地址：</span><input id="custom" style="width:320px" placeholder="留空 = 自动用这台电脑的局域网地址">
+      <button id="savebase">保存</button><span class="note">店里有固定 IP、内网穿透或域名时填这里，比如 https://order.example.com</span></div>
+    <div class="row"><input id="tname" placeholder="新桌号，如 C1" style="width:120px"><input id="tseats" placeholder="座位" style="width:70px" value="4"><button id="addt">添加桌号</button>
+      <button class="primary" onclick="window.print()">打印全部桌码</button></div>
+  </div>
+  <div class="cards" id="cards"></div>
+</div>
+<script src="/shop/shop.js"></script>
+<script>
+ownerBar('17');
+let SHOP = '陶仙居';
+async function load() {
+  const [r, o] = await Promise.all([api('/api/admin/tables'), api('/api/admin/shop')]);
+  SHOP = o.name;
+  $('#custom').value = r.custom;
+  $('#base').innerHTML = `当前二维码指向 <b>${esc(r.base)}</b>。手机要和这台电脑连同一个 Wi-Fi（或你填的地址外网能访问），电脑上的小店后台要开着。`;
+  $('#cards').innerHTML = r.tables.map(t => `<div class="tc"><button class="del noprint ghost" data-n="${esc(t.name)}">删除</button>
+    <div class="sn">${esc(SHOP)}</div><div class="t">${t.name === '外卖窗口' ? '打包 / 外卖' : esc(t.name) + ' 桌'}</div>
+    <img src="/api/admin/qr.svg?t=${encodeURIComponent(t.name)}" alt="二维码">
+    <div class="h">扫码点单 · 后厨马上收到</div><div class="s">长辈可点「长辈模式」，大字、会读菜单　|　不会扫码请找店员</div></div>`).join('');
+  $$('.del').forEach(b => b.onclick = async () => { if (confirm(`删除 ${b.dataset.n}？`)) { await api('/api/admin/tables/' + encodeURIComponent(b.dataset.n), undefined, 'DELETE'); load(); } });
+}
+$('#savebase').onclick = async () => { try { await api('/api/admin/public_base', {base: $('#custom').value}); toast('已保存，二维码已更新'); load(); } catch (e) { toast(e.message); } };
+$('#addt').onclick = async () => { try { await api('/api/admin/tables', {name: $('#tname').value, seats: +$('#tseats').value}); $('#tname').value = ''; load(); } catch (e) { toast(e.message); } };
+load();
+</script></body></html>

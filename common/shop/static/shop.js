@@ -30,6 +30,8 @@ async function ownerBar(active) {
   tick(); setInterval(tick, 20000);
   try {
     const o = await api('/api/admin/overview');
+    // 差评即时提醒：任何店主页面开着都能收到（#19）
+    if (o.modules.some(m => m.no === '19') && !window.__reviewAlert) { const sc = document.createElement('script'); sc.src = '/o/19/alert.js'; document.body.appendChild(sc); }
     $('#mods', bar).innerHTML = `<a href="/admin" class="${active==='home'?'on':''}">总览</a>` + o.modules.map(m => `<a href="${m.url}" class="${active===m.no?'on':''}">${esc(m.title)}</a>`).join('') + `<a href="/admin/menu" class="${active==='menu'?'on':''}">菜单</a>`;
     return o;
   } catch (e) { return null; }

@@ -1,0 +1,57 @@
+{
+  "runs": [
+    {
+      "table": "A1",
+      "ask": "一个人推荐一下",
+      "no": "001",
+      "scan_to_kitchen_s": 0.68,
+      "submit_to_kitchen_ms": 207,
+      "bill": "单人套餐\t¥24 × 1\t¥24\n合计\t¥24"
+    },
+    {
+      "table": "A3",
+      "ask": "两个人吃什么",
+      "no": "002",
+      "scan_to_kitchen_s": 0.54,
+      "submit_to_kitchen_ms": 141,
+      "bill": "双人套餐\t¥46 × 1\t¥46\n合计\t¥46"
+    },
+    {
+      "table": "B2",
+      "ask": "三个人，带小孩，60块以内",
+      "no": "003",
+      "scan_to_kitchen_s": 0.61,
+      "submit_to_kitchen_ms": 116,
+      "bill": "鱼籽炸酱面\t¥18 × 1\t¥18\n牛肉炸酱面\t¥22 × 1\t¥22\n儿童小份炸酱面\t¥10 × 1\t¥10\n凉拌黄瓜\t¥8 × 1\t¥8\n合计\t¥58"
+    },
+    {
+      "table": "A2",
+      "ask": "一个人，不吃辣",
+      "no": "004",
+      "scan_to_kitchen_s": 0.65,
+      "submit_to_kitchen_ms": 142,
+      "bill": "单人套餐\t¥24 × 1\t¥24\n合计\t¥24"
+    },
+    {
+      "table": "外卖窗口",
+      "ask": "对鱼过敏，推荐一下",
+      "no": "005",
+      "scan_to_kitchen_s": 0.71,
+      "submit_to_kitchen_ms": 141,
+      "bill": "牛肉炸酱面\t¥22 × 1\t¥22\n酸梅汤\t¥5 × 1\t¥5\n合计\t¥27"
+    }
+  ],
+  "kitchen_stats": {
+    "n": 5,
+    "avg_wait": 0.4,
+    "max_wait": 0.6,
+    "avg_push_ms": 26,
+    "avg_make_min": null,
+    "orders": 5,
+    "sales": 17900
+  },
+  "scan_to_kitchen_avg_s": 0.64,
+  "scan_to_kitchen_max_s": 0.71,
+  "soldout_to_phone_ms": 105,
+  "price_to_phone_ms": 77
+}

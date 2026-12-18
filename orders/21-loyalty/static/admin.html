@@ -1,0 +1,195 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>会员复购 · 陶仙居小店后台</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border-radius:999px}.tabs button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.kpi{cursor:pointer;transition:border-color .15s}.kpi:hover{border-color:var(--acc)}
+.kpi .h{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4}
+.kpi.sel{border-color:var(--acc);box-shadow:0 0 0 2px #f6d5c6}
+.def{font-size:13px;color:#5b4a3d;background:#fcf6ee;border:1px dashed #e6cfb4;border-radius:10px;padding:8px 12px}
+.def b{color:var(--ink)}
+svg text{font-size:11px;fill:#7a6d62}
+.panel{display:none}.panel.on{display:block}
+.redeem input{font-size:24px;letter-spacing:4px;width:220px;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace}
+.rc{border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.rc.ok{border-color:var(--ok);background:#f3fbf5}.rc.bad{border-color:#f0c4c4;background:#fff6f5}
+.chk{display:inline-flex;gap:5px;align-items:center;margin-right:14px}
+.scroll{max-height:520px;overflow:auto}
+td .tag{margin:0}
+#drill td:nth-child(-n+3),#drill th{white-space:nowrap}
+</style></head><body>
+<div class="wrap">
+  <div class="row" style="justify-content:space-between"><h1 style="font-size:22px;margin:4px 0">会员复购</h1>
+    <div class="row"><span class="note">统计期</span><select id="days"><option value="30">近 30 天</option><option value="14">近 14 天</option><option value="60">近 60 天</option></select></div></div>
+  <div class="tabs" id="tabs">
+    <button data-p="ov" class="on">复购概览</button><button data-p="list">会员名单</button><button data-p="redeem">券核销</button>
+    <button data-p="camp">到店提醒</button><button data-p="msg">消息记录</button><button data-p="set">规则设置</button>
+  </div>
+
+  <section class="panel on" id="p-ov">
+    <div class="kpis" id="kpis"></div>
+    <div class="side">
+      <div class="card"><h2>近 7 天滚动复购率 <span class="sub" id="trendsub"></span></h2><div id="chart"></div>
+        <div class="def" id="defs"></div></div>
+      <div class="card"><h2 id="drillh">点上面的数字看名单</h2><div class="scroll" id="drill"><div class="empty">每个数字背后是哪些会员，点开就能逐个核对。</div></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-list">
+    <div class="card"><div class="row"><input id="q" placeholder="搜昵称 / 手机尾号 / 会员号" style="width:240px"><select id="st"><option value="">全部状态</option><option>会员</option><option>已退出</option></select>
+      <span class="note" id="cnt"></span><span style="flex:1"></span><a class="btn" href="/api/admin/members.csv">导出 CSV</a></div>
+      <div class="side" style="margin-top:8px"><div class="scroll"><table><thead><tr><th>号</th><th>昵称</th><th>手机</th><th>生日</th><th class="num">积分</th><th class="num">到店</th><th>最近到店</th><th>同意的提醒</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div id="detail" class="note">点一行看积分明细、券和消息。</div></div></div>
+  </section>
+
+  <section class="panel" id="p-redeem">
+    <div class="card redeem" style="max-width:640px"><h2>柜台核销优惠券</h2>
+      <p class="note">顾客报券码或出示会员页。扫码点单时勾选用券的，下单时已自动核销，不用再到这里。</p>
+      <div class="row"><input id="code" maxlength="6" placeholder="券码"><span>消费</span><input id="spend" type="number" step="0.5" style="width:100px" placeholder="元"><button id="look">查券</button></div>
+      <div id="rc"></div></div>
+  </section>
+
+  <section class="panel" id="p-camp">
+    <div class="grid2">
+      <div class="card"><h2>到店提醒 <span class="sub">只发给勾选同意了该渠道的会员</span></h2>
+        <div class="row">给 <input id="cdays" type="number" value="21" style="width:70px"> 天以上没来的会员（90 天内来过）</div>
+        <div class="row" id="cchans"></div>
+        <textarea id="tpl" rows="3">{昵称}，好久不见，上次来是{上次}。店里这周的鱼籽炸酱面照常现拌现做，路过进来坐坐。</textarea>
+        <p class="note">可用 {昵称}、{上次}。每条消息末尾会自动加退订链接；同一会员 7 天内最多收 1 条到店提醒。</p>
+        <div class="row"><button id="prev">预览人数</button><button class="primary" id="send">发送</button></div>
+        <div id="cres"></div></div>
+      <div class="card"><h2>生日券</h2><p class="note" id="bdnote"></p>
+        <div class="row"><button id="bdrun">现在检查一遍</button></div><div id="bdres" class="note"></div>
+        <h2 style="margin-top:18px">扫码入会</h2><p class="note">打印贴在柜台和桌上。顾客扫码点单页里也有入会入口。</p>
+        <div class="row"><img id="qr" style="width:150px;height:150px;border:1px solid var(--line);border-radius:8px"><div class="note" id="qrurl"></div></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-msg">
+    <div class="card"><div class="row"><span id="mstat"></span><span style="flex:1"></span><a class="btn" href="/api/admin/members/messages.csv">导出 CSV</a></div>
+      <div class="scroll"><table><thead><tr><th>时间</th><th>会员</th><th>渠道</th><th>类型</th><th>状态</th><th>内容</th></tr></thead><tbody id="mrows"></tbody></table></div></div>
+  </section>
+
+  <section class="panel" id="p-set">
+    <div class="card" style="max-width:720px"><h2>积分和生日券规则</h2>
+      <div class="row">每消费 1 元积 <input id="s_ppy" type="number" style="width:70px"> 分；<input id="s_pv" type="number" style="width:80px"> 分抵 1 元</div>
+      <div class="row">生日券 <input id="s_bc" type="number" step="0.5" style="width:70px"> 元，满 <input id="s_bm" type="number" style="width:70px"> 元可用，生日前 <input id="s_bd" type="number" style="width:60px"> 天发，有效 <input id="s_cd" type="number" style="width:60px"> 天</div>
+      <h2 style="margin-top:16px">短信 / 微信发送接口</h2>
+      <p class="note">门店接通短信服务商或公众号后，把转发接口地址填在这里，系统会以 JSON（channel、phone、content）POST 过去。没填时这两种消息记为「待接入」，不会假装已发。</p>
+      <input id="s_wh" style="width:100%" placeholder="https://…">
+      <div class="row"><button class="primary" id="ssave">保存</button><span id="smsg" class="note"></span></div></div>
+  </section>
+</div>
+<script src="/shop/shop.js"></script>
+<script>
+let S = null, sel = null;
+const pct = v => (v * 100).toFixed(1) + '%';
+const days = () => +$('#days').value;
+ownerBar('21');
+$$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.p));
+function show(p) { $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.p === p)); $$('.panel').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
+  ({ov: loadOv, list: loadList, msg: loadMsg, set: loadSet, camp: loadCamp, redeem: () => $('#code').focus()})[p](); }
+$('#days').onchange = loadOv;
+
+async function loadOv() {
+  S = await api('/api/admin/members/summary?days=' + days());
+  const k = [
+    ['visitors', '到店会员', S.visitors, `${S.start} 至 ${S.end}`],
+    ['repeaters', '复购率', pct(S.repeat_rate), `${S.repeaters} / ${S.visitors} 人到店 ≥2 天`],
+    ['new_returned', '新会员 14 天回访率', pct(S.new_return_rate), `${S.new_returned} / ${S.new_cohort} 人`],
+    [null, '会员消费占比', pct(S.member_pay_share), `${S.member_orders} / ${S.all_orders} 单，¥${yuan(S.member_pay)}`],
+    [null, '平均回访间隔', S.avg_interval_days == null ? '—' : S.avg_interval_days + ' 天', '复购会员两次到店相隔'],
+    ['once', '会员总数', S.members, `本期新入会 ${S.joined}，退出 ${S.quitted}`],
+  ];
+  $('#kpis').innerHTML = k.map(([id, l, v, h]) => `<div class="kpi ${id && id === sel ? 'sel' : ''}" data-k="${id || ''}"><div class="l">${l}</div><div class="v">${v}</div><div class="h">${esc(h)}</div></div>`).join('');
+  $$('#kpis .kpi').forEach(e => e.onclick = () => e.dataset.k && drill(e.dataset.k));
+  $('#defs').innerHTML = '<b>口径</b><br>' + Object.entries(S.definitions).map(([a, b]) => `<b>${a}</b>：${esc(b)}`).join('<br>') + '<br>已退出的会员按匿名编号保留在历史统计里，过去的数字不会因有人退出而改变。';
+  chart(S.trend);
+  if (sel) drill(sel);
+}
+
+function chart(t) {
+  if (!t.length) { $('#chart').innerHTML = '<div class="empty">数据不足 7 天</div>'; return; }
+  const W = 760, H = 230, L = 40, R = 40, T = 14, B = 28, n = t.length;
+  const maxV = Math.max(...t.map(d => d.visitors)) * 1.15;
+  const x = i => L + (n === 1 ? 0 : i * (W - L - R) / (n - 1)), yr = v => T + (1 - v) * (H - T - B), yv = v => T + (1 - v / maxV) * (H - T - B);
+  const bw = Math.max(4, (W - L - R) / n * 0.6);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for (const g of [0, .25, .5, .75, 1]) s += `<line x1="${L}" x2="${W - R}" y1="${yr(g)}" y2="${yr(g)}" stroke="#eee5da"/><text x="${L - 6}" y="${yr(g) + 4}" text-anchor="end">${g * 100}%</text>`;
+  t.forEach((d, i) => { s += `<rect x="${x(i) - bw / 2}" y="${yv(d.visitors)}" width="${bw}" height="${H - B - yv(d.visitors)}" fill="#f1dcc5"><title>${d.date} 到店会员 ${d.visitors}</title></rect>`; });
+  s += `<polyline fill="none" stroke="#c8462b" stroke-width="2.5" points="${t.map((d, i) => x(i) + ',' + yr(d.rate)).join(' ')}"/>`;
+  t.forEach((d, i) => { s += `<circle cx="${x(i)}" cy="${yr(d.rate)}" r="3" fill="#c8462b"><title>${d.date}：${d.repeaters}/${d.visitors} = ${pct(d.rate)}</title></circle>`; if (i % Math.ceil(n / 8) === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.date.slice(5)}</text>`; });
+  s += `<text x="${W - R + 6}" y="${T + 8}">人数</text><text x="${W - R + 6}" y="${yv(maxV / 1.15) + 4}">${Math.round(maxV / 1.15)}</text></svg>`;
+  $('#chart').innerHTML = s + `<div class="note"><span style="color:#c8462b">━</span> 复购率（左轴）　<span style="color:#e4c3a0">■</span> 当天往前 7 天到店会员数</div>`;
+  $('#trendsub').textContent = `最新 ${pct(t[t.length - 1].rate)}`;
+}
+
+async function drill(k) {
+  sel = k; $$('#kpis .kpi').forEach(e => e.classList.toggle('sel', e.dataset.k === k));
+  const names = {visitors: '本期到店会员', repeaters: '复购会员（到店 ≥2 天）', new_returned: '14 天内回访的新会员', once: '本期只来过 1 天的会员'};
+  const r = await api(`/api/admin/members/drill?kind=${k}&days=${days()}`);
+  $('#drillh').innerHTML = `${names[k]} <span class="sub">${r.length} 人</span>`;
+  $('#drill').innerHTML = r.length ? `<table><tr><th>号</th><th>昵称</th><th class="num">到店天数</th><th>日期</th></tr>${r.map(m => `<tr><td>${m.id}</td><td>${esc(m.nickname)}${m.status !== '会员' ? ' <span class="tag">已退出</span>' : ''}</td><td class="num">${m.visit_days}</td><td class="note">${m.dates.join(' ')}</td></tr>`).join('')}</table>` : '<div class="empty">没有</div>';
+}
+
+let qt = null;
+$('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(loadList, 250); }; $('#st').onchange = loadList;
+async function loadList() {
+  const r = await api(`/api/admin/members/list?q=${encodeURIComponent($('#q').value)}&status=${encodeURIComponent($('#st').value)}`);
+  $('#cnt').textContent = `共 ${r.total} 人`;
+  $('#rows').innerHTML = r.rows.map(m => `<tr data-id="${m.id}" style="cursor:pointer"><td>${m.id}</td><td>${esc(m.nickname)}${m.status !== '会员' ? ' <span class="tag">已退出</span>' : ''}</td><td>${esc(m.phone)}</td><td>${esc(m.birthday)}</td><td class="num">${m.points}</td><td class="num">${m.visits}</td><td>${m.last_ts ? fmtDate(m.last_ts) : '—'}</td>
+    <td>${Object.entries(m.consent).filter(([, v]) => v).map(([c]) => `<span class="tag green">${c}</span>`).join('') || '<span class="note">都不同意</span>'}</td></tr>`).join('');
+  $$('#rows tr').forEach(tr => tr.onclick = () => detail(tr.dataset.id));
+}
+async function detail(id) {
+  const d = await api('/api/admin/members/detail/' + id);
+  $('#detail').innerHTML = `<div class="card"><h2>${esc(d.nickname)} <span class="sub">会员号 ${d.id} · ${d.points} 分 · 到店 ${d.visit_count} 次</span></h2>
+   <b>券</b>${d.coupons.length ? `<table>${d.coupons.map(c => `<tr><td>${esc(c.kind)}</td><td>¥${c.value_yuan}</td><td>${esc(c.code)}</td><td>${esc(c.status)}</td><td>${c.expires}</td></tr>`).join('')}</table>` : '<div class="note">无</div>'}
+   <div class="row"><button id="give">送一张 5 元回馈券</button></div>
+   <b>积分明细</b><table>${d.points_log.slice(0, 12).map(p => `<tr><td>${fmtDate(p.ts)}</td><td>${esc(p.reason)}</td><td class="num">${p.delta > 0 ? '+' : ''}${p.delta}</td></tr>`).join('')}</table>
+   <b>消息</b><table>${d.all_messages.slice(0, 10).map(x => `<tr><td>${fmtDate(x.ts)}</td><td>${esc(x.channel)}</td><td>${esc(x.status)}${x.reason ? '：' + esc(x.reason) : ''}</td></tr>`).join('') || '<tr><td class="note">无</td></tr>'}</table></div>`;
+  $('#give').onclick = async () => { try { const r = await api(`/api/admin/members/${id}/coupon`, {value: 5, min_spend: 0, days: 30}); toast(`已发券 ${r.coupon.code}；通知：` + r.sent.map(s => s.status).join('/')); detail(id); } catch (e) { toast(e.message); } };
+}
+
+$('#look').onclick = look; $('#code').addEventListener('keydown', e => e.key === 'Enter' && look());
+async function look() {
+  try {
+    const c = await api('/api/admin/coupons/' + encodeURIComponent($('#code').value.trim()));
+    const ok = c.status === '未使用' && c.member.status === '会员';
+    $('#rc').innerHTML = `<div class="rc ${ok ? 'ok' : 'bad'}"><div style="font-size:20px"><b>${esc(c.kind)} ¥${c.value_yuan}</b> ${c.min_spend ? '满 ' + c.min_yuan + ' 元可用' : '无门槛'} · <span class="tag ${ok ? 'green' : 'red'}">${esc(c.status)}</span></div>
+      <div class="note">会员 ${esc(c.member.nickname)}（${c.member.id}号 ${esc(c.member.phone)}）· ${c.expires} 前有效${c.used_ts ? ' · 已于 ' + fmtDate(c.used_ts) + ' 使用' : ''}</div>
+      ${ok ? `<div class="row" style="margin-top:8px"><button class="ok" id="do" style="font-size:18px;padding:8px 22px">确认核销</button><span class="note">消费 ${$('#spend').value || '?'} 元</span></div>` : ''}</div>`;
+    if (ok) $('#do').onclick = async () => {
+      try { const r = await api('/api/admin/coupons/redeem', {code: c.code, spend: +$('#spend').value || 0});
+        $('#rc').innerHTML = `<div class="rc ok"><div style="font-size:22px"><b>✓ 核销成功</b></div><div>消费 ¥${$('#spend').value}，减 ¥${r.value_yuan}，<b>实收 ¥${yuan(r.pay)}</b></div><div class="note">券 ${esc(r.code)} 已标记为已使用，再次核销会被拒绝。</div></div>`; }
+      catch (e) { $('#rc').insertAdjacentHTML('beforeend', `<div class="warn" style="color:var(--bad)">${esc(e.message)}</div>`); }
+    };
+  } catch (e) { $('#rc').innerHTML = `<div class="rc bad">${esc(e.message)}</div>`; }
+}
+
+async function loadCamp() {
+  const s = await api('/api/admin/members/settings');
+  $('#bdnote').textContent = `生日前 ${s.birthday_days} 天自动发 ${yuan(s.birthday_coupon)} 元生日券（满 ${yuan(s.birthday_min_spend)} 元可用，有效到生日后约 ${s.coupon_days} 天），按会员同意的渠道通知。程序开着时每小时自动检查一次，同一会员一年只发一张。`;
+  $('#cchans').innerHTML = ['店内消息', '短信', '微信服务通知'].map(c => `<label class="chk"><input type="checkbox" value="${c}" ${c === '店内消息' ? 'checked' : ''}>${c}</label>`).join('');
+  $('#qr').src = '/api/admin/members/join-qr.svg'; const o = await api('/api/admin/members/summary?days=7'); $('#qrurl').textContent = o.join_url;
+}
+const chans = () => $$('#cchans input:checked').map(i => i.value);
+$('#prev').onclick = async () => { const r = await api('/api/admin/members/campaign/preview', {days: +$('#cdays').value, channels: chans()});
+  $('#cres').innerHTML = `<div class="tip">符合条件 <b>${r.targets}</b> 人：` + Object.entries(r.channels).map(([c, v]) => `${c} 将发 <b>${v.will_send}</b> 人，未同意不发 ${v.blocked} 人`).join('；') + '</div>'; };
+$('#send').onclick = async () => { try { const r = await api('/api/admin/members/campaign/send', {days: +$('#cdays').value, channels: chans(), template: $('#tpl').value});
+  $('#cres').innerHTML = `<div class="tip">已处理 ${r.targets} 人：已发送 <b>${r.sent}</b> 条，待接入 ${r.pending} 条，未同意不发 <b>${r.blocked}</b> 条，7 天内已提醒跳过 ${r.rate_limited} 条。明细见「消息记录」。</div>`; } catch (e) { toast(e.message); } };
+$('#bdrun').onclick = async () => { const r = await api('/api/admin/members/birthday/run', {}); $('#bdres').textContent = r.issued ? `新发 ${r.issued} 张：` + r.coupons.map(c => c.code).join('、') : '没有需要新发的生日券（已发过的不会重复发）。'; };
+
+async function loadMsg() {
+  const r = await api('/api/admin/members/messages?limit=300');
+  $('#mstat').innerHTML = Object.entries(r.by_status).map(([k, v]) => `<span class="tag ${k === '已发送' ? 'green' : k === '未发送' ? 'red' : 'amber'}">${k} ${v}</span>`).join('');
+  $('#mrows').innerHTML = r.rows.map(x => `<tr><td>${fmtDate(x.ts)}</td><td>${esc(x.nickname || '')}</td><td>${esc(x.channel)}</td><td>${esc(x.kind)}</td><td><span class="tag ${x.status === '已发送' ? 'green' : x.status === '未发送' ? 'red' : 'amber'}">${esc(x.status)}</span>${x.reason ? '<div class="note">' + esc(x.reason) + '</div>' : ''}</td><td style="max-width:520px">${esc(x.content)}</td></tr>`).join('') || '<tr><td colspan=6 class="empty">还没有消息</td></tr>';
+}
+async function loadSet() {
+  const s = await api('/api/admin/members/settings');
+  $('#s_ppy').value = s.points_per_yuan; $('#s_pv').value = s.points_value; $('#s_bc').value = s.birthday_coupon / 100; $('#s_bm').value = s.birthday_min_spend / 100;
+  $('#s_bd').value = s.birthday_days; $('#s_cd').value = s.coupon_days; $('#s_wh').value = s.webhook;
+}
+$('#ssave').onclick = async () => { try { await api('/api/admin/members/settings', {points_per_yuan: +$('#s_ppy').value, points_value: +$('#s_pv').value, birthday_coupon: Math.round($('#s_bc').value * 100), birthday_min_spend: Math.round($('#s_bm').value * 100), birthday_days: +$('#s_bd').value, coupon_days: +$('#s_cd').value, webhook: $('#s_wh').value}); $('#smsg').textContent = '已保存'; } catch (e) { $('#smsg').textContent = e.message; } };
+const p0 = location.hash.slice(1); show(['ov', 'list', 'redeem', 'camp', 'msg', 'set'].includes(p0) ? p0 : 'ov');
+</script></body></html>

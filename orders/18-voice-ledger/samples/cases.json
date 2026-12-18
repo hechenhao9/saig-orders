@@ -1,0 +1,470 @@
+[
+ {
+  "text": "今天卖了四十二碗鱼籽炸酱面，每碗十八块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "鱼籽炸酱面",
+    "qty": 42,
+    "amount": 756
+   }
+  ],
+  "wav": "01.wav",
+  "speed": 0.9,
+  "voice": 5
+ },
+ {
+  "text": "进了二十斤猪肉末，花了三百二。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "猪肉末",
+    "qty": 20,
+    "amount": 320
+   }
+  ],
+  "wav": "02.wav",
+  "speed": 1.0,
+  "voice": 42
+ },
+ {
+  "text": "卖了三十碗牛肉炸酱面。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "牛肉炸酱面",
+    "qty": 30,
+    "amount": 660
+   }
+  ],
+  "wav": "03.wav",
+  "speed": 1.1,
+  "voice": 79
+ },
+ {
+  "text": "外卖平台进账八百五。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "外卖平台进账",
+    "qty": null,
+    "amount": 850
+   }
+  ],
+  "wav": "04.wav",
+  "speed": 0.9,
+  "voice": 116
+ },
+ {
+  "text": "付了燃气费四百二。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "燃气费",
+    "qty": null,
+    "amount": 420
+   }
+  ],
+  "wav": "05.wav",
+  "speed": 1.0,
+  "voice": 153
+ },
+ {
+  "text": "鸡蛋两板，一共三十六块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "鸡蛋",
+    "qty": 2,
+    "amount": 36
+   }
+  ],
+  "wav": "06.wav",
+  "speed": 1.1,
+  "voice": 3
+ },
+ {
+  "text": "卖了十五个卤蛋，二十杯酸梅汤。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "卤蛋",
+    "qty": 15,
+    "amount": 45
+   },
+   {
+    "kind": "收入",
+    "item": "酸梅汤",
+    "qty": 20,
+    "amount": 100
+   }
+  ],
+  "wav": "07.wav",
+  "speed": 0.9,
+  "voice": 40
+ },
+ {
+  "text": "面条五十斤，一斤三块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "面条",
+    "qty": 50,
+    "amount": 150
+   }
+  ],
+  "wav": "08.wav",
+  "speed": 1.0,
+  "voice": 77
+ },
+ {
+  "text": "鱼籽三斤，一百八。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "鱼籽",
+    "qty": 3,
+    "amount": 180
+   }
+  ],
+  "wav": "09.wav",
+  "speed": 1.1,
+  "voice": 114
+ },
+ {
+  "text": "昨天卖了八份单人套餐。",
+  "days_ago": 1,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "单人套餐",
+    "qty": 8,
+    "amount": 192
+   }
+  ],
+  "wav": "10.wav",
+  "speed": 0.9,
+  "voice": 151
+ },
+ {
+  "text": "收了现金三百二十块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "现金收入",
+    "qty": null,
+    "amount": 320
+   }
+  ],
+  "wav": "11.wav",
+  "speed": 1.0,
+  "voice": 1
+ },
+ {
+  "text": "给两个员工发工资九千。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "工资",
+    "qty": null,
+    "amount": 9000
+   }
+  ],
+  "wav": "12.wav",
+  "speed": 1.1,
+  "voice": 38
+ },
+ {
+  "text": "进了黄瓜四十根，二十块钱。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "黄瓜",
+    "qty": 40,
+    "amount": 20
+   }
+  ],
+  "wav": "13.wav",
+  "speed": 0.9,
+  "voice": 75
+ },
+ {
+  "text": "卖了二十碗素炸酱面，十碗儿童小份炸酱面。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "素炸酱面",
+    "qty": 20,
+    "amount": 280
+   },
+   {
+    "kind": "收入",
+    "item": "儿童小份炸酱面",
+    "qty": 10,
+    "amount": 100
+   }
+  ],
+  "wav": "14.wav",
+  "speed": 1.0,
+  "voice": 112
+ },
+ {
+  "text": "打包盒三箱，一百二。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "打包盒",
+    "qty": 3,
+    "amount": 120
+   }
+  ],
+  "wav": "15.wav",
+  "speed": 1.1,
+  "voice": 149
+ },
+ {
+  "text": "买了三斤半香菇，七十块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "香菇",
+    "qty": 3.5,
+    "amount": 70
+   }
+  ],
+  "wav": "16.wav",
+  "speed": 0.9,
+  "voice": 186
+ },
+ {
+  "text": "交了电费八百六十块五。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "电费",
+    "qty": null,
+    "amount": 860.5
+   }
+  ],
+  "wav": "17.wav",
+  "speed": 1.0,
+  "voice": 36
+ },
+ {
+  "text": "双份鱼籽炸酱面卖了十二碗。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "双份鱼籽炸酱面",
+    "qty": 12,
+    "amount": 312
+   }
+  ],
+  "wav": "18.wav",
+  "speed": 1.1,
+  "voice": 73
+ },
+ {
+  "text": "豆芽十斤，二十五块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "豆芽",
+    "qty": 10,
+    "amount": 25
+   }
+  ],
+  "wav": "19.wav",
+  "speed": 0.9,
+  "voice": 110
+ },
+ {
+  "text": "牛肉五斤，一百九。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "牛肉",
+    "qty": 5,
+    "amount": 190
+   }
+  ],
+  "wav": "20.wav",
+  "speed": 1.0,
+  "voice": 147
+ },
+ {
+  "text": "前天付了房租九千。",
+  "days_ago": 2,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "房租",
+    "qty": null,
+    "amount": 9000
+   }
+  ],
+  "wav": "21.wav",
+  "speed": 1.1,
+  "voice": 184
+ },
+ {
+  "text": "卖了六份双人套餐，一份四十六。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "双人套餐",
+    "qty": 6,
+    "amount": 276
+   }
+  ],
+  "wav": "22.wav",
+  "speed": 0.9,
+  "voice": 34
+ },
+ {
+  "text": "进了五十斤面条，一百五。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "面条",
+    "qty": 50,
+    "amount": 150
+   }
+  ],
+  "wav": "23.wav",
+  "speed": 1.0,
+  "voice": 71
+ },
+ {
+  "text": "卖了二十五碗鱼籽炸酱面，十二碗牛肉炸酱面。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "鱼籽炸酱面",
+    "qty": 25,
+    "amount": 450
+   },
+   {
+    "kind": "收入",
+    "item": "牛肉炸酱面",
+    "qty": 12,
+    "amount": 264
+   }
+  ],
+  "wav": "24.wav",
+  "speed": 1.1,
+  "voice": 108
+ },
+ {
+  "text": "绿豆三斤，十八块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "绿豆",
+    "qty": 3,
+    "amount": 18
+   }
+  ],
+  "wav": "25.wav",
+  "speed": 0.9,
+  "voice": 145
+ },
+ {
+  "text": "微信收款一千二。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "微信收款",
+    "qty": null,
+    "amount": 1200
+   }
+  ],
+  "wav": "26.wav",
+  "speed": 1.0,
+  "voice": 182
+ },
+ {
+  "text": "猪肉末十二斤，一斤十六。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "猪肉末",
+    "qty": 12,
+    "amount": 192
+   }
+  ],
+  "wav": "27.wav",
+  "speed": 1.1,
+  "voice": 32
+ },
+ {
+  "text": "卖了三十个卤蛋。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "收入",
+    "item": "卤蛋",
+    "qty": 30,
+    "amount": 90
+   }
+  ],
+  "wav": "28.wav",
+  "speed": 0.9,
+  "voice": 69
+ },
+ {
+  "text": "交了水费一百六。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "水费",
+    "qty": null,
+    "amount": 160
+   }
+  ],
+  "wav": "29.wav",
+  "speed": 1.0,
+  "voice": 106
+ },
+ {
+  "text": "酸梅汤料两斤，六十块。",
+  "days_ago": 0,
+  "expect": [
+   {
+    "kind": "支出",
+    "item": "酸梅汤料",
+    "qty": 2,
+    "amount": 60
+   }
+  ],
+  "wav": "30.wav",
+  "speed": 1.1,
+  "voice": 143
+ }
+]

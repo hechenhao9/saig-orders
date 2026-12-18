@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小店后台 · 陶仙居</title><link rel="stylesheet" href="/shop/shop.css">
+<style>
+.hero{background:linear-gradient(135deg,#3b2a1f,#7a5234);color:#fff;border-radius:14px;padding:18px 22px;margin-bottom:16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero h1{margin:0;font-size:24px;letter-spacing:2px}
+.hero .s{color:#ecd9c5;font-size:14px}
+.hero .qr{margin-left:auto;display:flex;gap:12px;align-items:center;background:#fff;color:var(--ink);border-radius:12px;padding:8px 12px}
+.hero .qr img{width:92px;height:92px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:16px}
+.mod{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;display:block;transition:.15s}
+.mod:hover{border-color:#c8462b;box-shadow:0 4px 14px #c8462b22}
+.mod .no{font-size:12px;color:#c8462b;font-weight:700}
+.mod .t{font-size:18px;font-weight:700;margin:2px 0}
+.mod .d{font-size:13px;color:var(--mute)}
+.mod.off{opacity:.45;pointer-events:none}
+.form label{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin:6px 0}
+.form input{width:100%}
+</style></head><body>
+<div class="wrap">
+  <div class="hero">
+    <div><h1 id="sname">陶仙居鱼籽炸酱面</h1><div class="s" id="sinfo"></div><div class="s" id="lan"></div></div>
+    <div class="qr"><img id="qr" alt="A1 桌点单码"><div><b>手机试点单</b><div class="note">同一 Wi-Fi 下扫码<br>（A1 桌）</div><a href="/admin/tables">打印全部桌码</a></div></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">今日订单</div><div class="v" id="k1">0</div></div>
+    <div class="kpi"><div class="l">今日营业额</div><div class="v">¥<span id="k2">0</span></div></div>
+    <div class="kpi"><div class="l">后厨待出餐</div><div class="v" id="k3">0</div></div>
+    <div class="kpi"><div class="l">会员</div><div class="v" id="k4">0</div></div>
+    <div class="kpi"><div class="l">今日售罄</div><div class="v" style="font-size:16px;padding-top:6px" id="k5">无</div></div>
+  </div>
+  <div class="mods" id="modgrid"></div>
+  <div class="grid2">
+    <div class="card form">
+      <h2>门店信息 <span class="sub">点单页、海报、会员消息都用这里的名字和地址</span></h2>
+      <label>店名<input id="f-name"></label>
+      <label>一句话<input id="f-slogan"></label>
+      <label>地址<input id="f-address"></label>
+      <label>营业时间<input id="f-hours"></label>
+      <label>电话<input id="f-phone"></label>
+      <label>城市<input id="f-city" placeholder="备料建议查天气用"></label>
+      <div class="row"><button class="primary" id="save">保存</button><span class="note" id="savemsg"></span></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>模拟数据 <span class="sub">演示用，正式营业前一键清掉</span></h2>
+        <p class="note" id="demostate"></p>
+        <div class="row"><button id="seed">载入 30 天模拟流水和会员</button><button class="danger" id="purge">清除全部模拟数据</button></div>
+        <p class="note">模拟数据只用于演示和测试：订单、会员、天气都是程序生成的，带“模拟”标记，不是真实顾客。真实订单不会被清除。</p>
+      </div>
+      <div class="card">
+        <h2>店主密码</h2>
+        <div class="row"><input type="password" id="pw-old" placeholder="原密码"><input type="password" id="pw-new" placeholder="新密码（至少 4 位）"><button id="pw">修改</button></div>
+        <p class="note">后台（记账、会员、评价、改价）只有登录了店主密码才能打开；顾客扫码只能看到点单页和自己的会员页。数据存在这台电脑的 data/shop.db，不上传。</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/shop/shop.js"></script>
+<script>
+const DESC = {
+  '17': ['扫码点单', '顾客扫桌码点单，后厨屏实时收单、出小票；改价售罄即时同步', '/admin/kitchen'],
+  '18': ['语音记账和备料', '收工说一句话记账，自动日报周报，按销量和天气给明天备料', '/admin/ledger'],
+  '19': ['评价回复', '读入外卖评价自动分好中差评，起草回复，店主确认才发出', '/admin/reviews'],
+  '20': ['海报图文', '门店 A2 海报、菜单、小红书 6 图，价格直接读菜单', '/admin/posters'],
+  '21': ['会员复购', '扫码入会、积分生日券、按顾客同意的方式提醒、复购率', '/admin/members'],
+};
+(async () => {
+  const o = await ownerBar('home');
+  if (!o) return;
+  const s = o.shop;
+  $('#sname').textContent = s.name; $('#sinfo').textContent = `${s.address}　${s.hours}`;
+  $('#lan').textContent = `本机局域网地址：${o.public_base}`;
+  $('#qr').src = '/api/admin/qr.svg?t=A1';
+  $('#k1').textContent = o.today_orders; $('#k2').textContent = yuan(o.today_sales); $('#k3').textContent = o.pending; $('#k4').textContent = o.members;
+  $('#k5').textContent = o.sold_out.length ? o.sold_out.join('、') : '无';
+  const have = new Set(o.modules.map(m => m.no));
+  $("#modgrid").innerHTML = Object.entries(DESC).map(([n, [t, d, u]]) => `<a class="mod ${have.has(n) ? '' : 'off'}" href="${u}"><div class="no">#${n}</div><div class="t">${t}</div><div class="d">${d}</div></a>`).join('') +
+    `<a class="mod" href="/admin/menu"><div class="no">菜单</div><div class="t">菜单和价格</div><div class="d">改价、售罄、上新，五个工具共用这一份菜单</div></a>`;
+  for (const k of ['name', 'slogan', 'address', 'hours', 'phone', 'city']) $('#f-' + k).value = s[k] || '';
+  demoState();
+})();
+async function demoState() {
+  try { const d = await api('/api/admin/demo/state'); $('#demostate').textContent = d.seeded ? `已载入模拟数据：${d.seeded.start} 至 ${d.seeded.end}，${d.demo_orders} 单；真实订单 ${d.real_orders} 单。` : `没有模拟数据。真实订单 ${d.real_orders} 单。`; } catch (e) {}
+}
+$('#save').onclick = async () => {
+  const b = {}; for (const k of ['name', 'slogan', 'address', 'hours', 'phone', 'city']) b[k] = $('#f-' + k).value.trim();
+  if (/(最|第一|正宗|顶级|唯一)/.test(b.name + b.slogan)) { $('#savemsg').textContent = '店名或一句话里有广告法不允许的词，请改一下'; return; }
+  await api('/api/admin/shop', b); $('#savemsg').textContent = '已保存'; $('#sname').textContent = b.name;
+};
+$('#seed').onclick = async () => { $('#seed').disabled = true; const r = await api('/api/admin/demo/seed', {}); toast(r.skipped ? '已经有模拟数据了' : `已载入 ${r.orders} 单模拟流水`); $('#seed').disabled = false; demoState(); };
+$('#purge').onclick = async () => { if (!confirm('清除全部模拟订单、模拟会员和模拟天气？真实数据不受影响。')) return; const r = await api('/api/admin/demo/purge', {}); toast(`已清除 ${r.orders} 单、${r.members} 位模拟会员`); demoState(); };
+$('#pw').onclick = async () => { try { await api('/api/admin/password', {old: $('#pw-old').value, new: $('#pw-new').value}); toast('密码已修改'); } catch (e) { toast(e.message); } };
+</script></body></html>
