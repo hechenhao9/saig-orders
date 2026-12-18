@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mark印时间胶囊 · 写给十年后的自己</title>
+<link rel="stylesheet" href="/common/saig.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mk" aria-hidden="true">印</span><div><h1>Mark印 时间胶囊</h1><div class="sub">写给十年后的自己 · 3 分钟</div></div></div>
+  <span class="badge" id="engine">离线引擎</span>
+  <span class="pill priv" id="priv" role="status">未保存 · 只在本页内存</span>
+</header>
+
+<nav class="steps" aria-label="步骤">
+  <ol>
+    <li data-s="1" class="on">聊一聊</li><li data-s="2">成文</li><li data-s="3">配图</li><li data-s="4">本人确认</li><li data-s="5">写卡</li>
+  </ol>
+</nav>
+
+<div class="wrap">
+  <main id="main">
+    <!-- 1 chat -->
+    <section class="panel" id="p1" aria-labelledby="h1t">
+      <h2 id="h1t" class="vh">聊一聊</h2>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips" aria-label="快捷回答"></div>
+      <form class="ask" id="askform" autocomplete="off">
+        <label for="ans" class="vh">你的回答</label>
+        <textarea id="ans" rows="2" placeholder="说说看……"></textarea>
+        <button type="button" class="mic" id="mic" title="语音输入" aria-label="语音输入">🎤</button>
+        <button type="submit" class="primary" id="send">发送</button>
+      </form>
+      <div class="note" id="micnote"></div>
+    </section>
+
+    <!-- 2 letter -->
+    <section class="panel hide" id="p2" aria-labelledby="h2t">
+      <div class="ret-row">
+        <div class="ret" id="retbox"><div class="rv" id="retv">—</div><div class="rl">原话保留率<br><span class="note">信里每 100 个字有几个是你自己说的</span></div></div>
+        <div class="legend">
+          <span><i class="s-user">你的原话</i></span><span><i class="s-glue">衔接词（系统加）</i></span><span><i class="s-adj">人称：我→你</i></span><span><i class="s-edit">你后来改的</i></span>
+          <label class="tg"><input type="checkbox" id="hl" checked> 显示来源标色</label>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <h2 id="h2t">你的信</h2>
+          <article class="paper" id="paper"></article>
+          <div class="row">
+            <button id="b-edit">自己改改</button>
+            <button id="b-polish" class="hide" title="会把正文发给你配置的大模型">大模型润色（可选）</button>
+            <button id="b-reset" class="hide">恢复成原样</button>
+            <button class="primary" id="b-to3">下一步：配图 →</button>
+          </div>
+          <div class="note" id="polishnote"></div>
+        </div>
+        <div>
+          <h2>原话对照</h2>
+          <p class="note">左边是你说的原话（灰色删除线是去掉的口头语），右边是信里的句子；点任一句可在信里定位。</p>
+          <div id="map"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 image -->
+    <section class="panel hide" id="p3" aria-labelledby="h3t">
+      <h2 id="h3t">配一张图</h2>
+      <div class="two img2">
+        <figure class="coverbig" id="coverbig"></figure>
+        <div>
+          <p class="note" id="coverwhy"></p>
+          <fieldset><legend>场景</legend><div class="seg" id="sc"></div></fieldset>
+          <fieldset><legend>季节</legend><div class="seg" id="se"></div></fieldset>
+          <fieldset><legend>光线</legend><div class="seg" id="mo"></div></fieldset>
+          <div class="row"><button id="b-reroll">换一张</button>
+            <label class="btn" for="photo">用我自己的照片</label><input type="file" id="photo" accept="image/*" class="vh">
+            <button id="b-nophoto" class="hide">不用照片了</button></div>
+          <p class="note">插画由本机程序绘制，画面角落标有「程序生成插画」。照片只在本机处理（缩到 1024 像素），确认后与信一起加密；卡面公开部分始终用插画，照片不会外露。</p>
+          <div class="row"><button class="primary" id="b-to4">下一步：本人确认 →</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 done -->
+    <section class="panel hide" id="p5" aria-labelledby="h5t">
+      <div class="done-head"><div class="seal" aria-hidden="true">封</div><div><h2 id="h5t">已加密封存</h2><div class="note" id="donemeta"></div></div></div>
+      <div class="two">
+        <div>
+          <h3>卡面（可打印，85.6×54 mm）</h3>
+          <div class="cards"><div id="cardFront" class="cardface"></div><div id="cardBack" class="cardface"></div></div>
+          <div class="row"><button id="dl-svg">下载卡面 SVG</button><button id="dl-png">下载卡面 PNG</button></div>
+        </div>
+        <div>
+          <h3>写进 NFC 卡</h3>
+          <div class="urlbox"><code id="curl"></code><button id="b-copy">复制</button></div>
+          <div class="warn hide" id="basewarn"></div>
+          <div class="row"><button class="primary" id="b-nfc">写入 NFC 卡</button><a class="btn" id="b-open" target="_blank" rel="noopener">打开卡片页</a></div>
+          <div class="note" id="nfcmsg"></div>
+          <details><summary>手机不支持一键写卡？</summary>
+            <ol class="note"><li>安卓 Chrome（https 网址）可直接点「写入 NFC 卡」，把卡贴在手机背面。</li>
+            <li>其他手机：装 NFC Tools 一类写卡 App →「写」→「添加记录」→「网址/URL」→ 粘贴上面的地址 → 写入。</li>
+            <li>写卡器 / 厂家批量写入用下面的字节（NDEF 网址记录，NTAG213 够用）。</li></ol>
+            <div class="hex"><b>NDEF</b> <code id="ndef"></code></div><div class="hex"><b>TLV</b> <code id="tlv"></code></div>
+          </details>
+          <p class="note">卡片只存一个网址，不存信的内容。别人拿到卡只能看到封面和开启倒计时；没有口令打不开。</p>
+          <div class="row"><button id="b-again">再写一封</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side" aria-label="进度">
+    <div class="card timer">
+      <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ringfg"/></svg>
+      <div class="tv"><div id="tleft">3:00</div><div class="note" id="tlabel">3 分钟内完成</div></div>
+    </div>
+    <div class="card">
+      <h2>进度</h2>
+      <ul class="prog" id="prog"></ul>
+    </div>
+    <div class="card privacy">
+      <h2>只本人可见</h2>
+      <ul class="note">
+        <li>确认前：信只在这个网页的内存里，服务器上没有这封信的任何记录。</li>
+        <li>确认后：在你的浏览器里用「取信口令」加密，服务器只存密文，读不出内容。</li>
+        <li>公开默认关闭；要公开须在卡片页单独同意，随时可撤回。</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<!-- 4 confirm dialog -->
+<dialog id="dlg" aria-labelledby="dlgt">
+  <form method="dialog" id="sealform">
+    <h2 id="dlgt">本人确认后才保存</h2>
+    <div class="dlg2">
+      <div class="mini" id="minipaper"></div>
+      <div>
+        <div class="unsaved">● 尚未保存 —— 服务器上这封信 <b>0</b> 条记录，关闭页面就消失</div>
+        <label class="f2">开启日<input type="date" id="opendate" required></label>
+        <label class="f2">取信口令（至少 6 位）<input type="password" id="pw1" minlength="6" required autocomplete="new-password"></label>
+        <label class="f2">再输一次<input type="password" id="pw2" minlength="6" required autocomplete="new-password"></label>
+        <p class="note">口令只在你的浏览器里用来加密，服务器不保存口令，也没法帮你找回 —— 请记牢或抄在卡背面以外的地方。</p>
+        <div class="pubrow"><span class="sw off" aria-hidden="true"></span><span><b>公开：关闭</b>（默认只本人可见。想公开，封存后在卡片页单独同意）</span></div>
+        <label class="ck"><input type="checkbox" id="agree"> 我确认：这封信说的是我本人的意思，由我本人决定加密保存。</label>
+        <div class="err" id="sealerr" role="alert"></div>
+        <div class="row end"><button type="button" id="b-back">再改改</button><button type="submit" class="primary" id="b-seal" disabled>加密封存</button></div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/composer.js"></script>
+<script src="/static/cover.js"></script>
+<script src="/static/sealcrypto.js"></script>
+<script src="/static/cardart.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>时间胶囊 · Mark印</title>
+<link rel="stylesheet" href="/static/card.css">
+</head>
+<body>
+<main class="cp">
+  <header class="cbar"><span class="mk" aria-hidden="true">印</span><b>Mark印 · 时间胶囊</b><span class="lock" id="lockstate">🔒 只本人可见</span></header>
+
+  <section class="hero" id="hero" aria-label="封面">
+    <div class="art" id="art"></div>
+    <div class="env" id="env" aria-hidden="true"><div class="flap"></div><div class="wax">印</div></div>
+  </section>
+
+  <section class="sheet" id="sealed">
+    <h1>一封写给十年后的信</h1>
+    <p class="od" id="od"></p>
+    <div class="cd" id="cd" role="timer" aria-live="off"></div>
+    <div class="pubtext hide" id="pubtext"></div>
+    <form id="unlock" class="unlock" autocomplete="off">
+      <label for="pw">取信口令</label>
+      <div class="pwrow"><input type="password" id="pw" required minlength="6" placeholder="写信时设的口令" autocomplete="current-password"><button class="primary" id="b-unlock">打开</button></div>
+      <div class="err" id="uerr" role="alert"></div>
+      <p class="note">口令只在这台手机里用来解密，不会发给服务器。忘了口令谁也打不开，包括我们。</p>
+    </form>
+  </section>
+
+  <section class="sheet hide" id="opened" aria-labelledby="ot">
+    <div class="early hide" id="early"></div>
+    <article class="letter" id="letter"></article>
+    <div class="owner">
+      <h2 id="ot">只有你能看到下面的设置</h2>
+      <div class="swrow">
+        <button type="button" class="sw" id="pubsw" role="switch" aria-checked="false" aria-labelledby="publbl"></button>
+        <div><b id="publbl">公开这封信</b><div class="note" id="pubstate">关闭：只有知道口令的你能读。</div></div>
+      </div>
+      <div class="consent hide" id="consent">
+        <p>公开后，任何碰到这张卡或扫到二维码的人，<b>不用口令</b>就能读到这封信的正文（照片不公开）。为此服务器会另存一份明文。你可以随时关掉，关掉后这份明文立即删除。</p>
+        <label class="ck"><input type="checkbox" id="pubagree"> 我本人同意公开这封信的正文</label>
+        <div class="row"><button type="button" id="pubcancel">先不公开</button><button type="button" class="primary" id="pubgo" disabled>确认公开</button></div>
+      </div>
+      <div class="row"><button type="button" id="b-lock">锁上</button><button type="button" class="danger" id="b-del">删除这个胶囊</button></div>
+      <div class="err" id="oerr" role="alert"></div>
+    </div>
+  </section>
+
+  <section class="sheet" id="cardsec" aria-labelledby="ct">
+    <h2 id="ct">这张卡</h2>
+    <div class="cardrow">
+      <div class="qr" id="qr" aria-label="二维码"></div>
+      <div>
+        <button type="button" class="primary" id="b-nfc">写入 NFC 卡</button>
+        <p class="note" id="nfcmsg">安卓 Chrome 可一键写卡：点按钮后把空白卡贴在手机背面。</p>
+        <details><summary>其他写卡方式</summary>
+          <p class="note">用 NFC Tools 等 App：写 → 添加记录 → 网址 → 粘贴：</p><code class="u" id="url"></code>
+          <p class="note">NDEF 字节（写卡器用）：</p><code class="u" id="ndef"></code>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet gone hide" id="gone"><h1>这个胶囊不存在</h1><p class="note">可能地址写错了，或者本人已经删除了它。</p></section>
+  <footer>卡里只存网址，不存内容 · 内容在本人浏览器里加密，服务器只有密文</footer>
+</main>
+<script src="/static/cover.js"></script>
+<script src="/static/sealcrypto.js"></script>
+<script src="/static/cardart.js"></script>
+<script src="/static/card.js"></script>
+</body>
+</html>
