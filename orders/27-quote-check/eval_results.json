@@ -1,0 +1,159 @@
+{
+ "trials_per_project": 200,
+ "errors_per_trial": 5,
+ "mutations": {
+  "qty": "改了某行数量（金额没跟着改）",
+  "price": "改了某行单价",
+  "amount_typo": "某行金额抄错一位",
+  "area": "某行面积写错",
+  "spec": "某行规格改了但面积没改",
+  "delete": "删掉一行（漏项）",
+  "duplicate": "复制了一行（重复）",
+  "subtotal": "小计写错",
+  "mgmt": "管理费算错",
+  "tax_rate": "税额按 13%/3% 算（合计和大写也跟着改了）",
+  "total": "价税合计写错",
+  "daxie": "大写金额写错一个字",
+  "extra": "多加一项点位清单里没有的",
+  "unit": "某行单位写错",
+  "price_amount": "某行单价和金额一起改（自洽但不符价格表）"
+ },
+ "projects": {
+  "demo-saig-hall": {
+   "name": "2026 江岸 AI 创新大赛开幕式",
+   "lines": 21,
+   "clean_errors": 0,
+   "clean_warnings": 0,
+   "injected": 1000,
+   "found": 999,
+   "found_rate": 0.999,
+   "trials_ge4_of5": 1.0,
+   "trials_5_of5": 0.995
+  },
+  "demo-riverside-hall": {
+   "name": "蜂鸟创意 2027 新春答谢会",
+   "lines": 21,
+   "clean_errors": 0,
+   "clean_warnings": 0,
+   "injected": 1000,
+   "found": 1000,
+   "found_rate": 1.0,
+   "trials_ge4_of5": 1.0,
+   "trials_5_of5": 1.0
+  }
+ },
+ "overall": {
+  "injected": 2000,
+  "found": 1999,
+  "found_rate": 0.9995,
+  "trials_ge4_of5": 1.0,
+  "trials_5_of5": 0.9975,
+  "median_ms": 34.5,
+  "max_ms": 64.9
+ },
+ "per_mutation": {
+  "qty": {
+   "name": "改了某行数量（金额没跟着改）",
+   "n": 122,
+   "found": 122,
+   "rate": 1.0
+  },
+  "price": {
+   "name": "改了某行单价",
+   "n": 146,
+   "found": 146,
+   "rate": 1.0
+  },
+  "amount_typo": {
+   "name": "某行金额抄错一位",
+   "n": 130,
+   "found": 130,
+   "rate": 1.0
+  },
+  "area": {
+   "name": "某行面积写错",
+   "n": 144,
+   "found": 144,
+   "rate": 1.0
+  },
+  "spec": {
+   "name": "某行规格改了但面积没改",
+   "n": 132,
+   "found": 132,
+   "rate": 1.0
+  },
+  "delete": {
+   "name": "删掉一行（漏项）",
+   "n": 120,
+   "found": 120,
+   "rate": 1.0
+  },
+  "duplicate": {
+   "name": "复制了一行（重复）",
+   "n": 134,
+   "found": 134,
+   "rate": 1.0
+  },
+  "subtotal": {
+   "name": "小计写错",
+   "n": 138,
+   "found": 137,
+   "rate": 0.9928
+  },
+  "mgmt": {
+   "name": "管理费算错",
+   "n": 136,
+   "found": 136,
+   "rate": 1.0
+  },
+  "tax_rate": {
+   "name": "税额按 13%/3% 算（合计和大写也跟着改了）",
+   "n": 146,
+   "found": 146,
+   "rate": 1.0
+  },
+  "total": {
+   "name": "价税合计写错",
+   "n": 108,
+   "found": 108,
+   "rate": 1.0
+  },
+  "daxie": {
+   "name": "大写金额写错一个字",
+   "n": 148,
+   "found": 148,
+   "rate": 1.0
+  },
+  "extra": {
+   "name": "多加一项点位清单里没有的",
+   "n": 116,
+   "found": 116,
+   "rate": 1.0
+  },
+  "unit": {
+   "name": "某行单位写错",
+   "n": 142,
+   "found": 142,
+   "rate": 1.0
+  },
+  "price_amount": {
+   "name": "某行单价和金额一起改（自洽但不符价格表）",
+   "n": 138,
+   "found": 138,
+   "rate": 1.0
+  }
+ },
+ "external_sample": {
+  "file": "外部版式报价单_含错.xlsx",
+  "known_errors": 6,
+  "found_types": [
+   "AMOUNT",
+   "DAXIE",
+   "MISSING",
+   "PRICE",
+   "TAX_RATE"
+  ],
+  "found": 6
+ },
+ "external_csv_clean_errors": 0
+}

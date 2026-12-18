@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#29 设计稿一键出印刷文件 · 蜂鸟活动工作台</title>
+<link rel="stylesheet" href="/common/saig.css">
+<link rel="stylesheet" href="/fn/fn.css">
+<style>
+.layout{display:block}
+aside{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+@media (max-width:1000px){aside{grid-template-columns:1fr}}
+.src{display:flex;gap:10px;flex-wrap:wrap}
+.src .opt{flex:1;min-width:280px;border:1px solid var(--line);border-radius:10px;padding:12px}
+.src .opt.on{border-color:var(--fn);box-shadow:0 0 0 2px #99f6e4}
+.src h3{margin:0 0 6px;font-size:14px}
+table.grid td,table.grid th{padding:4px 5px;vertical-align:middle;font-size:12.5px}
+table.grid th{background:#f0fdfa;white-space:nowrap}
+table.grid input,table.grid select{width:100%;min-width:0;padding:3px 4px;font-size:12.5px}
+table.grid select{min-width:66px}
+table.grid input.f-name{min-width:110px}
+table.grid .w-tip{min-width:190px}
+table.grid input.n{width:64px}
+table.grid img.th{width:54px;height:54px;object-fit:contain;background:#f1f5f9;border-radius:5px;cursor:zoom-in}
+td.fname{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#334155;word-break:break-all;max-width:240px}
+.warn-line{color:#b45309;font-size:12px}
+.bar{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.bar>div{height:100%;width:0;background:var(--fn);transition:width .25s}
+.kpis4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.res .it{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.res .it img{width:100%;height:190px;object-fit:contain;background:#f8fafc;border-radius:6px;cursor:zoom-in}
+.res .it .nm{font-size:11.5px;font-family:ui-monospace,Consolas,monospace;word-break:break-all;margin:4px 0}
+.chk{font-size:11.5px;line-height:1.5}
+.chk span{display:inline-block;margin:1px 3px 1px 0}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.82);display:none;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:8px}
+#modal img{max-width:94vw;max-height:86vh;background:#fff;border-radius:6px}
+#modal .cap{color:#e2e8f0;font-size:13px}
+.rule{columns:2;column-gap:28px}.rule li{margin:3px 0;break-inside:avoid}
+</style>
+</head>
+<body>
+<div class="fn-wrap layout">
+<section>
+  <div class="card">
+    <h2>① 输入：尺寸表 + 设计稿</h2>
+    <div class="src">
+      <div class="opt on" id="opt-proj">
+        <h3>从当前项目导入</h3>
+        <div class="note">直接用 #26 方案里的印刷物料（编号、尺寸、材质、数量）和设计稿；设计师在 #26 上传的终稿会自动替换初稿。</div>
+        <div class="row"><button class="fnp" id="b-proj">载入当前项目的印刷物料</button></div>
+      </div>
+      <div class="opt" id="opt-up">
+        <h3>上传尺寸表和设计稿</h3>
+        <div class="row"><label class="btn">尺寸表 xlsx / csv<input id="f-table" type="file" accept=".xlsx,.xlsm,.csv" hidden></label><span class="note" id="n-table">未选择</span></div>
+        <div class="row"><label class="btn">设计稿（可多选：PNG / JPG / TIFF / PDF）<input id="f-designs" type="file" multiple accept="image/*,.pdf,.tif,.tiff" hidden></label><span class="note" id="n-designs">未选择</span></div>
+        <div class="row"><button id="b-up">上传并匹配</button><a href="/api/print/template.xlsx">下载尺寸表模板</a></div>
+        <div class="note">设计稿文件名包含物料编号即可自动匹配（如 YLB-01.jpg）；双面物料的背面文件名带“背”字。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 尺寸表 <span class="note" id="tbl-note"></span></h2>
+    <div id="tbl-msg"></div>
+    <div style="overflow-x:auto"><table class="grid" id="grid"><tbody><tr><td class="muted">先在上面选择输入。</td></tr></tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="fnp" id="b-gen" disabled>一键生成印刷 PDF</button>
+      <label><input type="checkbox" id="allow-low"> 允许低分辨率强制输出（不建议）</label>
+      <span class="note" id="gen-note"></span>
+    </div>
+    <div class="bar"><div id="bar"></div></div>
+  </div>
+
+  <div class="card" id="out-card" style="display:none">
+    <h2>③ 成品与读回校验</h2>
+    <div class="kpis4">
+      <div class="kpi"><div class="v" id="k-files">–</div><div class="l">生成文件</div></div>
+      <div class="kpi"><div class="v" id="k-pass">–</div><div class="l">读回校验通过</div></div>
+      <div class="kpi"><div class="v" id="k-time">–</div><div class="l">总耗时（秒）</div></div>
+      <div class="kpi"><div class="v" id="k-size">–</div><div class="l">PDF 总大小（MB）</div></div>
+    </div>
+    <div class="row">
+      <a class="btn" id="a-zip" href="#">下载全部（ZIP）</a>
+      <a class="btn" id="a-report" href="#" target="_blank">校验报告（HTML）</a>
+      <a class="btn" id="a-csv" href="#">校验报告（CSV）</a>
+      <button id="b-del">清除本批设计稿和文件</button>
+    </div>
+    <div class="res" id="res"></div>
+  </div>
+</section>
+<aside>
+  <div class="card">
+    <h2>出血和裁切规则</h2>
+    <ul class="rule note">
+      <li><b>页面</b> = 成品 + 2×出血 + 2×版边；PDF 写入 <b>TrimBox</b>（成品）和 <b>BleedBox</b>（含出血），印刷厂软件可直接读取。</li>
+      <li><b>出血</b>默认：喷绘 50mm（包边）、写真 3mm、印刷 3mm，可在表里改。</li>
+      <li>设计稿<b>没留出血</b>：四边镜像延展；<b>已含出血</b>：原样使用；比例不符超过 2%：按所选方式处理并提示。</li>
+      <li><b>裁切线</b>在出血外，套准标和 CMYK 色条在版边；版边文字写明编号、尺寸、出血、材质、工艺、数量、分辨率、文件名。</li>
+      <li><b>分辨率</b>按成品 1:1 计：喷绘 ≥25 dpi、写真 ≥72 dpi、印刷 ≥250 dpi，不够印会拦下。</li>
+      <li>超过 5.08 米（PDF 200 英寸上限）的画面按 <b>1:10</b> 写出并设 /UserUnit 10，看图软件读出的仍是实际尺寸，文件名带“1比10”。</li>
+      <li><b>命名</b>：物料编号_名称_宽x高mm_材质_数量份.pdf</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>设计稿不外传</h2>
+    <div class="note">设计稿和 PDF 只保存在本机 <code>data/fengniao/print/</code>，不调用任何外部服务；“清除本批”会把这批上传的设计稿和生成的文件从硬盘删除。</div>
+  </div>
+</aside>
+</div>
+<div id="modal"><img id="m-img" alt=""><div class="cap" id="m-cap"></div></div>
+<script src="/fn/fn.js"></script>
+<script>
+const $ = FN.$, esc = FN.esc;
+let JOB = null, PID = null;
+const PROCS = ['喷绘', '写真', '印刷'], FITS = [['cover', '铺满裁切'], ['contain', '留白'], ['stretch', '拉伸']];
+
+function zoom(src, cap) { $('#m-img').src = src; $('#m-cap').textContent = cap || ''; $('#modal').style.display = 'flex'; }
+$('#modal').onclick = () => $('#modal').style.display = 'none';
+
+function sel(opts, v, cls) { return `<select class="${cls}">${opts.map(o => { const [k, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`; }).join('')}</select>`; }
+
+function render(view) {
+  JOB = view;
+  const rows = view.rows;
+  $('#tbl-note').textContent = `${view.source === 'project' ? '来自项目：' + (view.title || '') : '上传：' + (view.title || '')} · ${rows.length} 行`;
+  const msgs = [];
+  (view.errors || []).forEach(e => msgs.push(`<div class="warn">表格有误：${esc(e)}</div>`));
+  if (view.unmatched && view.unmatched.length) msgs.push(`<div class="warn">未匹配到行的设计稿：${view.unmatched.map(esc).join('、')}</div>`);
+  $('#tbl-msg').innerHTML = msgs.join('');
+  const head = `<tr><th>设计稿</th><th>物料编号</th><th>名称</th><th>成品宽</th><th>成品高</th><th>出血</th><th>材质</th><th>工艺</th><th>数量</th><th>单双面</th><th>比例不符时</th><th>有效分辨率</th><th>出血处理 / 提示</th><th>输出文件名</th></tr>`;
+  $('#grid').innerHTML = head + rows.map((r, i) => {
+    const a = r.analysis;
+    const dpi = a ? `<span class="pill ${a.dpi_ok ? 'ok' : 'bad'}">${a.dpi.toFixed(0)} dpi</span><div class="note">要求 ≥${r.dpi_min}</div>` : '<span class="pill bad">缺设计稿</span>';
+    const tip = a ? `<div>${esc(a.bleed_note)}</div>${a.warnings.map(w => `<div class="warn-line">⚠ ${esc(w)}</div>`).join('')}` : `<div class="warn-line">${esc(r.missing || '')}</div>`;
+    return `<tr data-i="${i}">
+      <td>${r.thumb ? `<img class="th" src="${r.thumb}" data-cap="${esc(r.item_no)} 设计稿 ${a ? a.px.join('×') + ' px' : ''}">` : '—'}</td>
+      <td><b>${esc(r.item_no)}</b></td>
+      <td><input class="f-name" value="${esc(r.name)}"></td>
+      <td><input class="n f-w" type="number" value="${r.w}"></td>
+      <td><input class="n f-h" type="number" value="${r.h}"></td>
+      <td><input class="n f-bleed" type="number" value="${r.bleed}" style="width:50px"></td>
+      <td><input class="f-mat" value="${esc(r.material)}" style="min-width:200px"></td>
+      <td>${sel(PROCS, r.process, 'f-proc')}</td>
+      <td><input class="n f-qty" type="number" value="${r.qty}" style="width:56px"></td>
+      <td>${sel([['false', '单面'], ['true', '双面']], String(r.double), 'f-double')}</td>
+      <td>${sel(FITS, r.fit, 'f-fit')}</td>
+      <td>${dpi}</td><td class="w-tip">${tip}</td><td class="fname">${esc(r.file)}</td></tr>`;
+  }).join('');
+  $('#grid').querySelectorAll('img.th').forEach(im => im.onclick = () => zoom(im.src.replace('px=360', 'px=1600'), im.dataset.cap));
+  $('#grid').querySelectorAll('input,select').forEach(el => el.onchange = saveRows);
+  $('#b-gen').disabled = !rows.length;
+  $('#b-gen').textContent = `一键生成 ${rows.length} 个印刷 PDF`;
+}
+
+async function saveRows() {
+  const rows = [...$('#grid').querySelectorAll('tr[data-i]')].map(tr => {
+    const r = {...JOB.rows[+tr.dataset.i]};
+    const g = c => tr.querySelector(c).value;
+    Object.assign(r, {name: g('.f-name'), w: g('.f-w'), h: g('.f-h'), bleed: g('.f-bleed'), material: g('.f-mat'), process: g('.f-proc'),
+      qty: g('.f-qty'), double: g('.f-double') === 'true', fit: g('.f-fit')});
+    delete r.analysis; delete r.result; delete r.thumb;
+    return r;
+  });
+  try { render(await FN.post(`/api/print/jobs/${JOB.job}/rows`, {rows}, 'PUT')); FN.toast('已更新：尺寸、文件名和分辨率重新计算'); }
+  catch (e) { FN.toast(e.message, 5000); }
+}
+
+async function loadProject() {
+  $('#opt-proj').classList.add('on'); $('#opt-up').classList.remove('on');
+  $('#out-card').style.display = 'none';
+  try { render(await FN.post('/api/print/from-project', {pid: PID})); }
+  catch (e) { FN.toast(e.message, 5000); }
+}
+
+$('#b-proj').onclick = loadProject;
+$('#f-table').onchange = e => $('#n-table').textContent = e.target.files[0]?.name || '未选择';
+$('#f-designs').onchange = e => $('#n-designs').textContent = `${e.target.files.length} 个文件`;
+$('#b-up').onclick = async () => {
+  const fd = new FormData();
+  const t = $('#f-table').files[0];
+  if (!t) return FN.toast('先选择尺寸表');
+  fd.append('table', t);
+  [...$('#f-designs').files].forEach(f => fd.append('designs', f));
+  $('#opt-up').classList.add('on'); $('#opt-proj').classList.remove('on');
+  $('#out-card').style.display = 'none';
+  try { render(await FN.api('/api/print/upload', {method: 'POST', body: fd})); }
+  catch (e) { FN.toast(e.message, 6000); }
+};
+
+$('#b-gen').onclick = async () => {
+  const rows = JOB.rows, t0 = performance.now();
+  $('#b-gen').disabled = true;
+  $('#out-card').style.display = '';
+  $('#res').innerHTML = '';
+  let done = 0, okN = 0, failed = [];
+  for (const r of rows) {
+    $('#gen-note').textContent = `正在生成 ${r.item_no} ${r.name}（${done + 1}/${rows.length}）…`;
+    try {
+      const out = await FN.post(`/api/print/jobs/${JOB.job}/generate-one`, {item_no: r.item_no, allow_low_dpi: $('#allow-low').checked});
+      if (out.result) { addResult(r, out.result); if (out.result.ok) okN++; }
+      else failed.push(`${r.item_no}：${out.error}`);
+    } catch (e) { failed.push(e.message); }
+    done++;
+    $('#bar').style.width = (100 * done / rows.length) + '%';
+  }
+  const el = (performance.now() - t0) / 1000;
+  if (okN || $('#res').children.length) {
+    const s = await FN.post(`/api/print/jobs/${JOB.job}/finish`, {elapsed: el});
+    $('#k-files').textContent = s.files; $('#k-pass').textContent = `${s.passed}/${s.files}`;
+    $('#k-time').textContent = el.toFixed(1); $('#k-size').textContent = (s.bytes / 1048576).toFixed(1);
+    $('#a-zip').href = s.zip_url; $('#a-report').href = s.report_url; $('#a-csv').href = s.csv_url;
+  }
+  $('#gen-note').innerHTML = failed.length ? `<span class="warn-line">未生成：${failed.map(esc).join('；')}</span>` : `全部完成，用时 ${el.toFixed(1)} 秒`;
+  $('#b-gen').disabled = false;
+};
+
+function addResult(r, res) {
+  const d = document.createElement('div'); d.className = 'it';
+  d.innerHTML = `<img src="${res.preview_url}?w=520" alt="">
+    <div class="nm">${esc(res.file)}</div>
+    <div class="chk">${res.checks.map(c => `<span class="pill ${c.ok ? 'ok' : 'bad'}" title="${esc(c.detail)}">${c.ok ? '✔' : '✘'} ${esc(c.name.replace(/（.*）/, ''))}</span>`).join('')}</div>
+    <div class="note">读回：成品 ${res.trim_mm.join('×')} mm · 出血 ${res.bleed_mm} mm · ${res.dpi} dpi · ${res.pages} 页${res.scale > 1 ? ' · 1:10' : ''} · ${(res.bytes / 1024).toFixed(0)} KB</div>
+    <div class="row"><a href="${res.pdf_url}" target="_blank">打开 PDF</a><a href="${res.pdf_url}" download="${esc(res.file)}">下载</a></div>`;
+  d.querySelector('img').onclick = () => zoom(res.preview_url + '?w=1600', res.file + '（预览：裁切线、套准标、色条和版边标注）');
+  $('#res').appendChild(d);
+}
+
+$('#b-del').onclick = async () => {
+  await FN.api(`/api/print/jobs/${JOB.job}`, {method: 'DELETE'});
+  $('#out-card').style.display = 'none';
+  $('#grid').innerHTML = '<tbody><tr><td class="muted">本批设计稿和生成文件已从本机删除。</td></tr></tbody>';
+  $('#b-gen').disabled = true; JOB = null;
+  FN.toast('已清除');
+};
+
+FN.header('print', '#29 设计稿一键出印刷文件', pid => { PID = pid; loadProject(); });
+</script>
+</body>
+</html>

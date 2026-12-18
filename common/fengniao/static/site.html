@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#28 施工进度和现场验收打卡</title>
+<link rel="stylesheet" href="/common/saig.css">
+<link rel="stylesheet" href="/fn/fn.css">
+<style>
+.grid28{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px}
+@media (max-width:1100px){.grid28{grid-template-columns:1fr}}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.kpi .v small{font-size:14px;color:var(--mute);font-weight:400}
+.st-已完成{--c:#16a34a}.st-待确认{--c:#d97706}.st-不符待整改{--c:#dc2626}.st-未开始{--c:#94a3b8}.st-缺项{--c:#7f1d1d}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);vertical-align:-1px;margin-right:4px}
+.spill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;color:#fff;background:var(--c);white-space:nowrap}
+.st-未开始.spill{color:#1e293b;background:#e2e8f0}
+#plan{width:100%;height:auto;display:block;background:#fff;border-radius:8px}
+#plan .pt{cursor:pointer}
+#plan .pt:hover rect{stroke-width:120}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#475569;margin-top:6px}
+.bar{height:8px;background:#e2e8f0;border-radius:5px;overflow:hidden;display:flex;min-width:120px}
+.bar i{display:block;height:100%}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+.feed .it{display:flex;gap:8px;align-items:center;cursor:pointer;border-radius:8px;padding:4px}
+.feed .it:hover{background:#f1f5f9}
+.feed img{width:64px;height:48px;object-fit:cover;border-radius:6px}
+.feed .t{font-size:12px;line-height:1.35}
+.qrbox{display:flex;gap:12px;align-items:center}
+.qrbox img{width:130px;height:130px;border:1px solid var(--line);border-radius:8px}
+.btns{display:flex;flex-direction:column;gap:7px}
+.btns a,.btns button{text-align:left;text-decoration:none;color:inherit}
+#drawer{position:fixed;top:0;right:0;width:min(560px,100vw);height:100vh;background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.18);transform:translateX(105%);transition:.25s;z-index:50;overflow:auto;padding:18px}
+#drawer.open{transform:none}
+#drawer .ref{max-width:100%;max-height:240px;border-radius:8px;border:1px solid var(--line)}
+.hist{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}
+.hist img{width:100%;border-radius:8px}
+.filters button{font-size:12px;padding:3px 9px}
+table td,table th{vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover{background:#f8fafc}
+.ro .mgr{display:none!important}
+</style>
+</head>
+<body>
+<div class="fn-wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid28">
+    <section>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">现场点位图 <span class="note" id="pname"></span></h2>
+          <span class="note">点击任一点位查看打卡照片和比对结果</span></div>
+        <svg id="plan"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <h2>进度表（按施工队 / 区域）</h2>
+        <table id="groups"></table>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">点位清单</h2>
+          <span class="filters" id="filters"></span></div>
+        <table id="pts"></table>
+      </div>
+    </section>
+    <aside>
+      <div class="card mgr">
+        <h2>手机打卡</h2>
+        <div class="qrbox"><img id="phoneqr" alt="手机打卡二维码">
+          <div class="note">师傅用手机相机扫这个码进入打卡页；正式施工时打印“点位码”贴到每个点位，<b>扫码 → 拍照</b> 两步完成打卡。<br>
+            <span id="lanhint"></span></div></div>
+        <div class="row"><a class="btn" id="open-m" target="_blank">在本机打开手机页</a></div>
+      </div>
+      <div class="card">
+        <h2>发给负责人</h2>
+        <div class="btns">
+          <a class="btn" id="dl-qr" target="_blank">🏷 打印点位码（A4 PDF，每页 12 个）</a>
+          <a class="btn" id="dl-xlsx">📊 导出进度表 Excel（汇总 + 每个点位）</a>
+          <a class="btn" id="dl-png" target="_blank">🖼 生成日报图片（发微信群）</a>
+          <button class="mgr" id="b-share">🔗 复制只读进度链接</button>
+        </div>
+      </div>
+      <div class="card mgr">
+        <h2>截止核对</h2>
+        <label class="f">完工截止时间 <input type="datetime-local" id="deadline" style="width:190px"></label>
+        <div class="row"><button id="b-cutoff" class="fnp">现在截止核对</button><span class="note" id="cutoff-note"></span></div>
+        <div class="note">截止后仍未打卡的点位自动记为“缺项”。到了截止时间也会自动核对。</div>
+      </div>
+      <div class="card">
+        <h2>最新打卡</h2>
+        <div class="feed" id="feed"><span class="note">还没有打卡记录</span></div>
+      </div>
+      <div class="card mgr"><h2>施工队分工</h2><div id="teams"></div>
+        <div class="row"><button id="b-teams">保存分工</button><button id="b-reset" title="清空本项目所有打卡（演示用）">清空打卡</button></div></div>
+    </aside>
+  </div>
+</div>
+<div id="drawer"></div>
+<script src="/fn/fn.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const K = Q.get('k') || '', RO = Q.get('ro') === '1';
+if (RO) document.body.classList.add('ro');
+const kq = (u) => K ? u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K) + (RO ? '&ro=1' : '') : u;
+const ST = ['已完成', '待确认', '不符待整改', '未开始', '缺项'];
+let PID, S, FILTER = '';
+
+async function load(pid) {
+  PID = pid || PID;
+  S = await FN.api(kq(`/api/site/${PID}/state`));
+  render();
+}
+
+function render() {
+  const pr = S.progress, c = pr.counts;
+  FN.$('#pname').textContent = `${S.name} · ${S.venue.name}`;
+  const left = pr.missing_mode ? c['缺项'] : c['未开始'];
+  FN.$('#kpis').innerHTML = `
+    <div class="kpi"><div class="v" style="color:#0f766e">${pr.rate}%</div><div class="l">完成率（${c['已完成']}/${pr.total}）</div></div>
+    <div class="kpi st-已完成"><div class="v"><span class="dot"></span>${c['已完成']}</div><div class="l">已完成（与效果图一致或负责人确认）</div></div>
+    <div class="kpi st-待确认"><div class="v"><span class="dot"></span>${c['待确认']}</div><div class="l">待确认（已拍照，无印刷画面）</div></div>
+    <div class="kpi st-不符待整改"><div class="v"><span class="dot"></span>${c['不符待整改']}</div><div class="l">与效果图不符，待整改</div></div>
+    <div class="kpi ${pr.missing_mode ? 'st-缺项' : 'st-未开始'}"><div class="v"><span class="dot"></span>${left}</div><div class="l">${pr.missing_mode ? '缺项（截止仍未打卡）' : '未开始'}</div></div>`;
+  drawPlan();
+  FN.$('#legend').innerHTML = ST.map(s => `<span class="st-${s}"><span class="dot"></span>${s}</span>`).join('') + '<span>虚线框 = 吊挂物</span>';
+  FN.$('#groups').innerHTML = `<tr><th>施工队</th><th>区域</th><th class="num">点位</th>${ST.map(s => `<th class="num">${s}</th>`).join('')}<th style="width:190px">完成率</th></tr>` +
+    pr.groups.map(g => `<tr><td>${FN.esc(g.team)}</td><td>${FN.esc(g.zone)}</td><td class="num">${g.total}</td>${ST.map(s => `<td class="num">${g[s] || ''}</td>`).join('')}
+      <td><div class="row" style="margin:0"><div class="bar" style="flex:1">${['已完成', '待确认', '不符待整改', '缺项'].map(s => `<i class="st-${s}" style="width:${g[s] / g.total * 100}%;background:var(--c)"></i>`).join('')}</div><b>${g.rate}%</b></div></td></tr>`).join('');
+  FN.$('#filters').innerHTML = ['', ...ST].map(s => `<button class="${FILTER === s ? 'on' : ''}" data-f="${s}">${s || '全部'} ${s ? c[s] : pr.total}</button>`).join('');
+  FN.$('#filters').querySelectorAll('button').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(); });
+  const rows = pr.points.filter(p => !FILTER || p.status === FILTER);
+  FN.$('#pts').innerHTML = `<tr><th>点位</th><th>名称</th><th>区域 / 施工队</th><th>状态</th><th>说明</th><th>最后打卡</th></tr>` +
+    rows.map(p => `<tr class="click" data-code="${p.code}"><td><b>${p.code}</b></td><td>${FN.esc(p.name)}</td><td>${FN.esc(p.zone)} · ${FN.esc(p.team)}</td>
+      <td><span class="spill st-${p.status}">${p.status}</span></td><td class="note">${FN.esc(p.reason)}</td>
+      <td class="note">${p.ts ? new Date(p.ts * 1000).toLocaleString('zh-CN', {month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' ' + FN.esc(p.worker) : ''}</td></tr>`).join('');
+  FN.$('#pts').querySelectorAll('tr.click').forEach(r => r.onclick = () => openPoint(r.dataset.code));
+  FN.$('#feed').innerHTML = S.feed.length ? S.feed.map(f => `<div class="it" data-code="${f.code}"><img src="${f.thumb}" alt="">
+      <div class="t"><b>${f.code}</b> ${f.time} · ${FN.esc(f.worker)}<br><span class="spill ${verdictClass(f.verdict)}">${f.verdict}</span></div></div>`).join('') : '<span class="note">还没有打卡记录</span>';
+  FN.$('#feed').querySelectorAll('.it').forEach(r => r.onclick = () => openPoint(r.dataset.code));
+  // outputs
+  FN.$('#dl-qr').href = `/api/site/${PID}/qrcodes.pdf`;
+  FN.$('#dl-xlsx').href = kq(`/api/site/${PID}/progress.xlsx`);
+  FN.$('#dl-png').href = kq(`/api/site/${PID}/report.png`);
+  if (!RO) {
+    FN.$('#phoneqr').src = `/api/site/${PID}/phone-qr.png?t=${Date.now()}`;
+    FN.$('#open-m').href = S.phone_url ? S.phone_url.replace(/^https?:\/\/[^/]+/, '') : '/m';
+    FN.$('#lanhint').innerHTML = S.lan_open ? `手机地址：${FN.esc(S.phone_url)}` :
+      '⚠ 现在只有本机能访问。要让手机扫码，请用 <code>SAIG_HOST=0.0.0.0</code> 启动（Windows：<code>set SAIG_HOST=0.0.0.0</code> 后再运行），手机连同一 Wi-Fi。';
+    FN.$('#deadline').value = pr.deadline || '';
+    FN.$('#b-cutoff').textContent = pr.cutoff ? '取消截止核对' : '现在截止核对';
+    FN.$('#cutoff-note').textContent = pr.missing_mode ? '已截止：未打卡记为缺项' : '';
+    FN.$('#teams').innerHTML = Object.entries(S.teams).map(([z, t]) => `<label class="f">${FN.esc(z)} <input type="text" data-z="${FN.esc(z)}" value="${FN.esc(t)}" style="width:150px"></label>`).join('');
+  }
+}
+
+const verdictClass = v => v === '一致' ? 'st-已完成' : v === '已存档' ? 'st-待确认' : v === '请重拍' ? 'st-未开始' : 'st-不符待整改';
+
+function drawPlan() {
+  const v = S.venue, pad = 1500, W = v.width, D = v.depth;
+  const svg = FN.$('#plan');
+  svg.setAttribute('viewBox', `${-pad} ${-pad} ${W + 2 * pad} ${D + 2 * pad}`);
+  const col = {'已完成': '#16a34a', '待确认': '#d97706', '不符待整改': '#dc2626', '未开始': '#94a3b8', '缺项': '#7f1d1d'};
+  let h = `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${D + 2 * pad}" fill="#fff"/>`;
+  h += `<rect x="-120" y="-120" width="${W + 240}" height="${D + 240}" fill="none" stroke="#111827" stroke-width="240"/>`;
+  for (const d of v.doors) {
+    const a = d.offset - d.width / 2;
+    const r = d.wall === 'N' ? [a, -260, d.width, 280] : d.wall === 'S' ? [a, D - 20, d.width, 280] : d.wall === 'W' ? [-260, a, 280, d.width] : [W - 20, a, 280, d.width];
+    h += `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="#fff"/>`;
+    const tx = d.wall === 'W' ? -500 : d.wall === 'E' ? W + 500 : a + d.width / 2, ty = d.wall === 'N' ? -400 : d.wall === 'S' ? D + 620 : a + d.width / 2;
+    h += `<text x="${tx}" y="${ty}" font-size="380" text-anchor="middle" fill="${d.main ? '#b91c1c' : '#64748b'}">${FN.esc(d.name || '出入口')}</text>`;
+  }
+  for (const c of v.columns) h += `<rect x="${c.x - c.w / 2}" y="${c.y - c.h / 2}" width="${c.w}" height="${c.h}" fill="#475569"/>`;
+  const pts = [...S.progress.points].sort((a, b) => (a.layer === 'flat' ? 0 : a.layer === 'overhead' ? 2 : 1) - (b.layer === 'flat' ? 0 : b.layer === 'overhead' ? 2 : 1));
+  for (const p of pts) {
+    const [x0, y0, x1, y1] = p.bbox, c = col[p.status];
+    const flat = p.layer === 'flat', over = p.layer === 'overhead';
+    const big = (x1 - x0) > 2200;
+    h += `<g class="pt" data-code="${p.code}"><title>${FN.esc(p.code + ' ' + p.name + ' · ' + p.status)}</title>
+      <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="60" fill="${c}" fill-opacity="${flat ? 0.18 : 0.85}" stroke="${c}" stroke-width="${over ? 60 : 40}" ${over ? 'stroke-dasharray="120 80" fill-opacity="0.2"' : ''}/>
+      ${(() => { const small = !flat && (x1 - x0) < 900; const ty = flat ? y0 + 420 : small ? y1 + 360 : (y0 + y1) / 2 + 130;
+        return `<text x="${(x0 + x1) / 2}" y="${ty}" font-size="${big ? 360 : 300}" text-anchor="middle" fill="${flat || small ? c : '#fff'}" font-weight="700">${p.code}${big ? ' ' + FN.esc(p.name) : ''}`; })()}</text></g>`;
+  }
+  svg.innerHTML = h;
+  svg.querySelectorAll('.pt').forEach(g => g.onclick = () => openPoint(g.dataset.code));
+}
+
+async function openPoint(code) {
+  const d = await FN.api(kq(`/api/site/${PID}/point/${code}`));
+  const dr = FN.$('#drawer');
+  dr.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${d.code} ${FN.esc(d.name)}</h2><button id="x">关闭</button></div>
+    <div class="row"><span class="spill st-${d.status}">${d.status}</span><span class="note">${FN.esc(d.zone)} · ${FN.esc(d.team)}${d.item_no ? ' · 物料 ' + d.item_no + ' ' + FN.esc(d.spec) : ''}</span></div>
+    <div class="note" style="margin:4px 0 8px">${FN.esc(d.reason)}</div>
+    <div class="row" style="align-items:flex-start"><div><div class="note">${d.printed ? '效果图（设计稿）' : '位置示意（无印刷画面）'}</div><img class="ref" src="${d.ref}"></div></div>
+    <div class="row mgr" style="margin-top:10px"><input type="text" id="note" placeholder="备注（如：右下角起翘，重新张贴）" style="flex:1;width:auto">
+      <button class="fnp" data-a="confirm">确认完成</button><button data-a="reject">退回整改</button>${d.override ? '<button data-a="clear">撤销决定</button>' : ''}</div>
+    <h2 style="margin-top:14px">打卡记录（${d.history.length}）</h2>
+    ${d.history.map(h => `<div class="hist"><div class="row" style="justify-content:space-between;margin:0 0 6px"><span><b>${h.time}</b> · ${FN.esc(h.worker)}</span>
+       <span class="spill ${verdictClass(h.verdict)}">${h.verdict}</span></div><div class="note" style="margin-bottom:6px">${FN.esc(h.message)}</div>
+       <a href="${h.photo}" target="_blank"><img src="${h.marked || h.photo}" loading="lazy"></a></div>`).join('') || '<div class="note">还没有打卡</div>'}`;
+  dr.classList.add('open');
+  FN.$('#x', dr).onclick = () => dr.classList.remove('open');
+  dr.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    await FN.post(kq(`/api/site/${PID}/override`), {code, action: b.dataset.a, note: FN.$('#note').value});
+    FN.toast(b.textContent + '：' + code); await load(); openPoint(code);
+  });
+}
+
+FN.$('#b-cutoff').onclick = async () => { await FN.post(`/api/site/${PID}/settings`, {cutoff: !S.progress.cutoff}); load(); };
+FN.$('#deadline').onchange = async e => { await FN.post(`/api/site/${PID}/settings`, {deadline: e.target.value}); FN.toast('截止时间已保存'); load(); };
+FN.$('#b-teams').onclick = async () => {
+  const t = {}; document.querySelectorAll('#teams input').forEach(i => t[i.dataset.z] = i.value);
+  await FN.post(`/api/site/${PID}/settings`, {teams: t}); FN.toast('分工已保存'); load();
+};
+FN.$('#b-reset').onclick = async () => { if (FN.$('#b-reset').dataset.sure) { await FN.post(`/api/site/${PID}/reset`, {}); FN.$('#b-reset').dataset.sure = ''; FN.$('#b-reset').textContent = '清空打卡'; load(); } else { FN.$('#b-reset').dataset.sure = 1; FN.$('#b-reset').textContent = '再点一次确认清空'; } };
+FN.$('#b-share').onclick = async () => {
+  const url = S.phone_url ? S.phone_url.replace('/m?', '/site?') + '&ro=1' : location.href;
+  try { await navigator.clipboard.writeText(url); FN.toast('已复制只读链接（同一 Wi-Fi 可打开）'); } catch (e) { FN.toast('只读链接：' + url, 8000); }
+};
+FN.header('site', '#28 施工进度和现场验收打卡', load);
+setInterval(() => { if (PID && !FN.$('#drawer').classList.contains('open')) load(); }, 15000);
+</script>
+</body>
+</html>

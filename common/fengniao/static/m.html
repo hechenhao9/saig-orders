@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f1d">
+<title>施工打卡</title>
+<style>
+:root{--fn:#0f766e;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:#f1f5f9;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.top{background:#0b1f1d;color:#fff;padding:12px 16px calc(12px) 16px;position:sticky;top:0;z-index:5}
+.top .t{font-size:13px;color:#99f6e4}
+.top .p{font-weight:700;font-size:17px}
+.who{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#ccfbf1}
+.who input{flex:1;border:0;border-radius:8px;padding:7px 10px;font:inherit}
+.wrap{padding:14px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.code{font-size:34px;font-weight:800;letter-spacing:1px}
+.name{font-size:20px;font-weight:700}
+.meta{color:var(--mute);font-size:14px}
+.ref{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;background:#f8fafc;border:1px solid var(--line);margin-top:10px}
+.shot{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:20px;border-radius:16px;border:0;background:var(--fn);color:#fff;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(15,118,110,.35)}
+.shot svg{width:30px;height:30px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;color:#fff;background:var(--c,#94a3b8)}
+.s-已完成{--c:#16a34a}.s-待确认{--c:#d97706}.s-不符待整改{--c:#dc2626}.s-未开始{--c:#94a3b8}.s-缺项{--c:#7f1d1d}
+.v-一致{--c:#16a34a}.v-已存档{--c:#d97706}.v-请重拍{--c:#475569}.v-颜色不符,.v-画面不符,.v-装错物料{--c:#dc2626}
+.result{border-left:8px solid var(--c);}
+.result .big{font-size:28px;font-weight:800;color:var(--c)}
+.result img{width:100%;border-radius:12px;margin-top:10px}
+.btn2{display:block;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:17px;margin-top:8px;color:inherit;text-align:center;text-decoration:none}
+.list .z{font-weight:700;margin:14px 2px 6px;color:#334155}
+.list .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:6px}
+.list .row b{font-size:18px;min-width:44px}
+.list .row span.n{flex:1}
+.busy{display:none;text-align:center;padding:26px 10px;font-size:18px}
+.busy.on{display:block}
+.spin{width:42px;height:42px;border:5px solid #ccfbf1;border-top-color:var(--fn);border-radius:50%;animation:r 1s linear infinite;margin:0 auto 10px}
+@keyframes r{to{transform:rotate(360deg)}}
+.steps{display:flex;gap:6px;font-size:13px;color:var(--mute);margin:8px 0 2px}
+.steps span{flex:1;text-align:center;border-radius:8px;background:#f1f5f9;padding:4px}
+.steps span.on{background:#ccfbf1;color:#134e4a;font-weight:700}
+.err{background:#fef2f2;color:#991b1b;border-radius:12px;padding:14px}
+.foot{text-align:center;color:#94a3b8;font-size:12px;padding:8px 0 24px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="t">蜂鸟活动工作台 · 施工打卡</div>
+  <div class="p" id="pname">加载中…</div>
+  <div class="who">我是 <input id="worker" placeholder="填写名字（只需填一次）" maxlength="20"></div>
+</div>
+<div class="wrap" id="app"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div class="foot">照片只用于本项目内部，保存在负责人电脑上，不上传任何第三方</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const PID = Q.get('p') || localStorage.getItem('fn_pid') || 'demo-saig-hall', K = Q.get('k') || '';
+let PT = Q.get('pt'), S = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const kq = u => K ? u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K) : u;
+const api = async u => { const r = await fetch(kq(u)); if (!r.ok) { let t = await r.text(); try { t = JSON.parse(t).detail; } catch (e) {} throw new Error(t); } return r.json(); };
+const W = $('#worker'); W.value = localStorage.getItem('fn_worker') || ''; W.onchange = () => localStorage.setItem('fn_worker', W.value.trim());
+const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+async function boot() {
+  try { S = await api(`/api/site/${PID}/state`); } catch (e) {
+    $('#pname').textContent = '无法进入'; $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return;
+  }
+  $('#pname').textContent = S.name;
+  PT ? showPoint(PT) : showList();
+}
+
+function setPT(code) {
+  PT = code; const u = new URL(location); code ? u.searchParams.set('pt', code) : u.searchParams.delete('pt');
+  history.pushState({}, '', u); PT ? showPoint(PT) : showList();
+}
+window.onpopstate = () => { PT = new URLSearchParams(location.search).get('pt'); PT ? showPoint(PT) : showList(); };
+
+function showList() {
+  const by = {};
+  for (const p of S.progress.points) (by[p.zone] = by[p.zone] || []).push(p);
+  const c = S.progress.counts;
+  $('#app').innerHTML = `<div class="card"><div class="name">选择要打卡的点位</div>
+    <div class="meta">已完成 ${c['已完成']} / ${S.progress.total} · 扫点位码可直接跳到该点位</div></div>
+    <div class="list">${Object.entries(by).map(([z, ps]) => `<div class="z">${esc(z)}</div>` + ps.map(p =>
+      `<div class="row" data-c="${p.code}"><b>${p.code}</b><span class="n">${esc(p.name)}</span><span class="pill s-${p.status}">${p.status}</span></div>`).join('')).join('')}</div>`;
+  document.querySelectorAll('.list .row').forEach(r => r.onclick = () => setPT(r.dataset.c));
+}
+
+async function showPoint(code) {
+  let d;
+  try { d = await api(`/api/site/${PID}/point/${code}`); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const last = d.history[0];
+  $('#app').innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="code">${d.code}</div><div class="name">${esc(d.name)}</div></div>
+      <span class="pill s-${d.status}">${d.status}</span></div>
+      <div class="meta">${esc(d.zone)} · ${esc(d.team)}${d.spec ? ' · ' + esc(d.spec) : ''}</div>
+      <div class="steps"><span class="${Q.get('pt') ? 'on' : ''}">① 扫码</span><span class="on">② 拍照</span><span>自动比对</span></div>
+      <img class="ref" src="${kq(`/api/site/${PID}/ref/${code}.png`)}" alt="效果图">
+      <div class="meta" style="text-align:center">${d.printed ? '按这张效果图核对：把整幅画面拍进去' : '位置示意（红框）：拍下装好的样子'}</div></div>
+    <button class="shot" id="go">${CAM}拍照打卡</button>
+    <div class="busy" id="busy"><div class="spin"></div>正在上传并比对效果图…</div>
+    <div id="res"></div>
+    ${last ? `<div class="card"><div class="meta">上次打卡：${last.time} · ${esc(last.worker)} · <span class="pill v-${last.verdict}">${last.verdict}</span></div></div>` : ''}
+    <a class="btn2" href="#" id="back">← 全部点位</a>`;
+  $('#go').onclick = () => { if (!W.value.trim()) { W.focus(); W.placeholder = '先填写名字再拍照'; return; } $('#cam').click(); };
+  $('#back').onclick = e => { e.preventDefault(); setPT(null); };
+}
+
+// shrink on the phone before upload: 1600px JPEG is plenty and fast on 4G
+function shrink(file) {
+  return new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => res(b || file), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => res(file); img.src = url;
+  });
+}
+
+$('#cam').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  $('#go').style.display = 'none'; $('#busy').classList.add('on'); $('#res').innerHTML = '';
+  const fd = new FormData();
+  fd.append('code', PT); fd.append('worker', W.value.trim()); fd.append('k', K); fd.append('file', await shrink(f), 'photo.jpg');
+  try {
+    const r = await fetch(`/api/site/${PID}/checkin`, {method: 'POST', body: fd});
+    if (!r.ok) throw new Error((await r.json()).detail || '上传失败');
+    const d = await r.json();
+    showResult(d);
+  } catch (err) { $('#res').innerHTML = `<div class="err">${esc(err.message)}，请重试</div>`; $('#go').style.display = ''; }
+  $('#busy').classList.remove('on');
+};
+
+async function showResult(d) {
+  S = await api(`/api/site/${PID}/state`);
+  const pts = S.progress.points, i = pts.findIndex(p => p.code === PT);
+  const next = [...pts.slice(i + 1), ...pts.slice(0, i)].find(p => p.status === '未开始' || p.status === '缺项' || p.status === '不符待整改');
+  const good = d.verdict === '一致' || d.verdict === '已存档';
+  $('#res').innerHTML = `<div class="card result v-${d.verdict}">
+      <div class="big">${good ? '✓ ' : d.verdict === '请重拍' ? '↻ ' : '✗ '}${d.verdict}</div>
+      <div>${esc(d.message)}</div>
+      <div class="meta">点位状态：<span class="pill s-${d.status}">${d.status}</span> · ${d.time}</div>
+      <img src="${d.marked || d.photo}" alt="打卡照片"></div>
+    <button class="shot" id="again" style="background:${good ? '#334155' : 'var(--fn)'}">${CAM}${good ? '补拍一张' : '整改后重拍'}</button>
+    ${next ? `<a class="btn2" href="#" id="next">下一个未完成：<b>${next.code}</b> ${esc(next.name)} →</a>` : '<div class="card" style="text-align:center">🎉 所有点位都已打卡</div>'}`;
+  $('#again').onclick = () => $('#cam').click();
+  if (next) $('#next').onclick = e => { e.preventDefault(); setPT(next.code); window.scrollTo(0, 0); };
+  $('#res').scrollIntoView({behavior: 'smooth'});
+}
+boot();
+</script>
+</body>
+</html>

@@ -12,3 +12,9 @@ numpy>=1.26
 opencv-python>=4.8
 pyarrow>=14
 pytest>=8
+# 蜂鸟活动工作台（#26–#29）
+openpyxl>=3.1
+reportlab>=4.0
+pypdf>=4.0
+pypdfium2>=4.20
+qrcode>=7.4

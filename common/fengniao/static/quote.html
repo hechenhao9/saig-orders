@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#27 物料清单和报价自动核算</title>
+<link rel="stylesheet" href="/common/saig.css">
+<link rel="stylesheet" href="/fn/fn.css">
+<style>
+main{grid-template-columns:minmax(0,1fr) 430px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:7px 13px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--fn);color:#fff}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.kpi .v.bad{color:var(--red)}.kpi .v.ok{color:var(--green)}
+.sheet-wrap{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:8px}
+table.sheet{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+table.sheet th,table.sheet td{border-right:1px solid #eef0f4;border-bottom:1px solid #eef0f4;padding:4px 7px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+table.sheet thead th{position:sticky;top:0;background:#f1f5f9;color:#64748b;font-weight:600;z-index:2;text-align:center}
+table.sheet td.rn{position:sticky;left:0;background:#f8fafc;color:#94a3b8;text-align:right;z-index:1}
+table.sheet tr.hdr td{background:#dbeafe;font-weight:700}
+table.sheet tr.foot td{background:#f0fdfa;font-weight:600}
+table.sheet td.e{background:#fecaca;outline:2px solid #ef4444;outline-offset:-2px;cursor:pointer}
+table.sheet td.w{background:#fef3c7;cursor:pointer}
+table.sheet td.flash{animation:fl 1.2s 2}
+@keyframes fl{50%{background:#f59e0b}}
+.iss{border-left:4px solid var(--red);background:#fff5f5;border-radius:6px;padding:7px 10px;margin:6px 0;cursor:pointer}
+.iss.warn{border-color:#f59e0b;background:#fffbeb}.iss.info{border-color:#3b82f6;background:#eff6ff}
+.iss .t{font-weight:700;font-size:13px}.iss .c{font-family:ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:6px;font-size:12px}
+.iss .fix{color:var(--green);font-size:12px;margin-top:2px}
+.iss-list{max-height:560px;overflow:auto}
+table.tot td{padding:5px 6px}table.tot td.num{font-weight:600}
+.dx{font-size:13px;font-weight:700;color:#0f766e;word-break:break-all}
+.diff{color:var(--red)}
+.answer li{margin:3px 0}
+.ptable input{width:100%;min-width:60px}
+.ptable td{padding:3px 4px}
+.drop{border:2px dashed #94a3b8;border-radius:10px;padding:10px;text-align:center;color:#64748b}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <div class="card">
+    <h2>① 核对哪一份报价单</h2>
+    <div class="row">
+      <div class="seg" id="src">
+        <button data-v="project" class="on">当前项目的报价单</button>
+        <button data-v="upload">上传 Excel / CSV</button>
+        <button data-v="exam">导师考题：随机改错 5 处</button>
+      </div>
+      <label class="btn" id="file-lbl" style="display:none">选择报价单<input id="file" type="file" accept=".xlsx,.csv" hidden></label>
+      <span class="note" id="file-name"></span>
+    </div>
+    <div class="row">
+      <b>对照点位清单：</b>
+      <select id="psrc" style="width:auto"><option value="project">当前项目的物料清单（#26 方案出的）</option><option value="upload">上传点位清单 / 物料清单</option><option value="none">不对照</option></select>
+      <label class="btn" id="pfile-lbl" style="display:none">选择点位清单<input id="pfile" type="file" accept=".xlsx,.csv" hidden></label>
+      <span class="note" id="pfile-name"></span>
+      <button class="fnp" id="go" style="margin-left:auto">开始核对</button>
+    </div>
+    <div class="note">支持任意版式：自动找表头（含两行表头、合并单元格），规格可写 3000×2000mm / 3m×2m / 300x200cm，金额可带 ¥ 和千分位，CSV 自动识别 UTF-8 / GBK。文件只在本机内存中处理，不保存、不上传。</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="k-err">–</div><div class="l">错误</div></div>
+    <div class="kpi"><div class="v" id="k-warn">–</div><div class="l">提醒</div></div>
+    <div class="kpi"><div class="v" id="k-lines">–</div><div class="l">明细行</div></div>
+    <div class="kpi"><div class="v" id="k-total" style="font-size:19px">–</div><div class="l">更正后价税合计（元）</div></div>
+    <div class="kpi"><div class="v" id="k-ms">–</div><div class="l">核对耗时（毫秒）</div></div>
+  </div>
+  <div class="card">
+    <div class="tabs" id="tabs"><button data-t="sheet" class="on">原表（错处标红）</button><button data-t="fixed">更正后明细</button><button data-t="prices">价格表（可改）</button></div>
+    <div id="t-sheet"><div class="note" id="sheet-note" style="margin-bottom:6px">点“开始核对”。</div><div class="sheet-wrap" id="sheet"></div></div>
+    <div id="t-fixed" style="display:none"><div class="sheet-wrap" id="fixed"></div></div>
+    <div id="t-prices" style="display:none">
+      <div class="row"><span class="note" id="p-title"></span>
+        <label>管理费率 <input id="p-mgmt" type="text" style="width:70px"></label>
+        <label>税率 <input id="p-tax" type="text" style="width:70px"></label>
+        <button class="fnp" id="p-save">保存价格表</button><button id="p-reset">恢复示例价格</button></div>
+      <div class="note">#26 出报价和这里核对用的是同一张价格表；改完后重新核对即生效。</div>
+      <div class="sheet-wrap"><table class="ptable" id="ptable"></table></div>
+    </div>
+  </div>
+</section>
+<aside>
+  <div class="card">
+    <h2>② 合计复算</h2>
+    <table class="tot" id="tot"><tr><td class="muted">核对后显示</td></tr></table>
+    <div class="row" style="margin-top:8px">
+      <button class="fnp" id="dl-ann" disabled>下载批注版 Excel</button>
+      <button id="dl-fix" disabled>下载修正版 Excel</button>
+      <button id="re" disabled>复检修正版</button>
+    </div>
+    <div class="row"><button id="dl-src" disabled>下载原表</button><button id="del" disabled>删除本次上传</button><span class="note" id="del-note"></span></div>
+  </div>
+  <div class="card" id="exam-card" style="display:none">
+    <h2>导师考题</h2>
+    <div class="note">系统已在当前项目的报价单里随机改错 5 处（种类和位置都随机）。可以先“下载原表”交给导师看，再点下面揭晓答案。</div>
+    <div class="row"><button id="show-ans">揭晓答案并对照</button><span id="ans-score" class="big-num"></span></div>
+    <ol class="answer" id="ans"></ol>
+  </div>
+  <div class="card">
+    <h2>③ 问题清单 <span class="note" id="iss-n"></span></h2>
+    <div class="iss-list" id="issues"><div class="muted">—</div></div>
+  </div>
+</aside>
+</main>
+<script src="/fn/fn.js"></script>
+<script>
+const $ = FN.$;
+let src = 'project', R = null, sids = [];
+document.querySelectorAll('#src button').forEach(b => b.onclick = () => {
+  src = b.dataset.v; document.querySelectorAll('#src button').forEach(x => x.classList.toggle('on', x === b));
+  $('#file-lbl').style.display = src === 'upload' ? '' : 'none';
+  $('#go').textContent = src === 'exam' ? '出题并核对' : '开始核对';
+});
+$('#psrc').onchange = () => { $('#pfile-lbl').style.display = $('#psrc').value === 'upload' ? '' : 'none'; };
+$('#file').onchange = () => { $('#file-name').textContent = $('#file').files[0]?.name || ''; };
+$('#pfile').onchange = () => { $('#pfile-name').textContent = $('#pfile').files[0]?.name || ''; };
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+function tab(t) {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  ['sheet', 'fixed', 'prices'].forEach(k => $('#t-' + k).style.display = k === t ? '' : 'none');
+  if (t === 'prices') loadPrices();
+}
+
+async function go() {
+  $('#go').disabled = true;
+  try {
+    if (src === 'exam') {
+      R = await FN.post('/api/quote/exam', {pid: FN.pid(), n: 5});
+    } else {
+      const fd = new FormData();
+      fd.append('source', src); fd.append('pid', FN.pid()); fd.append('points_source', $('#psrc').value);
+      if (src === 'upload') { if (!$('#file').files[0]) throw new Error('请先选择报价单文件'); fd.append('file', $('#file').files[0]); }
+      if ($('#psrc').value === 'upload') { if (!$('#pfile').files[0]) throw new Error('请先选择点位清单'); fd.append('points_file', $('#pfile').files[0]); }
+      R = await FN.api('/api/quote/check', {method: 'POST', body: fd});
+    }
+    sids.push(R.sid); show();
+  } catch (e) { FN.toast(e.message, 5000); }
+  $('#go').disabled = false;
+}
+$('#go').onclick = go;
+
+function show() {
+  const c = R.counts;
+  $('#k-err').textContent = c.error; $('#k-err').className = 'v ' + (c.error ? 'bad' : 'ok');
+  $('#k-warn').textContent = c.warn; $('#k-lines').textContent = R.grid.lines;
+  $('#k-total').textContent = FN.yuan(R.corrected.total_fen); $('#k-ms').textContent = R.ms;
+  $('#sheet-note').innerHTML = `文件：<b>${FN.esc(R.file)}</b>　工作表：${FN.esc(R.sheet_name)}　表头在第 ${R.grid.header_row} 行　对照：${FN.esc(R.points_label)}`;
+  ['dl-ann', 'dl-fix', 're', 'dl-src', 'del'].forEach(k => $('#' + k).disabled = false);
+  $('#del-note').textContent = '';
+  renderSheet(); renderIssues(); renderTotals(); renderFixed();
+  $('#exam-card').style.display = R.exam ? '' : 'none'; $('#ans').innerHTML = ''; $('#ans-score').textContent = '';
+}
+
+function renderSheet() {
+  const g = R.grid, colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const foot = new Set(Object.values(g.footer_rows));
+  let h = '<table class="sheet"><thead><tr><th></th>' + Array.from({length: g.ncols}, (_, i) => `<th>${colL(i)}</th>`).join('') + '</tr></thead><tbody>';
+  g.rows.forEach((row, ri) => {
+    const r = ri + 1;
+    const cls = r === g.header_row ? 'hdr' : foot.has(r) ? 'foot' : '';
+    h += `<tr class="${cls}"><td class="rn">${r}</td>`;
+    for (let ci = 0; ci < g.ncols; ci++) {
+      const k = `${r},${ci + 1}`, m = g.marks[k];
+      let c = '', tip = '';
+      if (m) { const its = m.map(i => R.issues[i]); c = its.some(x => x.severity === 'error') ? 'e' : 'w'; tip = its.map(x => `【${x.type_name}】${x.msg}${x.fix ? '\n应为：' + x.fix : ''}`).join('\n\n'); }
+      h += `<td class="${c}" id="c-${r}-${ci + 1}" title="${FN.esc(tip)}" ${m ? `data-i="${m[0]}"` : ''}>${FN.esc(row[ci] ?? '')}</td>`;
+    }
+    h += '</tr>';
+  });
+  $('#sheet').innerHTML = h + '</tbody></table>';
+  $('#sheet').scrollTo(0, 0);
+  $('#sheet').querySelectorAll('td[data-i]').forEach(td => td.onclick = () => flashIssue(+td.dataset.i));
+}
+function renderIssues() {
+  const is = R.issues;
+  $('#iss-n').textContent = `${R.counts.error} 错 · ${R.counts.warn} 提醒 · ${R.counts.info} 提示`;
+  if (!is.length) { $('#issues').innerHTML = '<div class="pill ok" style="font-size:14px;padding:6px 12px">没有发现问题：合计、税额、大写和点位清单全部对得上</div>'; return; }
+  $('#issues').innerHTML = is.map((x, i) => `<div class="iss ${x.severity === 'error' ? '' : x.severity}" id="iss-${i}" data-i="${i}">
+    <div class="t">${x.cell ? `<span class="c">${x.cell}</span>` : ''}${FN.esc(x.type_name)}</div>
+    <div>${FN.esc(x.msg)}</div>${x.fix ? `<div class="fix">应为：${FN.esc(x.fix)}</div>` : ''}</div>`).join('');
+  $('#issues').querySelectorAll('.iss').forEach(d => d.onclick = () => gotoCell(R.issues[+d.dataset.i]));
+}
+function gotoCell(x) {
+  if (!x.row) return;
+  tab('sheet');
+  const td = document.getElementById(`c-${x.row}-${x.col}`); if (!td) return;
+  const w = $('#sheet');
+  w.scrollTo({top: td.offsetTop - w.clientHeight / 2, left: td.offsetLeft + td.offsetWidth > w.clientWidth ? td.offsetLeft + td.offsetWidth - w.clientWidth + 40 : 0, behavior: 'smooth'});
+  const r = w.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight - 200) w.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash');
+}
+function flashIssue(i) { const d = document.getElementById('iss-' + i); if (d) { d.scrollIntoView({block: 'nearest', behavior: 'smooth'}); d.style.outline = '2px solid #0f766e'; setTimeout(() => d.style.outline = '', 1500); } }
+function renderTotals() {
+  const s = R.stated, c = R.corrected;
+  const row = (n, a, b) => `<tr><td>${n}</td><td class="num ${a !== null && a !== b ? 'diff' : ''}">${a === null || a === undefined ? '—' : FN.yuan(a)}</td><td class="num">${FN.yuan(b)}</td></tr>`;
+  $('#tot').innerHTML = `<tr><th></th><th class="num">表内写的</th><th class="num">更正后</th></tr>` +
+    row('明细金额之和', s.sum_lines, c.subtotal_fen) + row('小计', s.subtotal, c.subtotal_fen) + row(`管理费 ${+c.mgmt_rate * 100}%`, s.mgmt, c.mgmt_fen) +
+    row('不含税合计', s.pretax, c.pretax_fen) + row(`税额 ${+c.tax_rate * 100}%`, s.tax, c.tax_fen) + row('价税合计', s.total, c.total_fen) +
+    `<tr><td>大写</td><td colspan="2"><div class="${s.daxie && s.daxie.replace(/^.*?(人民币)/, '') !== c.total_daxie ? 'diff' : ''}" style="font-size:12px">${FN.esc(s.daxie || '—')}</div><div class="dx">人民币${FN.esc(c.total_daxie)}</div></td></tr>`;
+}
+function renderFixed() {
+  const L = R.lines_preview;
+  $('#fixed').innerHTML = `<table class="sheet"><thead><tr><th>编号</th><th>名称</th><th>数量</th><th>单价</th><th>金额</th><th></th></tr></thead><tbody>` +
+    L.map(l => `<tr><td>${FN.esc(l.item_no)}</td><td>${FN.esc(l.name)}</td><td class="num">${FN.esc(l.qty)}</td><td class="num">${FN.yuan(l.price_fen)}</td><td class="num">${FN.yuan(l.amount_fen)}</td><td>${l.added ? '<span class="pill warn">补漏项</span>' : ''}</td></tr>`).join('') + '</tbody></table>';
+}
+const dl = url => { const a = document.createElement('a'); a.href = url; document.body.appendChild(a); a.click(); a.remove(); };
+$('#dl-ann').onclick = () => dl(`/api/quote/${R.sid}/annotated.xlsx`);
+$('#dl-fix').onclick = () => dl(`/api/quote/${R.sid}/corrected.xlsx`);
+$('#dl-src').onclick = () => dl(`/api/quote/${R.sid}/source.xlsx`);
+$('#re').onclick = async () => {
+  try { R = await FN.post(`/api/quote/${R.sid}/recheck`, {}); sids.push(R.sid); show(); FN.toast(R.counts.error ? `复检仍有 ${R.counts.error} 个错误` : '复检通过：修正版 0 个错误'); }
+  catch (e) { FN.toast(e.message, 5000); }
+};
+$('#del').onclick = async () => {
+  for (const s of sids) await FN.api(`/api/quote/${s}`, {method: 'DELETE'});
+  sids = [];
+  ['dl-ann', 'dl-fix', 're', 'dl-src', 'del'].forEach(k => $('#' + k).disabled = true);
+  $('#del-note').textContent = '已从内存清除本次报价单、点位清单和核对结果';
+  $('#sheet').innerHTML = ''; $('#issues').innerHTML = '<div class="muted">已清除</div>'; $('#fixed').innerHTML = '';
+};
+$('#show-ans').onclick = async () => {
+  const a = await FN.api(`/api/quote/${R.sid}/answer`);
+  $('#ans-score').innerHTML = `找出 <span style="color:${a.found >= 4 ? 'var(--green)' : 'var(--red)'}">${a.found}</span> / ${a.total}`;
+  $('#ans').innerHTML = a.key.map(k => `<li>${k.found ? '✅' : '❌'} ${FN.esc(k.name)}${k.line ? `：<b>${FN.esc(k.line)}</b>（${FN.esc(k.target)}）` : ''}</li>`).join('');
+};
+
+// ---- price list editor
+let P = null;
+async function loadPrices() {
+  P = await FN.api('/api/prices');
+  $('#p-title').textContent = P.title || '';
+  $('#p-mgmt').value = P.mgmt_rate; $('#p-tax').value = P.tax_rate;
+  $('#ptable').innerHTML = '<thead><tr><th>编号</th><th>名称</th><th>单位</th><th>单价(元)</th><th>材质/说明</th><th>印刷工艺</th></tr></thead><tbody>' +
+    P.items.map((it, i) => `<tr><td>${FN.esc(it.code)}</td><td><input data-i="${i}" data-k="name" value="${FN.esc(it.name)}"></td><td><input data-i="${i}" data-k="unit" value="${FN.esc(it.unit)}" style="width:60px"></td>
+      <td><input data-i="${i}" data-k="price" value="${FN.esc(it.price)}" style="width:90px" class="num"></td><td><input data-i="${i}" data-k="material" value="${FN.esc(it.material)}" style="min-width:280px"></td><td>${FN.esc(it.print || '—')}</td></tr>`).join('') + '</tbody>';
+}
+$('#p-save').onclick = async () => {
+  document.querySelectorAll('#ptable input').forEach(inp => P.items[+inp.dataset.i][inp.dataset.k] = inp.value.trim());
+  P.mgmt_rate = $('#p-mgmt').value.trim(); P.tax_rate = $('#p-tax').value.trim();
+  try { await FN.post('/api/prices', P, 'PUT'); FN.toast('价格表已保存，重新核对即按新价格'); } catch (e) { FN.toast(e.message, 5000); }
+};
+$('#p-reset').onclick = async () => { await FN.post('/api/prices/reset', {}); loadPrices(); FN.toast('已恢复示例价格表'); };
+
+FN.header('quote', '#27 报价核算 · 本机处理，报价单不外传', pid => { if (R && src !== 'upload') go(); });
+</script>
+</body>
+</html>
