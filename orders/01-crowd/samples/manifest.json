@@ -1,0 +1,271 @@
+{
+  "coco": [
+    {
+      "file": "coco/000000000531.jpg",
+      "persons_labelled": 8
+    },
+    {
+      "file": "coco/000000000641.jpg",
+      "persons_labelled": 9
+    },
+    {
+      "file": "coco/000000000110.jpg",
+      "persons_labelled": 10
+    },
+    {
+      "file": "coco/000000000395.jpg",
+      "persons_labelled": 11
+    },
+    {
+      "file": "coco/000000000149.jpg",
+      "persons_labelled": 12
+    },
+    {
+      "file": "coco/000000000368.jpg",
+      "persons_labelled": 12
+    },
+    {
+      "file": "coco/000000000389.jpg",
+      "persons_labelled": 12
+    },
+    {
+      "file": "coco/000000000542.jpg",
+      "persons_labelled": 12
+    }
+  ],
+  "extra": [
+    {
+      "file": "sht/B_IMG_229.jpg",
+      "count": 64,
+      "source": "ShanghaiTech B"
+    },
+    {
+      "file": "sht/B_IMG_18.jpg",
+      "count": 235,
+      "source": "ShanghaiTech B"
+    },
+    {
+      "file": "sht/B_IMG_193.jpg",
+      "count": 172,
+      "source": "ShanghaiTech B"
+    },
+    {
+      "file": "sht/A_IMG_47.jpg",
+      "count": 316,
+      "source": "ShanghaiTech A"
+    },
+    {
+      "file": "sht/A_IMG_141.jpg",
+      "count": 475,
+      "source": "ShanghaiTech A"
+    },
+    {
+      "file": "sht/A_IMG_11.jpg",
+      "count": 1068,
+      "source": "ShanghaiTech A"
+    }
+  ],
+  "sequence": {
+    "frames": [
+      {
+        "file": "seq/frame0.jpg",
+        "t": 0.0,
+        "pasted_people": 5,
+        "pasted_in_zone": 3,
+        "true_entered_so_far": 0
+      },
+      {
+        "file": "seq/frame1.jpg",
+        "t": 0.5,
+        "pasted_people": 6,
+        "pasted_in_zone": 3,
+        "true_entered_so_far": 2
+      },
+      {
+        "file": "seq/frame2.jpg",
+        "t": 1.0,
+        "pasted_people": 8,
+        "pasted_in_zone": 4,
+        "true_entered_so_far": 3
+      },
+      {
+        "file": "seq/frame3.jpg",
+        "t": 1.5,
+        "pasted_people": 9,
+        "pasted_in_zone": 6,
+        "true_entered_so_far": 5
+      },
+      {
+        "file": "seq/frame4.jpg",
+        "t": 2.0,
+        "pasted_people": 11,
+        "pasted_in_zone": 8,
+        "true_entered_so_far": 6
+      },
+      {
+        "file": "seq/frame5.jpg",
+        "t": 2.5,
+        "pasted_people": 12,
+        "pasted_in_zone": 8,
+        "true_entered_so_far": 8
+      },
+      {
+        "file": "seq/frame6.jpg",
+        "t": 3.0,
+        "pasted_people": 14,
+        "pasted_in_zone": 10,
+        "true_entered_so_far": 9
+      },
+      {
+        "file": "seq/frame7.jpg",
+        "t": 3.5,
+        "pasted_people": 15,
+        "pasted_in_zone": 12,
+        "true_entered_so_far": 11
+      },
+      {
+        "file": "seq/frame8.jpg",
+        "t": 4.0,
+        "pasted_people": 17,
+        "pasted_in_zone": 13,
+        "true_entered_so_far": 12
+      },
+      {
+        "file": "seq/frame9.jpg",
+        "t": 4.5,
+        "pasted_people": 18,
+        "pasted_in_zone": 15,
+        "true_entered_so_far": 14
+      },
+      {
+        "file": "seq/frame10.jpg",
+        "t": 5.0,
+        "pasted_people": 20,
+        "pasted_in_zone": 16,
+        "true_entered_so_far": 15
+      },
+      {
+        "file": "seq/frame11.jpg",
+        "t": 5.5,
+        "pasted_people": 21,
+        "pasted_in_zone": 18,
+        "true_entered_so_far": 17
+      },
+      {
+        "file": "seq/frame12.jpg",
+        "t": 6.0,
+        "pasted_people": 23,
+        "pasted_in_zone": 18,
+        "true_entered_so_far": 18
+      },
+      {
+        "file": "seq/frame13.jpg",
+        "t": 6.5,
+        "pasted_people": 24,
+        "pasted_in_zone": 21,
+        "true_entered_so_far": 20
+      },
+      {
+        "file": "seq/frame14.jpg",
+        "t": 7.0,
+        "pasted_people": 26,
+        "pasted_in_zone": 23,
+        "true_entered_so_far": 21
+      },
+      {
+        "file": "seq/frame15.jpg",
+        "t": 7.5,
+        "pasted_people": 27,
+        "pasted_in_zone": 24,
+        "true_entered_so_far": 23
+      },
+      {
+        "file": "seq/frame16.jpg",
+        "t": 8.0,
+        "pasted_people": 27,
+        "pasted_in_zone": 24,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame17.jpg",
+        "t": 8.5,
+        "pasted_people": 27,
+        "pasted_in_zone": 26,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame18.jpg",
+        "t": 9.0,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame19.jpg",
+        "t": 9.5,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame20.jpg",
+        "t": 10.0,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame21.jpg",
+        "t": 10.5,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame22.jpg",
+        "t": 11.0,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      },
+      {
+        "file": "seq/frame23.jpg",
+        "t": 11.5,
+        "pasted_people": 27,
+        "pasted_in_zone": 27,
+        "true_entered_so_far": 24
+      }
+    ],
+    "zone": [
+      [
+        330,
+        280
+      ],
+      [
+        1270,
+        280
+      ],
+      [
+        1270,
+        718
+      ],
+      [
+        330,
+        718
+      ]
+    ],
+    "line": [
+      [
+        300,
+        718
+      ],
+      [
+        300,
+        280
+      ]
+    ],
+    "zone_area_m2": 40,
+    "track_px": 220
+  },
+  "license": "COCO128 图片来自 COCO 2017（Flickr，CC 系列许可，标注 CC BY 4.0）；合成序列由这些公开图片裁切拼贴，画面右下角带“合成示意”。"
+}

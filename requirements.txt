@@ -1,0 +1,13 @@
+# Python 3.10–3.13. CPU only; no GPU needed.
+ultralytics>=8.3,<9
+torch>=2.2
+torchvision>=0.17
+onnxruntime>=1.17
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9
+pillow>=10
+numpy>=1.26
+opencv-python>=4.8
+pyarrow>=14
+pytest>=8

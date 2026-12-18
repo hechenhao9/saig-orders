@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#01 大客流风险识别与预警</title>
+<link rel="stylesheet" href="/common/saig.css">
+<style>
+.banner{display:flex;align-items:center;gap:16px;border-radius:12px;padding:14px 18px;margin-bottom:12px;color:#fff;background:var(--blue)}
+.banner.lv-1{background:var(--yellow);color:#1f2937}.banner.lv-2{background:var(--orange)}.banner.lv-3{background:var(--red)}
+.banner .big{font-size:30px;font-weight:800;letter-spacing:2px}
+.banner .sub{font-size:13px;opacity:.95}
+.banner .tag2{margin-left:auto;background:rgba(0,0,0,.18);border-radius:999px;padding:4px 12px;font-size:12px}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:#1d4ed8;color:#fff}
+.err-ok{color:var(--green);font-weight:700}.err-bad{color:var(--red);font-weight:700}
+.eta{display:inline-block;margin-right:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>#01 大客流风险识别与预警</h1><span class="tag">本机离线 · 只数人数 · 不做人脸识别</span>
+  <span class="right">所有结果都是辅助提示，须值班人员人工复核</span>
+</header>
+<main>
+<section>
+  <div class="banner" id="banner"><div class="big" id="b-level">—</div>
+    <div><div id="b-main">选一张图片或接入画面开始</div><div class="sub" id="b-sub"></div></div>
+    <span class="tag2">辅助提示 · 待人工复核</span></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="k-zone">–</div><div class="l">监测区域内人数</div></div>
+    <div class="kpi"><div class="v" id="k-den">–</div><div class="l">密度（人/㎡）</div></div>
+    <div class="kpi"><div class="v" id="k-total">–</div><div class="l">画面总人数</div></div>
+    <div class="kpi"><div class="v" id="k-ms">–</div><div class="l">本张耗时（毫秒）</div></div>
+    <div class="kpi"><div class="v" style="font-size:15px" id="k-mode">–</div><div class="l">计数方式</div></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <button id="b-zone">① 画监测区域</button>
+      <button id="b-line">② 画出入口线</button>
+      <button id="b-clear">清除</button>
+      <label class="btn">上传图片<input id="file" type="file" accept="image/*" hidden></label>
+      <label>热力图透明度 <input id="alpha" type="range" min="0" max="1" step="0.05" value="0.85" style="width:110px"></label>
+      <span class="note" id="hint">区域：逐点单击、双击闭合。出入口线：点两下，箭头指向“进入”。</span>
+    </div>
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <div class="row" style="margin-top:8px"><b>示例图片</b><span class="note" id="thumbs-note">公开数据集图片，括号内为标注人数（可现场核对）</span></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="card">
+    <h2>趋势：进出人数与未来 10 分钟</h2>
+    <div class="row">
+      <button class="primary" id="b-seq">运行示例序列（24 张 · 每张间隔 30 秒）</button>
+      <label class="btn">批量上传多张（按文件名排序）<input id="files" type="file" accept="image/*" multiple hidden></label>
+      <label>间隔(分钟) <input id="dt" type="number" value="0.5" step="0.5" min="0.1"></label>
+      <button id="b-batchcsv" disabled>导出本批结果 CSV</button>
+    </div>
+    <div class="row"><span>进入 <b id="s-in">–</b> 人</span><span>离开 <b id="s-out">–</b> 人</span><span id="s-trend" class="note"></span></div>
+    <div class="row" id="s-eta"></div>
+    <canvas id="chart" width="900" height="240" style="width:100%"></canvas>
+    <div class="row"><span class="note">拖动查看每一张：</span><input id="scrub" type="range" min="0" max="0" value="0" style="flex:1"></div>
+  </div>
+  <div class="card">
+    <h2>提示台账（人工复核）</h2>
+    <div class="row"><a class="btn" href="/api/alerts.csv">导出 CSV</a><span class="note">接入画面后，等级升高或持续 5 分钟会写一条，附截图。</span></div>
+    <div id="alerts" class="note">暂无。</div>
+  </div>
+</section>
+<aside>
+  <div class="card">
+    <h2>场景类型（按摄像头设一次）</h2>
+    <div class="seg" id="modes">
+      <button data-m="auto" class="on">自动</button><button data-m="sparse">人少·逐人</button><button data-m="medium">街面</button><button data-m="dense">高密度</button>
+    </div>
+    <p class="note">自动：先粗估再选。人少·逐人：每人画框（检测）。街面：平视街道（密度回归）。高密度：俯拍、人挤人（两个密度模型融合）。</p>
+  </div>
+  <div class="card">
+    <h2>预警阈值（可改，自动保存到本机）</h2>
+    <div class="seg" id="metric"><button data-v="density" class="on">按密度 人/㎡</button><button data-v="count">按人数</button></div>
+    <div id="th-density">
+      <label class="f"><span><span class="lv lv-1">黄</span> 注意 ≥</span><input id="t1" type="number" step="0.05"></label>
+      <label class="f"><span><span class="lv lv-2">橙</span> 预警 ≥</span><input id="t2" type="number" step="0.05"></label>
+      <label class="f"><span><span class="lv lv-3">红</span> 紧急 ≥</span><input id="t3" type="number" step="0.05"></label>
+    </div>
+    <div id="th-count" hidden>
+      <label class="f"><span><span class="lv lv-1">黄</span> 注意 ≥ 人</span><input id="c1" type="number" step="1"></label>
+      <label class="f"><span><span class="lv lv-2">橙</span> 预警 ≥ 人</span><input id="c2" type="number" step="1"></label>
+      <label class="f"><span><span class="lv lv-3">红</span> 紧急 ≥ 人</span><input id="c3" type="number" step="1"></label>
+    </div>
+    <label class="f"><span>监测区域实际面积（㎡）</span><input id="area" type="number" step="1"></label>
+    <label class="f"><span>检测置信度</span><input id="conf" type="number" step="0.05" min="0.05" max="0.9"></label>
+    <div id="cfg-err" class="warn" hidden></div>
+    <p class="note">低于黄色为 <span class="lv lv-0">蓝</span> 正常。参考：1 人/㎡ 行走顺畅，2 人/㎡ 拥挤，4 人/㎡ 以上有踩踏风险。</p>
+    <div class="row"><input id="savename" type="text" value="巴公房子门前" style="flex:1"><button id="b-save">保存方案</button></div>
+    <div class="row"><select id="loads" style="flex:1"></select><button id="b-load">载入</button></div>
+  </div>
+  <div class="card">
+    <h2>现场核对（导师换图用）</h2>
+    <label class="f"><span>这张图的真实人数</span><input id="truth" type="number" min="1"></label>
+    <div id="truth-out" class="note">输入真值后自动算误差。</div>
+  </div>
+  <div class="card">
+    <h2>接入真实画面</h2>
+    <label class="f"><span>名称/位置</span><input id="src-name" type="text" value="黎黄陂路口" style="width:170px"></label>
+    <label class="f"><span>地址</span><input id="src-url" type="text" placeholder="0 / rtsp://… / 视频 / 图片文件夹" style="width:170px"></label>
+    <label class="f"><span>每几秒取一张</span><input id="src-int" type="number" value="2" min="0.5" step="0.5"></label>
+    <div class="row"><button class="primary" id="b-src">接入（用当前区域、场景和阈值）</button></div>
+    <p class="note">0 = 本机 USB 摄像头；rtsp:// 或 http:// = 网络摄像头（断线自动重连）；也可填视频文件或抓拍文件夹路径。只在本机分析，不上传。</p>
+    <div id="srcs"></div>
+  </div>
+  <div class="card">
+    <h2>准确率自测（公开数据集盲测）</h2>
+    <div id="eval" class="note">运行 evaluate.py 生成。</div>
+  </div>
+  <div class="warn">红线：不做人脸识别、不做身份比对、不输出身份信息；不调用任何云端接口；所有结果只是提示，由值班人员决定是否处置。</div>
+</aside>
+</main>
+<footer>SAIG #01 · 检测 Ultralytics YOLO11s（AGPL-3.0）· 密度回归 DM-Count（MIT，INT8 量化）· 示例 COCO 2017（CC BY 4.0）</footer>
+<script src="/common/saig.js"></script>
+<script>
+const $ = SAIG.$;
+const st = new SAIG.Stage($('#cv'));
+const LV = ['蓝色·正常', '黄色·注意', '橙色·预警', '红色·紧急'];
+let M, cur = null, result = null, seq = null, mode = 'auto', metric = 'density';
+const cfg = () => ({
+  zone: st.shapes.zone ? st.shapes.zone.pts : [], line: st.shapes.line ? st.shapes.line.pts : [],
+  thresholds: [+$('#t1').value, +$('#t2').value, +$('#t3').value],
+  count_thresholds: [+$('#c1').value, +$('#c2').value, +$('#c3').value],
+  zone_area_m2: +$('#area').value, conf: +$('#conf').value, mode, metric, heat_alpha: +$('#alpha').value,
+  track_px: M && M.sequence ? M.sequence.track_px : 160,
+});
+const thCounts = () => metric === 'count' ? [+$('#c1').value, +$('#c2').value, +$('#c3').value] : [+$('#t1').value, +$('#t2').value, +$('#t3').value].map(v => v * +$('#area').value);
+function setSeg(id, attr, val) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === val)); }
+function applyCfg(c) {
+  $('#t1').value = c.thresholds[0]; $('#t2').value = c.thresholds[1]; $('#t3').value = c.thresholds[2];
+  const ct = c.count_thresholds || [30, 60, 100]; $('#c1').value = ct[0]; $('#c2').value = ct[1]; $('#c3').value = ct[2];
+  $('#area').value = c.zone_area_m2; $('#conf').value = c.conf;
+  mode = c.mode || 'auto'; setSeg('modes', 'm', mode); metric = c.metric || 'density'; setSeg('metric', 'v', metric);
+  $('#th-density').hidden = metric !== 'density'; $('#th-count').hidden = metric !== 'count';
+  st.set('zone', 'poly', c.zone, '#22c55e', '监测区域'); st.set('line', 'line', c.line, '#f59e0b', '出入口');
+}
+function banner(lv, main, sub) {
+  $('#banner').className = 'banner lv-' + lv; $('#b-level').textContent = LV[lv].split('·')[0];
+  $('#b-main').textContent = main; $('#b-sub').textContent = sub || '';
+}
+function showStats(r) {
+  $('#k-total').textContent = r.total; $('#k-zone').textContent = r.in_zone; $('#k-den').textContent = r.density.toFixed(2);
+  $('#k-ms').textContent = Math.round(r.ms); $('#k-mode').textContent = r.mode_name || '–';
+  banner(r.level, `${LV[r.level]}：区域内约 ${r.in_zone} 人，${r.density.toFixed(2)} 人/㎡`,
+    r.detected !== undefined && r.mode !== 'sparse' && r.detected > 0 ? `检测器逐人框出 ${r.detected} 人；被遮挡的人由密度回归补齐` : '');
+  checkTruth();
+}
+function checkTruth() {
+  const t = +$('#truth').value; if (!t || !result || result.total_exact === undefined) return;
+  const e = Math.abs(result.total_exact - t) / t * 100;
+  $('#truth-out').innerHTML = `整幅画面：系统 ${result.total_exact} 人 / 真值 ${t} 人 → 误差 <span class="${e <= 10 ? 'err-ok' : 'err-bad'}">${e.toFixed(1)}%</span>（验收要求 ≤10%）`;
+}
+let busy = false, again = false;
+async function analyze() {  // one request at a time; changes made meanwhile trigger one re-run
+  if (!cur || cur.seq) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const body = cur.sample ? {sample: cur.sample} : {image: cur.image};
+    result = await SAIG.postJSON('/api/analyze', {...body, cfg: cfg()});
+    showStats(result); await st.setImage(result.image);
+  } finally { busy = false; if (again) { again = false; analyze(); } }
+}
+async function pick(item, el) {
+  document.querySelectorAll('.thumbs img').forEach(i => i.classList.remove('sel')); el && el.classList.add('sel');
+  cur = item; liveSel = null; $('#truth').value = item.truth || ''; $('#truth-out').textContent = '输入真值后自动算误差。';
+  await st.setImage(item.sample ? '/samples/' + item.sample : item.image); await analyze();
+}
+async function cfgChanged() {
+  const r = await SAIG.postJSON('/api/validate', cfg());
+  $('#cfg-err').hidden = !r.errors.length; $('#cfg-err').textContent = r.errors.join('；');
+  if (r.errors.length) return;
+  localStorage.setItem('saig01cfg', JSON.stringify(cfg()));
+  analyze(); if (seq) drawSeq();
+}
+st.onShape = cfgChanged;
+$('#b-zone').onclick = () => st.start('zone', 'poly', '#22c55e', '监测区域');
+$('#b-line').onclick = () => st.start('line', 'line', '#f59e0b', '出入口');
+$('#b-clear').onclick = () => { st.set('zone'); st.set('line'); cfgChanged(); };
+$('#alpha').onchange = cfgChanged;
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { mode = b.dataset.m; setSeg('modes', 'm', mode); cfgChanged(); });
+document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.v; setSeg('metric', 'v', metric); $('#th-density').hidden = metric !== 'density'; $('#th-count').hidden = metric !== 'count'; cfgChanged(); });
+['#t1', '#t2', '#t3', '#c1', '#c2', '#c3', '#area', '#conf'].forEach(s => $(s).addEventListener('change', cfgChanged));
+$('#truth').addEventListener('input', checkTruth);
+$('#file').onchange = async e => { const f = e.target.files[0]; if (f) pick({image: await SAIG.fileToDataURL(f)}); };
+$('#b-save').onclick = async () => { await SAIG.postJSON('/api/saves/' + encodeURIComponent($('#savename').value), cfg()); loadList(); };
+$('#b-load').onclick = async () => { const n = $('#loads').value; if (!n) return; applyCfg(await SAIG.api('/api/saves/' + encodeURIComponent(n))); cfgChanged(); };
+async function loadList() { const l = await SAIG.api('/api/saves'); $('#loads').innerHTML = l.map(n => `<option>${n}</option>`).join(''); }
+
+function clearTruth() { $('#truth').value = ''; $('#truth-out').textContent = '输入真值后自动算误差（按整幅画面人数）。'; }
+async function runSeq(frames, names) {
+  clearTruth();
+  const b = $('#b-seq'); b.disabled = true; const old = b.textContent; b.textContent = `分析中…（${frames.length} 张）`;
+  try {
+    seq = await SAIG.postJSON('/api/sequence', {frames, cfg: cfg()}); seq.names = names; drawSeq();
+    $('#scrub').max = seq.frames.length - 1; $('#scrub').value = seq.frames.length - 1; showFrame(seq.frames.length - 1);
+    $('#b-batchcsv').disabled = false;
+  } catch (e) { alert(e.message); } finally { b.disabled = false; b.textContent = old; }
+}
+function drawSeq() {
+  const th = thCounts();
+  const s = [{name: '区域内人数', color: '#2563eb', pts: seq.frames.map(f => [f.t, f.in_zone_exact])}];
+  if (seq.trend) { s.push({name: '10 分钟趋势', color: '#ef4444', dash: true, pts: seq.trend.line}); s.push({name: '95% 区间', color: '#fca5a5', pts: seq.trend.band}); }
+  SAIG.chart($('#chart'), s, {xlabel: '时间(分钟)', hlines: [{y: th[0], color: '#e8b500'}, {y: th[1], color: '#f07a1a'}, {y: th[2], color: '#d93025'}]});
+  $('#s-in').textContent = seq.entered; $('#s-out').textContent = seq.left;
+  const tr = seq.trend;
+  $('#s-trend').innerHTML = tr ? `第 ${tr.at} 分钟预计 <b>${tr.value}</b> 人（95% 区间 ${tr.low}–${tr.high}），每 10 分钟 ${tr.slope_per_10min > 0 ? '+' : ''}${tr.slope_per_10min} 人 → <span class="lv lv-${tr.level}">${tr.level_name}</span>` : '数据不足（少于 4 张或跨度不到 1 分钟），不做预测。';
+  $('#s-eta').innerHTML = tr && tr.eta.length ? tr.eta.map(e => `<span class="eta"><span class="lv lv-${e.level}">${LV[e.level].split('·')[0]}</span> ${e.minutes === 0 ? '已达到' : `约 ${e.minutes} 分钟后达到`}</span>`).join('') + `<span class="note">${tr.method}</span>` : (tr ? `<span class="note">${tr.method}；人数不在上升，暂无触达时间。</span>` : '');
+}
+async function showFrame(i) {
+  const f = seq.frames[i]; await st.setImage(f.image);
+  result = f; showStats({...f, mode_name: f.mode_name || f.mode});
+}
+$('#scrub').oninput = e => seq && showFrame(+e.target.value);
+$('#b-seq').onclick = () => {
+  const s = M.sequence; cur = {seq: true}; liveSel = null;
+  st.set('zone', 'poly', s.zone, '#22c55e', '监测区域'); st.set('line', 'line', s.line, '#f59e0b', '出入口'); $('#area').value = s.zone_area_m2;
+  runSeq(s.frames.map(f => ({sample: f.file, t: f.t})), s.frames.map(f => f.file));
+};
+$('#files').onchange = async e => {
+  const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name)); const dt = +$('#dt').value;
+  const frames = []; for (let i = 0; i < fs.length; i++) frames.push({image: await SAIG.fileToDataURL(fs[i]), t: +(i * dt).toFixed(2)});
+  cur = {seq: true}; liveSel = null; await runSeq(frames, fs.map(f => f.name));
+};
+$('#b-batchcsv').onclick = () => {
+  const rows = [['序号', '文件', '时间(分钟)', '区域内人数', '画面总人数', '密度(人/㎡)', '等级', '计数方式', '耗时ms']].concat(
+    seq.frames.map((f, i) => [i + 1, (seq.names || [])[i] || `frame${i}`, f.t, f.in_zone_exact, f.total, f.density, LV[f.level], f.mode, f.ms]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.join(',')).join('\n')], {type: 'text/csv'}));
+  a.download = 'saig01_batch.csv'; a.click();
+};
+
+$('#b-src').onclick = async () => {
+  try { await SAIG.postJSON('/api/sources', {name: $('#src-name').value, url: $('#src-url').value, interval: +$('#src-int').value, cfg: cfg()}); liveSel = $('#src-name').value; cur = {seq: true}; clearTruth(); }
+  catch (e) { alert(e.message); }
+};
+let liveSel = null;
+async function pollLive() {
+  const ss = await SAIG.api('/api/sources');
+  $('#srcs').innerHTML = ss.map(s => `<div class="alert-item" style="border-color:#2563eb"><b>${s.name}</b> · ${s.status} · 已分析 ${s.frames} 张
+    ${s.last ? `<br>区域内 ${s.last.in_zone} 人 <span class="lv lv-${s.last.level}">${s.last.level_name}</span> 进 ${s.entered} / 出 ${s.left}` : ''}
+    ${s.trend ? `<br>10 分钟后约 ${s.trend.value} 人（${s.trend.low}–${s.trend.high}）→ ${s.trend.level_name}` : ''}
+    ${s.last_error ? `<br><span style="color:#b91c1c">${s.last_error}</span>` : ''}
+    <div class="row"><button data-v="${s.name}">看画面</button><button data-d="${s.name}">停止</button></div></div>`).join('');
+  $('#srcs').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { liveSel = b.dataset.v; cur = {seq: true}; });
+  $('#srcs').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { await fetch('/api/sources/' + encodeURIComponent(b.dataset.d), {method: 'DELETE'}); if (liveSel === b.dataset.d) liveSel = null; });
+  const s = ss.find(x => x.name === liveSel);
+  if (s && s.last) {
+    await st.setImage(s.last.image); result = null; showStats(s.last);
+    const th = thCounts(), ser = [{name: s.name + ' 区域内人数', color: '#2563eb', pts: s.series}];
+    if (s.trend) { ser.push({name: '10 分钟趋势', color: '#ef4444', dash: true, pts: s.trend.line}); ser.push({name: '95% 区间', color: '#fca5a5', pts: s.trend.band}); }
+    SAIG.chart($('#chart'), ser, {xlabel: '时间(分钟)', hlines: [{y: th[0], color: '#e8b500'}, {y: th[1], color: '#f07a1a'}, {y: th[2], color: '#d93025'}]});
+    $('#s-in').textContent = s.entered; $('#s-out').textContent = s.left;
+  }
+  const al = await SAIG.api('/api/alerts');
+  $('#alerts').innerHTML = al.length ? al.slice(0, 12).map(a => `<div class="alert-item"><b>${a.title}</b> · ${a.camera} · ${new Date(a.ts * 1000).toLocaleString()} · <b>${a.status}</b>
+    ${a.snapshots[0] ? ` · <a href="/snap/${a.snapshots[0]}" target="_blank">截图</a>` : ''}
+    ${a.status === '待复核' ? `<div class="row"><button data-a="${a.id}" data-s="确认">确认</button><button data-a="${a.id}" data-s="误报">误报</button><button data-a="${a.id}" data-s="已处置">已处置</button></div>` : ''}</div>`).join('') : '暂无。';
+  $('#alerts').querySelectorAll('[data-a]').forEach(b => b.onclick = () => SAIG.postJSON('/api/alerts/' + b.dataset.a, {status: b.dataset.s}));
+}
+setInterval(() => pollLive().catch(() => {}), 2000);
+
+function showEval(ev) {
+  if (!ev) return;
+  const rows = Object.entries(ev.sets).filter(([k]) => !k.includes('调参'));
+  $('#eval').innerHTML = `<table><tr><th>测试集（各 30 张）</th><th>MAPE</th><th>≤10%</th><th>均耗时</th></tr>` +
+    rows.map(([k, v]) => `<tr><td>${k}</td><td>${v.MAPE_pct}%</td><td>${v.within_10pct}</td><td>${v.ms_mean}ms</td></tr>`).join('') +
+    `</table><p class="note">${ev.hardware}；${ev.generated} 生成；路由阈值只在“调参集”上调过，“留出”是调参时没看过的图片。</p>`;
+}
+(async () => {
+  M = await SAIG.api('/api/manifest');
+  const saved = localStorage.getItem('saig01cfg'); applyCfg(saved ? {...M.defaults, ...JSON.parse(saved)} : M.defaults);
+  loadList(); showEval(M.eval);
+  if (M.production) { $('#thumbs-note').textContent = '生产模式：已停用演示图片，请上传图片或接入真实画面。'; return; }
+  const all = M.coco.map(c => ({sample: c.file, truth: c.persons_labelled, src: 'COCO128'}))
+    .concat((M.extra || []).map(c => ({sample: c.file, truth: c.count, src: c.source})));
+  all.forEach(c => { const im = document.createElement('img'); im.src = '/samples/' + c.sample; im.title = `${c.src} 标注 ${c.truth} 人`;
+    im.onclick = () => pick(c, im); $('#thumbs').append(im);
+    const cap = document.createElement('span'); cap.className = 'note'; cap.textContent = `(${c.truth})`; $('#thumbs').append(cap); });
+  const q = new URLSearchParams(location.search), i = +(q.get('img') || 0);
+  await pick(all[i], document.querySelectorAll('.thumbs img')[i]);
+  if (q.get('demo') === 'seq') $('#b-seq').click();
+})();
+</script>
+</body>
+</html>
