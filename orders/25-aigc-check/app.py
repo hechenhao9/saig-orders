@@ -1,0 +1,245 @@
+"""#25 AIGC 作品标识和版权自查工具 — 本机网页 http://127.0.0.1:8025/"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import sqlite3
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(HERE))
+
+from fastapi import File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi.responses import FileResponse, Response  # noqa: E402
+from PIL import Image, ImageOps  # noqa: E402
+
+from common.moyi import aigc  # noqa: E402
+from common.saig.server import make_app, run  # noqa: E402
+
+import engine  # noqa: E402
+from registry import FIELDS, SOURCE_TYPES, Registry  # noqa: E402
+
+SAVES = HERE / "saves"
+UP, OUT, THUMB = SAVES / "uploads", SAVES / "out", SAVES / "thumbs"
+for d in (UP, OUT, THUMB):
+    d.mkdir(parents=True, exist_ok=True)
+REG = Registry(SAVES / "registry.db")
+CHECKS = SAVES / "checks.db"
+_lock = threading.Lock()
+EXTS = {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+
+app = make_app(HERE, "#25 AIGC 作品标识和版权自查工具")
+if (HERE / "testset").exists():
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/testset", StaticFiles(directory=HERE / "testset"), name="testset")
+
+
+def _cdb():
+    c = sqlite3.connect(CHECKS)
+    c.execute("CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY, batch TEXT, ts TEXT, file_id TEXT, name TEXT, "
+              "explicit TEXT, explicit_text TEXT, compliance TEXT, implicit TEXT, producer TEXT, c2pa TEXT, conclusion TEXT, ms INTEGER)")
+    return c
+
+
+def _store(data: bytes, name: str, folder: Path = UP) -> tuple[str, Path]:
+    ext = Path(name).suffix.lower()
+    if ext not in EXTS:
+        raise HTTPException(400, f"不支持的格式 {ext or '(无扩展名)'}：请上传 PNG / JPEG / WebP / PDF")
+    fid = hashlib.sha256(data).hexdigest()[:16] + (".jpg" if ext == ".jpeg" else ext)
+    p = folder / fid
+    if not p.exists():
+        p.write_bytes(data)
+    return fid, p
+
+
+def _thumb(p: Path) -> str:
+    t = THUMB / (p.stem + ".jpg")
+    if not t.exists():
+        if p.suffix == ".pdf":
+            import pypdfium2 as pdfium
+
+            pdf = pdfium.PdfDocument(str(p))
+            im = pdf[0].render(scale=1.2).to_pil()
+            pdf.close()
+        else:
+            im = ImageOps.exif_transpose(Image.open(p)).convert("RGB")
+        im.thumbnail((900, 900))
+        im.save(t, "JPEG", quality=85)
+    return f"/api/thumb/{t.name}"
+
+
+def _image_of(p: Path) -> Image.Image:
+    if p.suffix == ".pdf":
+        import pypdfium2 as pdfium
+
+        pdf = pdfium.PdfDocument(str(p))
+        im = pdf[0].render(scale=200 / 72).to_pil()
+        pdf.close()
+        return im
+    return ImageOps.exif_transpose(Image.open(p)).convert("RGB")
+
+
+def inspect_path(p: Path, name: str, fid: str) -> dict:
+    t0 = time.perf_counter()
+    det = engine.detect_explicit(_image_of(p))
+    if p.suffix == ".pdf":  # 像素坐标按渲染图计算，缩略图同比例
+        pass
+    comp = engine.explicit_compliance(det)
+    imp = aigc.read_any(p)
+    c2pa = any("C2PA" in s for s in imp.get("external_signals", []))
+    rec = imp.get("aigc") or {}
+    gaps = []
+    if det["verdict"] != "有":
+        gaps.append("缺显式标识" if det["verdict"] == "无" else "显式标识存疑（请人工确认）")
+    elif not comp["ok"]:
+        gaps.append("显式标识不规范")
+    if not imp["has_implicit_mark"]:
+        gaps.append("缺隐式标识")
+    any_ai = det["verdict"] == "有" or imp["has_implicit_mark"]
+    if not gaps:
+        concl = "双标识齐全，可以发布"
+    elif not any_ai and det["verdict"] == "无":
+        concl = "未发现任何 AI 标识：如果是 AI 生成的，发布前必须补加；如果不是 AI 生成，可以发布"
+    else:
+        concl = "需整改：" + "、".join(gaps)
+    return {
+        "file_id": fid, "name": name, "thumb": _thumb(p), "format": imp.get("format"), "sha256": imp.get("sha256"),
+        "explicit": det, "compliance": comp, "implicit": {**imp, "c2pa": c2pa}, "conclusion": concl,
+        "ms": round((time.perf_counter() - t0) * 1000),
+    }
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "order": "25", "ocr": "RapidOCR (ONNX)", "registry_rows": len(REG.all())}
+
+
+@app.get("/api/thumb/{name}")
+def thumb(name: str):
+    p = THUMB / Path(name).name
+    if not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p)
+
+
+@app.get("/api/file/{fid}")
+def get_file(fid: str, dl: str = ""):
+    for d in (OUT, UP):
+        p = d / Path(fid).name
+        if p.exists():
+            return FileResponse(p, filename=dl or p.name)
+    raise HTTPException(404)
+
+
+@app.post("/api/inspect")
+async def api_inspect(file: UploadFile = File(...), batch: str = Form("")):
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, "空文件")
+    fid, p = _store(data, file.filename or "upload.png")
+    r = inspect_path(p, file.filename or fid, fid)
+    hit = r["explicit"]["hits"][0]["ocr"] if r["explicit"]["hits"] else ""
+    with _lock, _cdb() as c:
+        c.execute("INSERT INTO checks(batch, ts, file_id, name, explicit, explicit_text, compliance, implicit, producer, c2pa, conclusion, ms)"
+                  " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (batch or time.strftime("%Y%m%d"), time.strftime("%Y-%m-%d %H:%M:%S"), fid, r["name"], r["explicit"]["verdict"], hit,
+                   r["compliance"]["summary"], "有" if r["implicit"]["has_implicit_mark"] else "无",
+                   (r["implicit"].get("aigc") or {}).get("ContentProducer", ""), "有" if r["implicit"]["c2pa"] else "无", r["conclusion"], r["ms"]))
+    return r
+
+
+@app.get("/api/checks.csv")
+def checks_csv(batch: str = ""):
+    with _cdb() as c:
+        q = "SELECT ts,name,explicit,explicit_text,compliance,implicit,producer,c2pa,conclusion,ms FROM checks"
+        rows = c.execute(q + (" WHERE batch=?" if batch else "") + " ORDER BY id", (batch,) if batch else ()).fetchall()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["检查时间", "文件", "显式标识", "识别到的文字", "显式标识合规", "隐式标识", "隐式·生成方", "C2PA", "结论", "耗时ms"])
+    w.writerows(rows)
+    return Response(("\ufeff" + buf.getvalue()).encode("utf-8"), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''%E8%87%AA%E6%9F%A5%E6%8A%A5%E5%91%8A.csv"})
+
+
+@app.post("/api/mark")
+def api_mark(file_id: str = Form(...), text: str = Form("AI生成"), position: str = Form("br"), producer: str = Form("墨以文化"),
+             ai_tool: str = Form(""), out_format: str = Form("same")):
+    src = UP / Path(file_id).name
+    if not src.exists():
+        raise HTTPException(404, "请先上传图片")
+    if not engine.match_text(text) or not engine._AI.search(text) or not engine._GEN.search(text):
+        raise HTTPException(400, "显式标识文字须同时包含“人工智能”或“AI”，以及“生成”或“合成”（GB 45438-2025 第 5.2 条）")
+    before = inspect_path(src, file_id, file_id)
+    ext_sig = before["implicit"].get("external_signals") or []
+    if ext_sig:  # 红线：重新保存会丢掉别人的内容凭证 / 生成参数 → 拒绝处理，原文件不动
+        raise HTTPException(409, "该文件带有他人的隐式信息（" + "、".join(ext_sig) + "），重新保存会丢失这些信息。"
+                            "本工具不去除、不覆盖他人标识，因此拒绝处理；请保留原文件发布。")
+    ext = src.suffix if out_format == "same" else "." + out_format.strip(".").lower()
+    if src.suffix == ".pdf":
+        raise HTTPException(400, "PDF 请用命令行 cli.py mark（只写隐式标识，显式标识请在设计稿中加）")
+    img = _image_of(src)
+    added_visible = False
+    if before["explicit"]["verdict"] != "有" or not before["compliance"]["ok"]:
+        img = aigc.add_visible_label(img, text, position)
+        added_visible = True
+    rec = aigc.build_gb45438_record(producer=producer, model=ai_tool or "unknown")
+    name = Path(file_id).stem + "_已加标识" + ext
+    outp = OUT / name
+    final = aigc.write_implicit_metadata(img, outp, rec, existing_source_path=src)  # 原有生成方字段原样保留
+    after = inspect_path(outp, name, name)
+    kept = bool(before["implicit"].get("aigc")) and (before["implicit"]["aigc"].get("ContentProducer") == final.get("ContentProducer"))
+    return {"output": name, "download": f"/api/file/{name}?dl={name}", "added_visible": added_visible, "kept_original_producer": kept,
+            "record_written": final, "readback": after["implicit"].get("aigc"), "readback_channels": after["implicit"].get("channels"),
+            "readback_ok": after["implicit"].get("aigc") == final, "after": after}
+
+
+@app.get("/api/registry")
+def reg_list():
+    return {"fields": FIELDS, "source_types": SOURCE_TYPES, "rows": REG.all()}
+
+
+@app.post("/api/registry")
+def reg_add(body: dict):
+    if not str(body.get("title", "")).strip():
+        raise HTTPException(400, "请填写作品名称")
+    return REG.add(body)
+
+
+@app.put("/api/registry/{wid}")
+def reg_update(wid: str, body: dict):
+    r = REG.update(wid, body)
+    if not r:
+        raise HTTPException(404)
+    return r
+
+
+@app.get("/api/registry.csv")
+def reg_csv():
+    return Response(REG.csv_bytes(), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''%E4%BD%9C%E5%93%81%E7%99%BB%E8%AE%B0%E8%A1%A8.csv"})
+
+
+@app.get("/api/registry.xlsx")
+def reg_xlsx():
+    return Response(REG.xlsx_bytes(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''%E4%BD%9C%E5%93%81%E7%99%BB%E8%AE%B0%E8%A1%A8.xlsx"})
+
+
+@app.get("/api/testset")
+def testset():
+    own = HERE / "testset" / "own40"
+    man = json.loads((own / "manifest.json").read_text("utf-8")) if (own / "manifest.json").exists() else []
+    return [{"url": f"/testset/own40/{m['file']}", "file": m["file"]} for m in man]
+
+
+if __name__ == "__main__":
+    threading.Thread(target=engine._ocr, daemon=True).start()  # 预热 OCR 模型
+    run(app, 8025)

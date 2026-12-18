@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIGC 作品标识和版权自查 · 墨以文化</title>
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2a201c;--mute:#7b6f66;--line:#e7ddcf;--acc:#9a3b2e;--acc2:#1e4d49;--ok:#2f7d4f;--okbg:#e5f2e8;--bad:#b3261e;--badbg:#fbe9e7;--warn:#9a6400;--warnbg:#fff3d6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:14px 28px;background:var(--acc);color:#fff}
+.logo{width:44px;height:44px;border:2px solid #fff;border-radius:8px;display:grid;place-items:center;font-size:13px;line-height:1.1;text-align:center;font-weight:700}
+header h1{margin:0;font-size:22px;font-weight:600;letter-spacing:1px}
+header .sub{font-size:13px;opacity:.85}
+header .pills{margin-left:auto;display:flex;gap:8px}
+.pill{border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:3px 12px;font-size:12.5px}
+nav{display:flex;gap:4px;padding:0 28px;background:#fffaf2;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:13px 18px;font:inherit;font-size:15.5px;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+main{padding:20px 28px;max-width:1500px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 10px;color:var(--acc2)}
+h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:8px}
+.drop{border:2px dashed #cdb9a3;border-radius:14px;padding:26px;text-align:center;background:#fffaf2;cursor:pointer;transition:.15s}
+.drop.hover{background:#fbefe0;border-color:var(--acc)}
+.drop b{font-size:18px;color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button.btn,a.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;font:inherit;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.primary,button.dark{border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer;border:1px solid}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.dark{background:var(--acc2);border-color:var(--acc2);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{font-size:12.5px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:#f4ebdd;text-align:left;font-weight:600;padding:8px 10px;color:#5a4a40}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+td.th img{width:132px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+td.th{width:160px}
+.tag{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px;font-weight:600;white-space:nowrap}
+.y{background:var(--okbg);color:var(--ok)}.n{background:var(--badbg);color:var(--bad)}.s{background:var(--warnbg);color:var(--warn)}
+.small{font-size:12.5px;color:var(--mute)}
+.concl{font-weight:600}
+.concl.ok{color:var(--ok)}.concl.bad{color:var(--bad)}.concl.mid{color:var(--warn)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.stage{position:relative;background:#efe6d8;border-radius:12px;overflow:hidden;min-height:240px;display:grid;place-items:center}
+.stage img{max-width:100%;max-height:560px;display:block}
+.box{position:absolute;border:3px solid #e11d48;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--mute)}
+pre{background:#2a201c;color:#f6efe4;border-radius:10px;padding:12px 14px;font-size:12.5px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff}
+.note{background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.note.red{background:var(--badbg);border-color:#f1c3bd;color:var(--bad)}
+.chk li{list-style:none;margin:3px 0}
+.chk{padding:0;margin:6px 0}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.thumbs img{height:64px;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.thumbs img:hover{border-color:var(--acc)}
+.hide{display:none}
+#rrows td:nth-child(3){min-width:96px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2a201c;color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">墨以<br>自查</div>
+  <div><h1>AIGC 作品标识和版权自查</h1><div class="sub">显式标识识别 · 隐式标识写入与读回 · 作品素材来源登记 —— 依据《人工智能生成合成内容标识办法》和 GB 45438-2025</div></div>
+  <div class="pills"><span class="pill">本机离线识别</span><span class="pill">不去除他人标识</span></div>
+</header>
+<nav>
+  <button data-v="check" class="on">① 批量自查</button>
+  <button data-v="mark">② 加标识并读回</button>
+  <button data-v="reg">③ 作品登记表</button>
+</nav>
+<main>
+<!-- ① 批量自查 -->
+<section id="v-check">
+  <div class="card">
+    <div class="drop" id="drop"><b>把图片拖到这里，或点击选择</b><div class="small">PNG / JPEG / WebP / PDF，可一次选多张；文件只在本机处理，不上传任何第三方</div></div>
+    <input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp,.pdf" class="hide">
+    <div class="row" style="margin-top:12px">
+      <span class="small">没有现成图片？用自带测试集：</span>
+      <button class="btn" id="b-test">一键检查自带 40 张测试图</button>
+      <a class="btn" id="b-csv" href="#">导出本批自查报告 CSV</a>
+      <span class="small" id="prog"></span>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h2>自查结果<small>点一行看识别位置和隐式标识详情</small></h2>
+    <table><thead><tr><th>图片</th><th>显式标识</th><th>国标核对（第 5.2 条）</th><th>隐式标识</th><th>结论</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6" class="small">还没有检查任何图片。</td></tr></tbody></table>
+  </div>
+</section>
+
+<!-- ② 加标识 -->
+<section id="v-mark" class="hide">
+  <div class="grid2">
+    <div class="card">
+      <h2>原图 → 加标识后的成品<small>红框是重新识别到的显式标识位置</small></h2>
+      <div class="stage" id="mstage"><span class="small">先在左上「批量自查」里检查一张图片，再点它的「加标识」；或直接选择图片：</span></div>
+      <div class="row" style="margin-top:10px"><input type="file" id="mfile" accept=".png,.jpg,.jpeg,.webp"></div>
+    </div>
+    <div class="card">
+      <h2>标识内容</h2>
+      <label>显式标识文字（须含“人工智能/AI”和“生成/合成”）</label><input type="text" id="mtext" value="AI生成">
+      <div class="row">
+        <div style="flex:1"><label>位置（须在边或角）</label><select id="mpos"><option value="br">右下角</option><option value="bl">左下角</option><option value="tr">右上角</option><option value="tl">左上角</option><option value="bc">底边居中</option><option value="tc">顶边居中</option></select></div>
+        <div style="flex:1"><label>输出格式</label><select id="mfmt"><option value="same">与原图相同</option><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><label>生成方 / 发布方名称</label><input type="text" id="mprod" value="墨以文化"></div>
+        <div style="flex:1"><label>AI 工具 / 模型</label><input type="text" id="mtool" value="" placeholder="如 通义万相 / 即梦"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="primary" id="b-mark" disabled>写入显式 + 隐式标识，并读回校验</button></div>
+      <div id="mres" style="margin-top:12px"></div>
+      <div class="note" style="margin-top:12px">规则：字高按最短边的 5% 自动设定；原图已有合规显式标识时不重复加；文件里已有他人的 GB 45438 隐式标识时，原生成方字段原样保留，只更新传播方；带 C2PA 内容凭证或生成参数等他人信息的文件，重新保存会丢失这些信息，工具直接拒绝处理。工具没有、也不会提供“去除标识”的功能。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 登记表 -->
+<section id="v-reg" class="hide">
+  <div class="card">
+    <h2>作品登记表<small>每件作品的素材来源、许可、AI 工具和标识状态；自动判断能否发布</small></h2>
+    <div class="row"><a class="btn" href="/api/registry.xlsx">导出 Excel</a><a class="btn" href="/api/registry.csv">导出 CSV</a><span class="small">在「批量自查」里点「登记」会自动带入文件名、SHA-256 和标识状态</span></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)">
+    <div class="card"><table><thead><tr><th>编号</th><th>作品</th><th>AI</th><th>素材来源</th><th>许可 / 权利人</th><th>显式</th><th>隐式</th><th>结论</th></tr></thead><tbody id="rrows"></tbody></table></div>
+    <div class="card" id="rform">
+      <h2 id="rtitle">登记一件作品</h2>
+      <input type="hidden" id="r-work_id"><input type="hidden" id="r-sha256"><input type="hidden" id="r-file_name"><input type="hidden" id="r-producer"><input type="hidden" id="r-produce_id">
+      <label>作品名称 *</label><input type="text" id="r-title">
+      <div class="row"><div style="flex:1"><label>是否 AI 生成</label><select id="r-ai_generated"><option>是</option><option>否</option><option>部分（AI 辅助）</option></select></div>
+        <div style="flex:1"><label>AI 工具 / 模型</label><input type="text" id="r-ai_tool"></div></div>
+      <label>素材来源类型</label><select id="r-source_type"></select>
+      <label>素材来源说明 / 链接（提示词、原图出处、授权文件编号等）</label><textarea id="r-source_detail" rows="2"></textarea>
+      <div class="row"><div style="flex:1"><label>许可 / 授权</label><input type="text" id="r-license" placeholder="自有 / CC0 / 授权书编号"></div>
+        <div style="flex:1"><label>作者 / 权利人</label><input type="text" id="r-author"></div></div>
+      <div class="row"><div style="flex:1"><label>显式标识</label><input type="text" id="r-explicit_mark"></div><div style="flex:1"><label>隐式标识</label><input type="text" id="r-implicit_mark"></div></div>
+      <label>备注</label><input type="text" id="r-note">
+      <div class="row" style="margin-top:12px"><button class="primary" id="b-reg">保存登记</button><button class="btn" id="b-regnew">清空，登记新作品</button></div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => (e.style.display = "none"), 2600); };
+const BATCH = "b" + Date.now();
+let RESULTS = [], CUR = null;
+$("#b-csv").href = "/api/checks.csv?batch=" + BATCH;
+
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+function show(v) {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x.dataset.v === v));
+  ["check", "mark", "reg"].forEach((k) => $("#v-" + k).classList.toggle("hide", k !== v));
+  if (v === "reg") loadReg();
+}
+
+// ---------------- ① 批量自查
+const drop = $("#drop");
+drop.addEventListener("click", () => $("#files").click());
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("hover"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("hover"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("hover"); runFiles([...e.dataTransfer.files]); });
+$("#files").addEventListener("change", (e) => runFiles([...e.target.files]));
+$("#b-test").addEventListener("click", async () => {
+  const list = await (await fetch("/api/testset")).json();
+  const files = [];
+  for (const it of list) { const b = await (await fetch(it.url)).blob(); files.push(new File([b], "测试集_" + it.file, { type: b.type })); }
+  runFiles(files);
+});
+async function runFiles(files) {
+  let i = 0;
+  for (const f of files) {
+    $("#prog").textContent = `正在检查 ${++i} / ${files.length}：${f.name}`;
+    const fd = new FormData(); fd.append("file", f); fd.append("batch", BATCH);
+    const r = await fetch("/api/inspect", { method: "POST", body: fd });
+    if (!r.ok) { toast((await r.json()).detail || "检查失败"); continue; }
+    RESULTS.unshift(await r.json()); render();
+  }
+  $("#prog").textContent = `完成 ${files.length} 张`;
+}
+function tagE(v) { return v === "有" ? `<span class="tag y">有</span>` : v === "疑似" ? `<span class="tag s">疑似</span>` : `<span class="tag n">无</span>`; }
+function conclClass(c) { return c.startsWith("双标识齐全") ? "ok" : c.startsWith("需整改") ? "bad" : "mid"; }
+function render() {
+  const n = RESULTS.length, e = RESULTS.filter((r) => r.explicit.verdict === "有").length, s = RESULTS.filter((r) => r.explicit.verdict === "疑似").length,
+    im = RESULTS.filter((r) => r.implicit.has_implicit_mark).length, ok = RESULTS.filter((r) => r.conclusion.startsWith("双标识齐全")).length;
+  $("#kpis").innerHTML = [["已检查", n], ["有显式标识", e], ["疑似（待人工）", s], ["有隐式标识", im], ["双标识齐全", ok]]
+    .map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("#rows").innerHTML = RESULTS.map((r, k) => {
+    const h = r.explicit.hits[0], rec = r.implicit.aigc;
+    return `<tr><td class="th"><img src="${r.thumb}" alt=""><div class="small">${esc(r.name)} · ${r.explicit.size.join("×")} · ${r.ms} ms</div></td>
+      <td>${tagE(r.explicit.verdict)}<div class="small">${h ? `“${esc(h.text)}” · ${esc(h.region)}` : r.explicit.suspects[0] ? `仅见 “${esc(r.explicit.suspects[0].text)}”，请人工确认` : "四角、上下边和整图都未发现"}</div></td>
+      <td>${r.compliance.items.length ? `<ul class="chk">${r.compliance.items.map((i) => `<li>${i.ok ? "✅" : "❌"} ${esc(i.rule)} ${i.detail ? `<span class="small">${esc(i.detail)}</span>` : ""}</li>`).join("")}</ul>` : `<span class="small">—</span>`}</td>
+      <td>${r.implicit.has_implicit_mark ? `<span class="tag y">有</span>` : `<span class="tag n">无</span>`}<div class="small">${rec ? `生成方 ${esc(rec.ContentProducer)} · Label=${esc(rec.Label)}<br>${esc((r.implicit.channels || []).join("、"))}` : ""}${r.implicit.c2pa ? "<br>含 C2PA 内容凭证" : ""}${(r.implicit.external_signals || []).filter((x) => !x.includes("C2PA")).map((x) => "<br>" + esc(x)).join("")}</div></td>
+      <td><div class="concl ${conclClass(r.conclusion)}">${esc(r.conclusion)}</div></td>
+      <td><button class="btn" data-k="${k}" data-a="mark">加标识</button><br><button class="btn" style="margin-top:6px" data-k="${k}" data-a="reg">登记</button></td></tr>`;
+  }).join("");
+  document.querySelectorAll("#rows button").forEach((b) => b.addEventListener("click", () => {
+    const r = RESULTS[+b.dataset.k];
+    if (b.dataset.a === "mark") { openMark(r); show("mark"); } else { fillReg(r); show("reg"); }
+  }));
+}
+
+// ---------------- ② 加标识
+function stageHTML(src, size, hits) {
+  return `<div style="position:relative;display:inline-block"><img src="${src}" id="mimg">${(hits || []).filter((h) => h.box).map((h) => `<div class="box" data-b="${h.box.join(",")}" data-w="${size[0]}" data-h="${size[1]}"></div>`).join("")}</div>`;
+}
+function placeBoxes() {
+  const img = $("#mimg"); if (!img) return;
+  const f = () => document.querySelectorAll("#mstage .box").forEach((d) => {
+    const [x0, y0, x1, y1] = d.dataset.b.split(",").map(Number), sx = img.clientWidth / +d.dataset.w, sy = img.clientHeight / +d.dataset.h;
+    Object.assign(d.style, { left: x0 * sx - 4 + "px", top: y0 * sy - 4 + "px", width: (x1 - x0) * sx + 8 + "px", height: (y1 - y0) * sy + 8 + "px" });
+  });
+  img.complete ? f() : img.addEventListener("load", f);
+}
+function openMark(r) {
+  CUR = r;
+  $("#mstage").innerHTML = stageHTML(r.thumb, r.explicit.size, r.explicit.hits); placeBoxes();
+  $("#b-mark").disabled = false;
+  $("#mres").innerHTML = `<div class="note">当前：显式 ${esc(r.explicit.verdict)}（${esc(r.compliance.summary)}），隐式 ${r.implicit.has_implicit_mark ? "有" : "无"}</div>`;
+}
+$("#mfile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f); fd.append("batch", BATCH);
+  const r = await fetch("/api/inspect", { method: "POST", body: fd });
+  if (!r.ok) return toast((await r.json()).detail);
+  const j = await r.json(); RESULTS.unshift(j); render(); openMark(j);
+});
+$("#b-mark").addEventListener("click", async () => {
+  if (!CUR) return;
+  const fd = new FormData();
+  fd.append("file_id", CUR.file_id); fd.append("text", $("#mtext").value); fd.append("position", $("#mpos").value);
+  fd.append("producer", $("#mprod").value); fd.append("ai_tool", $("#mtool").value); fd.append("out_format", $("#mfmt").value);
+  $("#b-mark").disabled = true;
+  const r = await fetch("/api/mark", { method: "POST", body: fd });
+  $("#b-mark").disabled = false;
+  const j = await r.json();
+  if (!r.ok) { $("#mres").innerHTML = `<div class="note red">${esc(j.detail)}</div>`; return; }
+  const a = j.after;
+  $("#mstage").innerHTML = stageHTML(a.thumb, a.explicit.size, a.explicit.hits); placeBoxes();
+  $("#mres").innerHTML = `<div class="kv">
+      <div>显式标识</div><div>${j.added_visible ? "已加" : "原图已有合规标识，未重复添加"} → 重新识别：${tagE(a.explicit.verdict)} ${esc(a.compliance.summary)}</div>
+      <div>隐式标识读回</div><div>${j.readback_ok ? `<span class="tag y">与写入一致</span>` : `<span class="tag n">不一致</span>`} 载体：${esc((j.readback_channels || []).join("、"))}</div>
+      <div>原生成方</div><div>${j.kept_original_producer ? "文件原有他人标识，生成方字段已原样保留，只更新传播方" : "首次写入（传播方 = 生成方）"}</div></div>
+    <pre>${esc(JSON.stringify(j.readback, null, 2))}</pre>
+    <div class="row"><a class="btn" href="${j.download}">下载成品 ${esc(j.output)}</a><button class="btn" id="b-reg2">登记这件作品</button></div>`;
+  RESULTS.unshift(a); render();
+  $("#b-reg2").addEventListener("click", () => { fillReg(a); show("reg"); });
+});
+window.addEventListener("resize", placeBoxes);
+
+// ---------------- ③ 登记表
+const RF = ["work_id", "title", "file_name", "sha256", "ai_generated", "ai_tool", "source_type", "source_detail", "license", "author", "explicit_mark", "implicit_mark", "producer", "produce_id", "note"];
+let REG = null;
+async function loadReg() {
+  REG = await (await fetch("/api/registry")).json();
+  if (!$("#r-source_type").options.length) $("#r-source_type").innerHTML = REG.source_types.map((s) => `<option>${esc(s)}</option>`).join("");
+  $("#rrows").innerHTML = REG.rows.map((r, k) => `<tr data-k="${k}" style="cursor:pointer"><td class="small">${esc(r.work_id)}</td><td><b>${esc(r.title)}</b><div class="small">${esc(r.file_name)}</div></td>
+    <td>${esc(r.ai_generated)}<div class="small">${esc(r.ai_tool)}</div></td><td>${esc(r.source_type)}<div class="small">${esc(r.source_detail)}</div></td>
+    <td>${esc(r.license)}<div class="small">${esc(r.author)}</div></td><td class="small">${esc(r.explicit_mark)}</td><td class="small">${esc(r.implicit_mark)}</td>
+    <td><span class="concl ${r.status === "可以发布" ? "ok" : "bad"}">${esc(r.status)}</span></td></tr>`).join("") || `<tr><td colspan="8" class="small">还没有登记的作品。</td></tr>`;
+  document.querySelectorAll("#rrows tr[data-k]").forEach((tr) => tr.addEventListener("click", () => {
+    const r = REG.rows[+tr.dataset.k]; RF.forEach((k) => { const el = $("#r-" + k); if (el) el.value = r[k] || ""; }); $("#rtitle").textContent = "修改登记 " + r.work_id;
+  }));
+}
+function fillReg(r) {
+  loadReg().then(() => {
+    RF.forEach((k) => { const el = $("#r-" + k); if (el && el.type !== "select-one") el.value = ""; });
+    const rec = r.implicit.aigc || {};
+    $("#r-title").value = r.name.replace(/\.[^.]+$/, "");
+    $("#r-file_name").value = r.name; $("#r-sha256").value = r.sha256 || "";
+    $("#r-explicit_mark").value = r.explicit.verdict === "有" ? `有：${r.explicit.hits[0].text}（${r.compliance.ok ? "合规" : "不规范"}）` : r.explicit.verdict;
+    $("#r-implicit_mark").value = r.implicit.has_implicit_mark ? `有：${(r.implicit.channels || []).join("、") || "外部凭证"}` : "无";
+    $("#r-producer").value = rec.ContentProducer || ""; $("#r-produce_id").value = rec.ProduceID || "";
+    $("#r-ai_generated").value = r.explicit.verdict === "有" || r.implicit.has_implicit_mark ? "是" : "否";
+    $("#r-source_type").value = r.explicit.verdict === "有" || r.implicit.has_implicit_mark ? "AI 生成" : "来源不明（待补）";
+    $("#rtitle").textContent = "登记一件作品";
+  });
+}
+$("#b-reg").addEventListener("click", async () => {
+  const body = {}; RF.forEach((k) => { const el = $("#r-" + k); if (el) body[k] = el.value; });
+  const wid = body.work_id;
+  const r = await fetch(wid ? "/api/registry/" + encodeURIComponent(wid) : "/api/registry", { method: wid ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) return toast(j.detail || "保存失败");
+  toast(`已登记 ${j.work_id}：${j.status}`); $("#r-work_id").value = j.work_id; $("#rtitle").textContent = "修改登记 " + j.work_id; loadReg();
+});
+$("#b-regnew").addEventListener("click", () => { RF.forEach((k) => { const el = $("#r-" + k); if (el && el.type !== "select-one") el.value = ""; }); $("#rtitle").textContent = "登记一件作品"; });
+</script>
+</body>
+</html>

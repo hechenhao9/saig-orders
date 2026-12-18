@@ -40,8 +40,29 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+_CODES = {"墨以文化": "MoyiCulture", "江岸区墨以文化": "JianganMoyiCulture"}
+
+
+def gb_ascii(v: Any, limit: int = 120) -> str:
+    """GB 45438-2025 附录 E：字段值宜只用 GB18030 中 0x21、0x23–0x5B、0x5D–0x7E 的字符（可打印 ASCII，不含 " 和 \\）。
+    中文名称转成拼音或代码。"""
+    s = str(v or "")
+    for k, code in sorted(_CODES.items(), key=lambda kv: -len(kv[0])):
+        s = s.replace(k, code)
+    if any(ord(ch) > 0x7E for ch in s):
+        try:
+            from pypinyin import lazy_pinyin
+
+            s = "".join(w.capitalize() if any(ord(c) > 0x7E for c in w0) else w0
+                        for w0, w in ((ch, (lazy_pinyin(ch) or [""])[0]) for ch in s))
+        except Exception:
+            s = "U" + hashlib.sha1(s.encode("utf-8")).hexdigest()[:12]
+    s = "".join(ch if 0x21 <= ord(ch) <= 0x7E and ch not in '"\\' else ("_" if ch == " " else "") for ch in s)
+    return s[:limit]
+
+
 def build_gb45438_record(
-    producer: str = "墨以文化",
+    producer: str = "MoyiCulture",
     produce_id: str | None = None,
     propagator: str | None = None,
     propagate_id: str | None = None,
@@ -50,26 +71,30 @@ def build_gb45438_record(
     reserved2: str = "",
     existing: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Construct GB 45438-2025 compliant AIGC JSON object, preserving original producer if present."""
+    """GB 45438-2025 附录 E 的 AIGC 隐式标识（7 个键，值为字符串）。
+
+    - 首次写入（生成方）：ContentPropagator = ContentProducer，PropagateID = ProduceID（标准原文要求）。
+    - 文件已带他人标识（existing）：生成方字段原样保留，只更新传播方字段（红线：不去除、不覆盖他人标识）。
+    """
     now_tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     if existing and isinstance(existing, dict) and existing.get("ContentProducer"):
-        # Redline protection: never erase original producer; append propagator chain
-        rec = dict(existing)
+        rec = {k: str(v) for k, v in existing.items()}
         rec["Label"] = str(rec.get("Label") or "1")
-        rec["ContentPropagator"] = propagator or producer
-        rec["PropagateID"] = propagate_id or f"PROP-{now_tag}-{uuid.uuid4().hex[:8].upper()}"
+        rec["ContentPropagator"] = gb_ascii(propagator or producer)
+        rec["PropagateID"] = gb_ascii(propagate_id or f"PROP-{now_tag}-{uuid.uuid4().hex[:8].upper()}")
         if reserved2:
-            rec["ReservedCode2"] = reserved2
+            rec["ReservedCode2"] = gb_ascii(reserved2)
         return rec
-
+    pid = gb_ascii(produce_id or f"PROD-{now_tag}-{uuid.uuid4().hex[:8].upper()}")
+    prod = gb_ascii(producer)
     return {
         "Label": "1",
-        "ContentProducer": producer,
-        "ProduceID": produce_id or f"PROD-{now_tag}-{uuid.uuid4().hex[:8].upper()}",
-        "ReservedCode1": reserved1 or f"model={model};std=GB45438-2025",
-        "ContentPropagator": propagator or producer,
-        "PropagateID": propagate_id or f"PROP-{now_tag}-{uuid.uuid4().hex[:8].upper()}",
-        "ReservedCode2": reserved2 or f"ts={now_tag}",
+        "ContentProducer": prod,
+        "ProduceID": pid,
+        "ReservedCode1": gb_ascii(reserved1 or f"model={model};std=GB45438-2025"),
+        "ContentPropagator": prod,
+        "PropagateID": pid,
+        "ReservedCode2": gb_ascii(reserved2 or f"ts={now_tag}"),
     }
 
 
@@ -277,36 +302,24 @@ def write_implicit_metadata(
     xmp_bytes = build_xmp_packet(aigc_record)
     ext = out.suffix.lower()
 
-    if ext == ".png":
-        pnginfo = PngImagePlugin.PngInfo()
-        aigc_ascii = json.dumps(aigc_record, ensure_ascii=True, separators=(",", ":"))
-        pnginfo.add_itxt("AIGC", aigc_json)
-        pnginfo.add_text("AIGC_JSON", aigc_ascii)
-        pnginfo.add_text("AI_Generated", "true")
-        pnginfo.add_text("XML:com.adobe.xmp", xmp_bytes.decode("utf-8"))
-        pnginfo.add_text("Software", "SAIG-AIGC-Mark/1.0 (GB 45438-2025)")
-        img.save(out, format="PNG", pnginfo=pnginfo)
-    elif ext in (".jpg", ".jpeg"):
+    # 标准 6.1 c)：一个文件只保留一个隐式标识 → 每种格式只写一个载体。
+    if ext in (".jpg", ".jpeg"):
         rgb = img.convert("RGB")
-        exif = rgb.getexif()
-        exif[270] = f"AIGC:{aigc_json}"  # ImageDescription
-        exif[305] = "SAIG-AIGC-Mark/1.0 (GB 45438-2025)"  # Software
         buf = io.BytesIO()
-        rgb.save(buf, format="JPEG", quality=94, subsampling=0, exif=exif.tobytes())
-        final_bytes = _inject_jpeg_segments(buf.getvalue(), xmp_bytes, aigc_json)
-        out.write_bytes(final_bytes)
+        rgb.save(buf, format="JPEG", quality=94, subsampling=0)
+        jb = buf.getvalue()
+        app1_payload = XMP_HEADER + xmp_bytes
+        seg = b"\xff\xe1" + struct.pack(">H", len(app1_payload) + 2) + app1_payload
+        pos = 2
+        if jb[2:4] == b"\xff\xe0":
+            pos = 4 + struct.unpack(">H", jb[4:6])[0]
+        out.write_bytes(jb[:pos] + seg + jb[pos:])
     elif ext == ".webp":
-        exif = img.getexif()
-        exif[270] = f"AIGC:{aigc_json}"
-        exif[305] = "SAIG-AIGC-Mark/1.0 (GB 45438-2025)"
-        img.save(out, format="WEBP", quality=92, exif=exif.tobytes(), xmp=xmp_bytes)
-    else:
-        # Default fallback to PNG
+        img.save(out, format="WEBP", quality=92, xmp=xmp_bytes)
+    else:  # PNG (default)
         pnginfo = PngImagePlugin.PngInfo()
         pnginfo.add_itxt("AIGC", aigc_json)
-        pnginfo.add_text("XML:com.adobe.xmp", xmp_bytes.decode("utf-8"))
-        img.save(out, format="PNG", pnginfo=pnginfo)
-
+        img.save(out if ext == ".png" else out.with_suffix(".png"), format="PNG", pnginfo=pnginfo)
     return aigc_record
 
 
@@ -333,13 +346,9 @@ def write_pdf_metadata(pdf_path: str | Path, aigc_record: dict[str, Any], out_pa
     aigc_json = json.dumps(aigc_record, ensure_ascii=False, separators=(",", ":"))
     kw = meta.get("/Keywords", "")
     if "AIGC" not in kw:
-        kw = (kw + "; " if kw else "") + "AIGC; AI生成合成内容"
+        kw = (kw + "; " if kw else "") + "AIGC"
     meta.update({"/AIGC": aigc_json, "/Keywords": kw, "/Creator": meta.get("/Creator") or CREATOR_TOOL})
     writer.add_metadata(meta)
-    try:
-        writer.xmp_metadata = build_xmp_packet(aigc_record)  # pypdf >= 4
-    except Exception:
-        pass
     tmp = out.with_suffix(out.suffix + ".tmp")
     with tmp.open("wb") as f:
         writer.write(f)
