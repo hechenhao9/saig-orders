@@ -1,0 +1,188 @@
+{
+ "images": [
+  {
+   "file": "images/sim_laying96.jpg",
+   "truth": "有人倒地",
+   "source": "Simuletic 合成 CCTV（CC BY 4.0）"
+  },
+  {
+   "file": "images/sim_laying72.jpg",
+   "truth": "有人倒地",
+   "source": "Simuletic 合成 CCTV（CC BY 4.0）"
+  },
+  {
+   "file": "images/sim_laying40.jpg",
+   "truth": "有人倒地",
+   "source": "Simuletic 合成 CCTV（CC BY 4.0）"
+  },
+  {
+   "file": "images/sim_laying13.jpg",
+   "truth": "有人倒地",
+   "source": "Simuletic 合成 CCTV（CC BY 4.0）"
+  },
+  {
+   "file": "images/dezan_fall032.jpg",
+   "truth": "有人倒地",
+   "source": "DeZan fall-detection 验证集（MIT）"
+  },
+  {
+   "file": "images/dezan_fall065.jpg",
+   "truth": "有人倒地",
+   "source": "DeZan fall-detection 验证集（MIT）"
+  },
+  {
+   "file": "images/dezan_not_fallen014.jpg",
+   "truth": "坐着，未倒地",
+   "source": "DeZan fall-detection 验证集（MIT）"
+  },
+  {
+   "file": "images/dezan_not_fallen009.jpg",
+   "truth": "坐着，未倒地",
+   "source": "DeZan fall-detection 验证集（MIT）"
+  },
+  {
+   "file": "images/coco229553_0.jpg",
+   "truth": "蹲着，未倒地",
+   "source": "COCO val2017（CC BY 4.0），人工标注"
+  },
+  {
+   "file": "images/coco9891_3.jpg",
+   "truth": "蹲着，未倒地",
+   "source": "COCO val2017（CC BY 4.0），人工标注"
+  },
+  {
+   "file": "images/coco78404_0.jpg",
+   "truth": "坐着，未倒地",
+   "source": "COCO val2017（CC BY 4.0），人工标注"
+  }
+ ],
+ "sequence": {
+  "title": "30 秒合成画面：路人倒地、旁人下蹲 7 秒、长椅上有人坐着",
+  "frames": [
+   {
+    "file": "seq/00.jpg",
+    "t": 0
+   },
+   {
+    "file": "seq/01.jpg",
+    "t": 1
+   },
+   {
+    "file": "seq/02.jpg",
+    "t": 2
+   },
+   {
+    "file": "seq/03.jpg",
+    "t": 3
+   },
+   {
+    "file": "seq/04.jpg",
+    "t": 4
+   },
+   {
+    "file": "seq/05.jpg",
+    "t": 5
+   },
+   {
+    "file": "seq/06.jpg",
+    "t": 6
+   },
+   {
+    "file": "seq/07.jpg",
+    "t": 7
+   },
+   {
+    "file": "seq/08.jpg",
+    "t": 8
+   },
+   {
+    "file": "seq/09.jpg",
+    "t": 9
+   },
+   {
+    "file": "seq/10.jpg",
+    "t": 10
+   },
+   {
+    "file": "seq/11.jpg",
+    "t": 11
+   },
+   {
+    "file": "seq/12.jpg",
+    "t": 12
+   },
+   {
+    "file": "seq/13.jpg",
+    "t": 13
+   },
+   {
+    "file": "seq/14.jpg",
+    "t": 14
+   },
+   {
+    "file": "seq/15.jpg",
+    "t": 15
+   },
+   {
+    "file": "seq/16.jpg",
+    "t": 16
+   },
+   {
+    "file": "seq/17.jpg",
+    "t": 17
+   },
+   {
+    "file": "seq/18.jpg",
+    "t": 18
+   },
+   {
+    "file": "seq/19.jpg",
+    "t": 19
+   },
+   {
+    "file": "seq/20.jpg",
+    "t": 20
+   },
+   {
+    "file": "seq/21.jpg",
+    "t": 21
+   },
+   {
+    "file": "seq/22.jpg",
+    "t": 22
+   },
+   {
+    "file": "seq/23.jpg",
+    "t": 23
+   },
+   {
+    "file": "seq/24.jpg",
+    "t": 24
+   },
+   {
+    "file": "seq/25.jpg",
+    "t": 25
+   },
+   {
+    "file": "seq/26.jpg",
+    "t": 26
+   },
+   {
+    "file": "seq/27.jpg",
+    "t": 27
+   },
+   {
+    "file": "seq/28.jpg",
+    "t": 28
+   },
+   {
+    "file": "seq/29.jpg",
+    "t": 29
+   }
+  ],
+  "truth": {
+   "fall_at": 6
+  }
+ },
+ "license": "Simuletic 合成 CCTV 样本 CC BY 4.0；DeZan fall-detection MIT；COCO val2017 CC BY 4.0。"
+}

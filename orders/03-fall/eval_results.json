@@ -1,0 +1,50 @@
+{
+ "generated": "2026-12-18 15:28",
+ "hardware": "x86_64 CPU，无 GPU",
+ "threshold": 0.4,
+ "stills": {
+  "dezan_val": {
+   "fallen": 70,
+   "caught": 67,
+   "not_fallen": 22,
+   "false_alarms": 0,
+   "missed": [
+    "fall013.jpg",
+    "fall015.jpg",
+    "fall056.jpg"
+   ]
+  },
+  "simuletic": {
+   "fallen": 111,
+   "caught": 111,
+   "not_fallen": 10,
+   "false_alarms": 0,
+   "missed": []
+  },
+  "blind_recall_pct": 98.3,
+  "blind_false_alarm_pct": 0.0,
+  "hard_negatives_cv": {
+   "people": 76,
+   "false_alarms": 0,
+   "false_alarm_pct": 0.0,
+   "by_kind": {
+    "other": "0/34",
+    "squat": "0/16",
+    "sit": "0/26"
+   },
+   "without_hard_negative_training": 7
+  }
+ },
+ "timelines": {
+  "hold_s": 10,
+  "fall_sequences": 30,
+  "alerted": 30,
+  "missed": 0,
+  "seconds_to_alert_max": 10,
+  "seconds_to_alert_mean": 10,
+  "sit_walk_sequences_25s": 19,
+  "false_alerts": 0,
+  "ms_mean": 183,
+  "ms_max": 304
+ }
+}

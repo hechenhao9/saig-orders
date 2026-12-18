@@ -57,11 +57,15 @@ def detect(img: Image.Image, classes: list[int] | None = None, conf: float = 0.2
     res = m.predict(arr, conf=conf, imgsz=(H, W), classes=classes, verbose=False)[0]
     ms = (time.perf_counter() - t0) * 1000
     out = []
-    for b in res.boxes:
+    kp = res.keypoints.data.cpu().numpy() if getattr(res, "keypoints", None) is not None else None
+    for i, b in enumerate(res.boxes):
         c = int(b.cls)
         x1, y1, x2, y2 = (min(float(v), lim) / s for v, lim in zip(b.xyxy[0], (w, h, w, h)))
-        out.append({"cls": c, "name": res.names.get(c, str(c)), "conf": round(float(b.conf), 3),
-                    "box": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)]})
+        d = {"cls": c, "name": res.names.get(c, str(c)), "conf": round(float(b.conf), 3),
+             "box": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)]}
+        if kp is not None:  # pose models: 17 COCO keypoints [x, y, visibility] in image pixels
+            d["kpts"] = [[round(float(x) / s, 1), round(float(y) / s, 1), round(float(v), 3)] for x, y, v in kp[i]]
+        out.append(d)
     return out, ms
 
 
