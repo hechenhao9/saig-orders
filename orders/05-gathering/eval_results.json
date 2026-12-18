@@ -1,0 +1,449 @@
+{
+ "generated": "2026-12-18 23:05",
+ "hardware": "x86_64 CPU，4 线程，无 GPU",
+ "model": "yolo11s.pt @960, conf 0.3",
+ "replay": {
+  "minutes": 60,
+  "step_s": 10,
+  "stills": 360,
+  "start": "2026-12-18（周五）16:00",
+  "whitelist_zone": "公交站候车区",
+  "whitelist_periods": [
+   {
+    "name": "放学接送",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "start": "16:30",
+    "end": "16:45"
+   },
+   {
+    "name": "周末集市",
+    "days": [
+     6,
+     7,
+     8
+    ],
+    "start": "10:00",
+    "end": "20:00"
+   }
+  ],
+  "holidays": [
+   "2027-01-01 元旦"
+  ]
+ },
+ "defaults": {
+  "eps_m": 1.8,
+  "min_people": 6,
+  "dwell_s": 90,
+  "surge_add": 6,
+  "surge_ratio": 1.5,
+  "slope_min": 5.0,
+  "recent_s": 60,
+  "base_s": 600,
+  "confirm": 1,
+  "cooldown_s": 300
+ },
+ "main": {
+  "alerts": 5,
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "side_alerts": 0,
+  "人数突增": {
+   "events": 2,
+   "detected": 2,
+   "recall_pct": 100.0,
+   "delay_s": [
+    43,
+    62
+   ]
+  },
+  "围聚": {
+   "events": 3,
+   "detected": 3,
+   "recall_pct": 100.0,
+   "delay_s": [
+    190,
+    147,
+    209
+   ]
+  },
+  "whitelist": [
+   {
+    "kind": "围聚",
+    "why": "白名单时段 放学接送 16:30–16:45",
+    "start_clock": "16:30",
+    "alarmed": false,
+    "recognised_and_suppressed": true
+   },
+   {
+    "kind": "人数突增",
+    "why": "白名单时段 放学接送 16:30–16:45",
+    "start_clock": "16:36",
+    "alarmed": false,
+    "recognised_and_suppressed": true
+   },
+   {
+    "kind": "围聚",
+    "why": "白名单区 公交站候车区",
+    "start_clock": "16:16",
+    "alarmed": false,
+    "recognised_and_suppressed": false
+   }
+  ],
+  "alert_list": [
+   {
+    "t": 420,
+    "clock": "16:07:00",
+    "kind": "围聚",
+    "n": 6,
+    "rule": "同一地点 6 人聚在 1.8 米内、停留 90 秒 ≥ 阈值 90 秒",
+    "where_m": [
+     -1.1,
+     15.8
+    ],
+    "match": "命中"
+   },
+   {
+    "t": 770,
+    "clock": "16:12:50",
+    "kind": "人数突增",
+    "n": 20,
+    "rule": "近 60 秒平均 18.2 人，比前 600 秒基线 12.0 人多 6.2 人（≥6），上升 7.8 人/分（≥5.0）",
+    "match": "命中"
+   },
+   {
+    "t": 1260,
+    "clock": "16:21:00",
+    "kind": "围聚",
+    "n": 8,
+    "rule": "同一地点 8 人聚在 1.8 米内、停留 90 秒 ≥ 阈值 90 秒",
+    "where_m": [
+     -5.6,
+     15.6
+    ],
+    "match": "命中"
+   },
+   {
+    "t": 2960,
+    "clock": "16:49:20",
+    "kind": "围聚",
+    "n": 13,
+    "rule": "同一地点 13 人聚在 1.8 米内、停留 200 秒 ≥ 阈值 90 秒",
+    "where_m": [
+     2.4,
+     11.2
+    ],
+    "match": "命中"
+   },
+   {
+    "t": 3220,
+    "clock": "16:53:40",
+    "kind": "人数突增",
+    "n": 23,
+    "rule": "近 60 秒平均 22.8 人，比前 600 秒基线 15.0 人多 7.8 人（≥6），上升 7.8 人/分（≥5.0）",
+    "match": "命中"
+   }
+  ]
+ },
+ "timing": {
+  "detector_ms_mean": 244,
+  "detector_ms_max": 1282,
+  "detector_ms_p95": 643,
+  "full_step_ms_mean": 180,
+  "full_step_ms_max": 337
+ },
+ "count_error_pct": 17.6,
+ "gt_events": [
+  {
+   "kind": "围聚",
+   "start_clock": "16:03:50",
+   "dur_s": 300,
+   "people": 8,
+   "should_alarm": true,
+   "why_not": ""
+  },
+  {
+   "kind": "人数突增",
+   "start_clock": "16:12:07",
+   "dur_s": 240,
+   "people": 16,
+   "should_alarm": true,
+   "why_not": ""
+  },
+  {
+   "kind": "围聚",
+   "start_clock": "16:18:33",
+   "dur_s": 300,
+   "people": 9,
+   "should_alarm": true,
+   "why_not": ""
+  },
+  {
+   "kind": "围聚",
+   "start_clock": "16:30:50",
+   "dur_s": 600,
+   "people": 10,
+   "should_alarm": false,
+   "why_not": "白名单时段 放学接送 16:30–16:45"
+  },
+  {
+   "kind": "人数突增",
+   "start_clock": "16:36:18",
+   "dur_s": 240,
+   "people": 20,
+   "should_alarm": false,
+   "why_not": "白名单时段 放学接送 16:30–16:45"
+  },
+  {
+   "kind": "围聚",
+   "start_clock": "16:45:51",
+   "dur_s": 300,
+   "people": 12,
+   "should_alarm": true,
+   "why_not": ""
+  },
+  {
+   "kind": "人数突增",
+   "start_clock": "16:52:38",
+   "dur_s": 240,
+   "people": 21,
+   "should_alarm": true,
+   "why_not": ""
+  },
+  {
+   "kind": "围聚",
+   "start_clock": "16:16:55",
+   "dur_s": 600,
+   "people": 8,
+   "should_alarm": false,
+   "why_not": "白名单区 公交站候车区"
+  }
+ ],
+ "distractors": "8 组路过人群（6–9 人结伴走过）、1 个慢速游览团（0.35 m/s）、3 次约 40 秒的短暂停留、3 名慢速闲逛者、7→12 人缓慢变化的背景人流",
+ "no_white": {
+  "alerts": 11,
+  "false_alarms": 4,
+  "false_alarms_per_hour": 4.0,
+  "side_alerts": 2,
+  "人数突增": {
+   "events": 2,
+   "detected": 2,
+   "recall_pct": 100.0,
+   "delay_s": [
+    53,
+    52
+   ]
+  },
+  "围聚": {
+   "events": 3,
+   "detected": 3,
+   "recall_pct": 100.0,
+   "delay_s": [
+    190,
+    147,
+    209
+   ]
+  },
+  "whitelist": [
+   {
+    "kind": "围聚",
+    "why": "白名单时段 放学接送 16:30–16:45",
+    "start_clock": "16:30",
+    "alarmed": true,
+    "recognised_and_suppressed": false
+   },
+   {
+    "kind": "人数突增",
+    "why": "白名单时段 放学接送 16:30–16:45",
+    "start_clock": "16:36",
+    "alarmed": true,
+    "recognised_and_suppressed": false
+   },
+   {
+    "kind": "围聚",
+    "why": "白名单区 公交站候车区",
+    "start_clock": "16:16",
+    "alarmed": true,
+    "recognised_and_suppressed": false
+   }
+  ]
+ },
+ "sweep": [
+  {
+   "dwell_s": 60,
+   "min_people": 5,
+   "围聚召回": 100.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 60,
+   "min_people": 6,
+   "围聚召回": 100.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 60,
+   "min_people": 8,
+   "围聚召回": 33.3,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 90,
+   "min_people": 5,
+   "围聚召回": 100.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 90,
+   "min_people": 6,
+   "围聚召回": 100.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 90,
+   "min_people": 8,
+   "围聚召回": 33.3,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 180,
+   "min_people": 5,
+   "围聚召回": 66.7,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 180,
+   "min_people": 6,
+   "围聚召回": 100.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  },
+  {
+   "dwell_s": 180,
+   "min_people": 8,
+   "围聚召回": 0.0,
+   "突增召回": 100.0,
+   "误报每小时": 0.0
+  }
+ ],
+ "seeds": [
+  {
+   "seed": 11,
+   "alerts": 8,
+   "false_alarms": 0,
+   "false_alarms_per_hour": 0.0,
+   "side_alerts": 4,
+   "人数突增": {
+    "events": 2,
+    "detected": 2,
+    "recall_pct": 100.0,
+    "delay_s": [
+     76,
+     86
+    ]
+   },
+   "围聚": {
+    "events": 3,
+    "detected": 2,
+    "recall_pct": 66.7,
+    "delay_s": [
+     182,
+     62
+    ]
+   },
+   "whitelist": [
+    {
+     "kind": "围聚",
+     "why": "白名单时段 放学接送 16:30–16:45",
+     "start_clock": "16:30",
+     "alarmed": false,
+     "recognised_and_suppressed": true
+    },
+    {
+     "kind": "人数突增",
+     "why": "白名单时段 放学接送 16:30–16:45",
+     "start_clock": "16:35",
+     "alarmed": false,
+     "recognised_and_suppressed": true
+    },
+    {
+     "kind": "围聚",
+     "why": "白名单区 公交站候车区",
+     "start_clock": "16:16",
+     "alarmed": false,
+     "recognised_and_suppressed": false
+    }
+   ]
+  },
+  {
+   "seed": 23,
+   "alerts": 7,
+   "false_alarms": 0,
+   "false_alarms_per_hour": 0.0,
+   "side_alerts": 2,
+   "人数突增": {
+    "events": 2,
+    "detected": 2,
+    "recall_pct": 100.0,
+    "delay_s": [
+     47,
+     70
+    ]
+   },
+   "围聚": {
+    "events": 3,
+    "detected": 3,
+    "recall_pct": 100.0,
+    "delay_s": [
+     211,
+     141,
+     145
+    ]
+   },
+   "whitelist": [
+    {
+     "kind": "围聚",
+     "why": "白名单时段 放学接送 16:30–16:45",
+     "start_clock": "16:31",
+     "alarmed": false,
+     "recognised_and_suppressed": true
+    },
+    {
+     "kind": "人数突增",
+     "why": "白名单时段 放学接送 16:30–16:45",
+     "start_clock": "16:35",
+     "alarmed": false,
+     "recognised_and_suppressed": true
+    },
+    {
+     "kind": "围聚",
+     "why": "白名单区 公交站候车区",
+     "start_clock": "16:16",
+     "alarmed": false,
+     "recognised_and_suppressed": false
+    }
+   ]
+  }
+ ],
+ "three_hours": {
+  "hours": 3,
+  "false_alarms": 0,
+  "false_alarms_per_hour": 0.0,
+  "surge_recall": "6/6",
+  "gather_recall": "8/9",
+  "whitelist_alarmed": 0,
+  "whitelist_events": 9
+ }
+}

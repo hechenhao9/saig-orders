@@ -1,0 +1,772 @@
+{
+ "coco": [
+  {
+   "file": "coco/191845.jpg",
+   "persons_labelled": 14
+  },
+  {
+   "file": "coco/114884.jpg",
+   "persons_labelled": 13
+  },
+  {
+   "file": "coco/143961.jpg",
+   "persons_labelled": 14
+  },
+  {
+   "file": "coco/153011.jpg",
+   "persons_labelled": 9
+  }
+ ],
+ "sequences": {
+  "gather": {
+   "title": "围聚：9 人陆续聚到同一处并停留",
+   "frames": [
+    {
+     "file": "gather/00.jpg",
+     "t": 0
+    },
+    {
+     "file": "gather/01.jpg",
+     "t": 10
+    },
+    {
+     "file": "gather/02.jpg",
+     "t": 20
+    },
+    {
+     "file": "gather/03.jpg",
+     "t": 30
+    },
+    {
+     "file": "gather/04.jpg",
+     "t": 40
+    },
+    {
+     "file": "gather/05.jpg",
+     "t": 50
+    },
+    {
+     "file": "gather/06.jpg",
+     "t": 60
+    },
+    {
+     "file": "gather/07.jpg",
+     "t": 70
+    },
+    {
+     "file": "gather/08.jpg",
+     "t": 80
+    },
+    {
+     "file": "gather/09.jpg",
+     "t": 90
+    },
+    {
+     "file": "gather/10.jpg",
+     "t": 100
+    },
+    {
+     "file": "gather/11.jpg",
+     "t": 110
+    },
+    {
+     "file": "gather/12.jpg",
+     "t": 120
+    },
+    {
+     "file": "gather/13.jpg",
+     "t": 130
+    },
+    {
+     "file": "gather/14.jpg",
+     "t": 140
+    },
+    {
+     "file": "gather/15.jpg",
+     "t": 150
+    },
+    {
+     "file": "gather/16.jpg",
+     "t": 160
+    },
+    {
+     "file": "gather/17.jpg",
+     "t": 170
+    },
+    {
+     "file": "gather/18.jpg",
+     "t": 180
+    },
+    {
+     "file": "gather/19.jpg",
+     "t": 190
+    },
+    {
+     "file": "gather/20.jpg",
+     "t": 200
+    },
+    {
+     "file": "gather/21.jpg",
+     "t": 210
+    },
+    {
+     "file": "gather/22.jpg",
+     "t": 220
+    },
+    {
+     "file": "gather/23.jpg",
+     "t": 230
+    }
+   ],
+   "start": "2026-12-18T16:05:00",
+   "cfg": {
+    "zones": [
+     {
+      "name": "公交站候车区",
+      "type": "white",
+      "pts": [
+       [
+        110,
+        685
+       ],
+       [
+        431,
+        685
+       ],
+       [
+        449,
+        506
+       ],
+       [
+        131,
+        506
+       ]
+      ]
+     }
+    ],
+    "periods": [
+     {
+      "name": "放学接送",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "start": "16:30",
+      "end": "16:45"
+     },
+     {
+      "name": "周末集市",
+      "days": [
+       6,
+       7,
+       8
+      ],
+      "start": "10:00",
+      "end": "20:00"
+     }
+    ]
+   },
+   "expect": "提示 1 次（围聚）"
+  },
+  "surge": {
+   "title": "人数突增：20 秒内涌入 18 人",
+   "frames": [
+    {
+     "file": "surge/00.jpg",
+     "t": 0
+    },
+    {
+     "file": "surge/01.jpg",
+     "t": 10
+    },
+    {
+     "file": "surge/02.jpg",
+     "t": 20
+    },
+    {
+     "file": "surge/03.jpg",
+     "t": 30
+    },
+    {
+     "file": "surge/04.jpg",
+     "t": 40
+    },
+    {
+     "file": "surge/05.jpg",
+     "t": 50
+    },
+    {
+     "file": "surge/06.jpg",
+     "t": 60
+    },
+    {
+     "file": "surge/07.jpg",
+     "t": 70
+    },
+    {
+     "file": "surge/08.jpg",
+     "t": 80
+    },
+    {
+     "file": "surge/09.jpg",
+     "t": 90
+    },
+    {
+     "file": "surge/10.jpg",
+     "t": 100
+    },
+    {
+     "file": "surge/11.jpg",
+     "t": 110
+    },
+    {
+     "file": "surge/12.jpg",
+     "t": 120
+    },
+    {
+     "file": "surge/13.jpg",
+     "t": 130
+    },
+    {
+     "file": "surge/14.jpg",
+     "t": 140
+    },
+    {
+     "file": "surge/15.jpg",
+     "t": 150
+    },
+    {
+     "file": "surge/16.jpg",
+     "t": 160
+    },
+    {
+     "file": "surge/17.jpg",
+     "t": 170
+    },
+    {
+     "file": "surge/18.jpg",
+     "t": 180
+    },
+    {
+     "file": "surge/19.jpg",
+     "t": 190
+    },
+    {
+     "file": "surge/20.jpg",
+     "t": 200
+    },
+    {
+     "file": "surge/21.jpg",
+     "t": 210
+    },
+    {
+     "file": "surge/22.jpg",
+     "t": 220
+    },
+    {
+     "file": "surge/23.jpg",
+     "t": 230
+    }
+   ],
+   "start": "2026-12-18T16:05:00",
+   "cfg": {
+    "zones": [
+     {
+      "name": "公交站候车区",
+      "type": "white",
+      "pts": [
+       [
+        110,
+        685
+       ],
+       [
+        431,
+        685
+       ],
+       [
+        449,
+        506
+       ],
+       [
+        131,
+        506
+       ]
+      ]
+     }
+    ],
+    "periods": [
+     {
+      "name": "放学接送",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "start": "16:30",
+      "end": "16:45"
+     },
+     {
+      "name": "周末集市",
+      "days": [
+       6,
+       7,
+       8
+      ],
+      "start": "10:00",
+      "end": "20:00"
+     }
+    ]
+   },
+   "expect": "提示 1 次（人数突增）"
+  },
+  "pass": {
+   "title": "路过人群和短暂停留（不应提示）",
+   "frames": [
+    {
+     "file": "pass/00.jpg",
+     "t": 0
+    },
+    {
+     "file": "pass/01.jpg",
+     "t": 10
+    },
+    {
+     "file": "pass/02.jpg",
+     "t": 20
+    },
+    {
+     "file": "pass/03.jpg",
+     "t": 30
+    },
+    {
+     "file": "pass/04.jpg",
+     "t": 40
+    },
+    {
+     "file": "pass/05.jpg",
+     "t": 50
+    },
+    {
+     "file": "pass/06.jpg",
+     "t": 60
+    },
+    {
+     "file": "pass/07.jpg",
+     "t": 70
+    },
+    {
+     "file": "pass/08.jpg",
+     "t": 80
+    },
+    {
+     "file": "pass/09.jpg",
+     "t": 90
+    },
+    {
+     "file": "pass/10.jpg",
+     "t": 100
+    },
+    {
+     "file": "pass/11.jpg",
+     "t": 110
+    },
+    {
+     "file": "pass/12.jpg",
+     "t": 120
+    },
+    {
+     "file": "pass/13.jpg",
+     "t": 130
+    },
+    {
+     "file": "pass/14.jpg",
+     "t": 140
+    },
+    {
+     "file": "pass/15.jpg",
+     "t": 150
+    },
+    {
+     "file": "pass/16.jpg",
+     "t": 160
+    },
+    {
+     "file": "pass/17.jpg",
+     "t": 170
+    },
+    {
+     "file": "pass/18.jpg",
+     "t": 180
+    },
+    {
+     "file": "pass/19.jpg",
+     "t": 190
+    }
+   ],
+   "start": "2026-12-18T16:05:00",
+   "cfg": {
+    "zones": [
+     {
+      "name": "公交站候车区",
+      "type": "white",
+      "pts": [
+       [
+        110,
+        685
+       ],
+       [
+        431,
+        685
+       ],
+       [
+        449,
+        506
+       ],
+       [
+        131,
+        506
+       ]
+      ]
+     }
+    ],
+    "periods": [
+     {
+      "name": "放学接送",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "start": "16:30",
+      "end": "16:45"
+     },
+     {
+      "name": "周末集市",
+      "days": [
+       6,
+       7,
+       8
+      ],
+      "start": "10:00",
+      "end": "20:00"
+     }
+    ]
+   },
+   "expect": "不提示"
+  },
+  "zone": {
+   "title": "白名单区：公交站 8 人候车（不应提示）",
+   "frames": [
+    {
+     "file": "zone/00.jpg",
+     "t": 0
+    },
+    {
+     "file": "zone/01.jpg",
+     "t": 10
+    },
+    {
+     "file": "zone/02.jpg",
+     "t": 20
+    },
+    {
+     "file": "zone/03.jpg",
+     "t": 30
+    },
+    {
+     "file": "zone/04.jpg",
+     "t": 40
+    },
+    {
+     "file": "zone/05.jpg",
+     "t": 50
+    },
+    {
+     "file": "zone/06.jpg",
+     "t": 60
+    },
+    {
+     "file": "zone/07.jpg",
+     "t": 70
+    },
+    {
+     "file": "zone/08.jpg",
+     "t": 80
+    },
+    {
+     "file": "zone/09.jpg",
+     "t": 90
+    },
+    {
+     "file": "zone/10.jpg",
+     "t": 100
+    },
+    {
+     "file": "zone/11.jpg",
+     "t": 110
+    },
+    {
+     "file": "zone/12.jpg",
+     "t": 120
+    },
+    {
+     "file": "zone/13.jpg",
+     "t": 130
+    },
+    {
+     "file": "zone/14.jpg",
+     "t": 140
+    },
+    {
+     "file": "zone/15.jpg",
+     "t": 150
+    },
+    {
+     "file": "zone/16.jpg",
+     "t": 160
+    },
+    {
+     "file": "zone/17.jpg",
+     "t": 170
+    },
+    {
+     "file": "zone/18.jpg",
+     "t": 180
+    },
+    {
+     "file": "zone/19.jpg",
+     "t": 190
+    },
+    {
+     "file": "zone/20.jpg",
+     "t": 200
+    },
+    {
+     "file": "zone/21.jpg",
+     "t": 210
+    },
+    {
+     "file": "zone/22.jpg",
+     "t": 220
+    },
+    {
+     "file": "zone/23.jpg",
+     "t": 230
+    }
+   ],
+   "start": "2026-12-18T16:05:00",
+   "cfg": {
+    "zones": [
+     {
+      "name": "公交站候车区",
+      "type": "white",
+      "pts": [
+       [
+        110,
+        685
+       ],
+       [
+        431,
+        685
+       ],
+       [
+        449,
+        506
+       ],
+       [
+        131,
+        506
+       ]
+      ]
+     }
+    ],
+    "periods": [
+     {
+      "name": "放学接送",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "start": "16:30",
+      "end": "16:45"
+     },
+     {
+      "name": "周末集市",
+      "days": [
+       6,
+       7,
+       8
+      ],
+      "start": "10:00",
+      "end": "20:00"
+     }
+    ]
+   },
+   "expect": "不提示（删掉白名单区再跑会提示）"
+  },
+  "time": {
+   "title": "白名单时段：同一段围聚发生在 16:32 放学接送时段",
+   "frames": [
+    {
+     "file": "gather/00.jpg",
+     "t": 0
+    },
+    {
+     "file": "gather/01.jpg",
+     "t": 10
+    },
+    {
+     "file": "gather/02.jpg",
+     "t": 20
+    },
+    {
+     "file": "gather/03.jpg",
+     "t": 30
+    },
+    {
+     "file": "gather/04.jpg",
+     "t": 40
+    },
+    {
+     "file": "gather/05.jpg",
+     "t": 50
+    },
+    {
+     "file": "gather/06.jpg",
+     "t": 60
+    },
+    {
+     "file": "gather/07.jpg",
+     "t": 70
+    },
+    {
+     "file": "gather/08.jpg",
+     "t": 80
+    },
+    {
+     "file": "gather/09.jpg",
+     "t": 90
+    },
+    {
+     "file": "gather/10.jpg",
+     "t": 100
+    },
+    {
+     "file": "gather/11.jpg",
+     "t": 110
+    },
+    {
+     "file": "gather/12.jpg",
+     "t": 120
+    },
+    {
+     "file": "gather/13.jpg",
+     "t": 130
+    },
+    {
+     "file": "gather/14.jpg",
+     "t": 140
+    },
+    {
+     "file": "gather/15.jpg",
+     "t": 150
+    },
+    {
+     "file": "gather/16.jpg",
+     "t": 160
+    },
+    {
+     "file": "gather/17.jpg",
+     "t": 170
+    },
+    {
+     "file": "gather/18.jpg",
+     "t": 180
+    },
+    {
+     "file": "gather/19.jpg",
+     "t": 190
+    },
+    {
+     "file": "gather/20.jpg",
+     "t": 200
+    },
+    {
+     "file": "gather/21.jpg",
+     "t": 210
+    },
+    {
+     "file": "gather/22.jpg",
+     "t": 220
+    },
+    {
+     "file": "gather/23.jpg",
+     "t": 230
+    }
+   ],
+   "start": "2026-12-18T16:32:00",
+   "cfg": {
+    "zones": [
+     {
+      "name": "公交站候车区",
+      "type": "white",
+      "pts": [
+       [
+        110,
+        685
+       ],
+       [
+        431,
+        685
+       ],
+       [
+        449,
+        506
+       ],
+       [
+        131,
+        506
+       ]
+      ]
+     }
+    ],
+    "periods": [
+     {
+      "name": "放学接送",
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "start": "16:30",
+      "end": "16:45"
+     },
+     {
+      "name": "周末集市",
+      "days": [
+       6,
+       7,
+       8
+      ],
+      "start": "10:00",
+      "end": "20:00"
+     }
+    ]
+   },
+   "expect": "识别到但按白名单时段抑制"
+  }
+ },
+ "license": "COCO val2017 图片：CC BY 4.0 等（见 COCO 官网 Terms of Use）；合成序列由 COCO 人物抠图粘贴到程序绘制的街景，画面标“合成示意”。"
+}
