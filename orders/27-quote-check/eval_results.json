@@ -48,8 +48,8 @@
   "found_rate": 0.9995,
   "trials_ge4_of5": 1.0,
   "trials_5_of5": 0.9975,
-  "median_ms": 34.5,
-  "max_ms": 64.9
+  "median_ms": 31.4,
+  "max_ms": 50.4
  },
  "per_mutation": {
   "qty": {

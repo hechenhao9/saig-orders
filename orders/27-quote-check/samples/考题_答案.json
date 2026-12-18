@@ -15,18 +15,18 @@
   "mutation": "extra",
   "name": "多加一项点位清单里没有的",
   "target": "LED-01",
-  "line": "extra"
+  "line": "LED 拼接屏租赁"
  },
  {
   "mutation": "mgmt",
   "name": "管理费算错",
   "target": "mgmt",
-  "line": "管理费"
+  "line": ""
  },
  {
   "mutation": "total",
   "name": "价税合计写错",
   "target": "total",
-  "line": "价税合计"
+  "line": ""
  }
 ]

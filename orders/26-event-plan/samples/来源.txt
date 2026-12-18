@@ -1,0 +1,3 @@
+现场照片_多功能厅.jpg、现场照片_小剧场.jpg：MIT Indoor Scene Recognition（Quattoni & Torralba, CVPR 2009）公开数据集，
+经 Hugging Face Voxel51/IndoorSceneRecognition 获取，仅作演示“现场照片合成”功能。正式使用请上传客户或现场实拍照片。
+平面图：由 common/fengniao/venue.py 按示例场地尺寸绘制（自拟场地）。

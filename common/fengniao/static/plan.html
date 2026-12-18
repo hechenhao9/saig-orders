@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#26 活动布置方案智能体 · 蜂鸟活动工作台</title>
+<link rel="stylesheet" href="/common/saig.css">
+<link rel="stylesheet" href="/fn/fn.css">
+<script type="importmap">{"imports":{"three":"/fn/vendor/three.module.min.js"}}</script>
+<style>
+.lay{display:grid;grid-template-columns:390px minmax(0,1fr);gap:14px;max-width:1640px;margin:auto;padding:14px 18px}
+@media (max-width:1100px){.lay{grid-template-columns:1fr}}
+textarea{width:100%;min-height:118px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 9px;font-size:12px}
+.chip b{color:#0f766e;font-weight:600}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:2px;border:1px solid #0002}
+.qs{margin:8px 0 0;padding-left:18px;font-size:12px;color:#92400e}
+.vf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vf label{font-size:12px;color:var(--mute)}
+.vf input{width:100%}
+table.mini td,table.mini th{padding:3px 4px;font-size:12px}
+table.mini input,table.mini select{width:64px;padding:2px 4px}
+.go{width:100%;font-size:16px;padding:11px;margin-top:6px}
+.timer{font-size:13px;color:var(--mute);margin-top:6px;text-align:center}
+.timer b{color:#0f766e;font-size:20px}
+.kpis{grid-template-columns:repeat(5,1fr)}
+#svgbox{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:76vh}
+#svgbox svg{width:100%;height:auto;display:block;user-select:none}
+#svgbox .pt{cursor:grab}
+#svgbox.dragging .pt{cursor:grabbing}
+.ptinfo{font-size:13px;margin-top:8px;min-height:34px}
+.view3d{position:relative;background:#111;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+.view3d canvas{width:100%!important;height:100%!important;display:block}
+.view3d .mark{position:absolute;left:10px;top:10px;background:#000a;color:#fff;font-size:12px;padding:3px 9px;border-radius:6px;pointer-events:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.gallery figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.gallery img{width:100%;display:block;cursor:zoom-in}
+.gallery figcaption{font-size:12px;padding:4px 8px;color:var(--mute)}
+#photoCv{max-width:100%;border-radius:8px;cursor:crosshair;display:block;background:#111}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}
+.log li{font-size:13px;margin:3px 0}
+.zoom{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50}
+.zoom img{max-width:94vw;max-height:94vh}
+.pkg li{margin:4px 0}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.steps span{font-size:12px;border-radius:6px;padding:2px 8px;background:#f1f5f9;color:#64748b}
+.steps span.done{background:#dcfce7;color:#166534}.steps span.run{background:#fef3c7;color:#92400e}
+</style>
+</head>
+<body>
+<div class="lay">
+<aside>
+  <div class="card">
+    <h2>① 客户需求 <span class="note">直接粘贴客户发来的话</span></h2>
+    <textarea id="brief" placeholder="例：12月20日在 SAIG 主会场办开幕式，150 人左右，主色科技蓝，预算 8 万，需要签到和拍照墙……"></textarea>
+    <div class="row"><button id="ex1">示例：开幕式 150 人</button><button id="ex2">示例：答谢晚宴 60 人</button></div>
+    <div class="chips" id="parsed"></div>
+    <ul class="qs" id="qs"></ul>
+  </div>
+  <div class="card">
+    <h2>② 场地 <span class="note">平面图 + 尺寸</span></h2>
+    <div class="row">
+      <select id="vsrc" style="width:100%"></select>
+    </div>
+    <div id="upbox" style="display:none">
+      <div class="row"><label class="btn">选择平面图<input id="planfile" type="file" accept="image/*" hidden></label>
+        <label>房间实际宽度 <input id="realw" type="number" value="24" step="0.1" style="width:64px"> m</label>
+        <button id="detect">识别</button></div>
+      <div class="note">支持黑白线稿平面图（CAD 导出、手绘扫描）：自动识别墙、柱和门洞，再按实际宽度换算毫米。识别后可在下面改。</div>
+    </div>
+    <canvas id="planCv" style="width:100%;margin-top:6px;border-radius:8px;border:1px solid var(--line)"></canvas>
+    <div class="vf" style="margin-top:8px">
+      <div><label>宽（东西，m）</label><input id="vw" type="number" step="0.1"></div>
+      <div><label>深（南北，m）</label><input id="vd" type="number" step="0.1"></div>
+      <div><label>层高（m）</label><input id="vh" type="number" step="0.1"></div>
+    </div>
+    <div style="margin-top:8px"><b style="font-size:13px">出入口</b> <span class="note">位置从墙的西端/北端量起</span>
+      <table class="mini"><thead><tr><th>墙</th><th>位置 m</th><th>宽 m</th><th>主入口</th><th></th></tr></thead><tbody id="doors"></tbody></table>
+      <button id="addDoor" style="font-size:12px">+ 出入口</button></div>
+    <div style="margin-top:8px"><b style="font-size:13px">结构柱</b> <span class="note">每行：x, y, 边长（m）</span>
+      <textarea id="cols" style="min-height:52px;font-size:12px"></textarea></div>
+  </div>
+  <button class="primary fnp go" id="go">生成方案（点位图 · 效果图 · 物料 · 报价）</button>
+  <label class="row note" style="justify-content:center"><input type="checkbox" id="slim"> 超预算时自动精简</label>
+  <div class="timer" id="timer"></div>
+  <div class="steps" id="steps"></div>
+</aside>
+<section>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="k-pts">–</div><div class="l">点位</div></div>
+    <div class="kpi"><div class="v" id="k-seats">–</div><div class="l">座位 / 来宾</div></div>
+    <div class="kpi"><div class="v" id="k-chk">–</div><div class="l">场地校验通过</div></div>
+    <div class="kpi"><div class="v" id="k-total">–</div><div class="l">价税合计（元）</div></div>
+    <div class="kpi"><div class="v" id="k-time">–</div><div class="l">出齐用时</div></div>
+  </div>
+  <div class="card">
+    <div class="tabs" id="tabs">
+      <button data-t="plan" class="on">点位图</button><button data-t="r3d">效果图</button><button data-t="bom">物料清单</button>
+      <button data-t="quote">报价单</button><button data-t="chk">校验与过程</button><button data-t="pkg">方案包</button>
+    </div>
+    <div data-p="plan">
+      <div class="row">
+        <label><input type="checkbox" id="keep" checked> 显示出入口 1.5m 净空</label>
+        <span class="note">拖动任一点位即可微调，松手后自动重新校验、出清单和报价；点一下看详情</span>
+        <span style="margin-left:auto"></span>
+        <a class="btn" id="dl-png">PNG</a><a class="btn" id="dl-svg">SVG</a><a class="btn" id="dl-dxf">DXF（CAD）</a>
+      </div>
+      <div id="planWarn"></div>
+      <div id="svgbox"></div>
+      <div class="ptinfo" id="ptinfo"></div>
+    </div>
+    <div data-p="r3d" hidden>
+      <div class="row">
+        <button data-v="entry">入口看舞台</button><button data-v="stage">舞台看观众</button><button data-v="bird">鸟瞰</button><button data-v="sign">签到区</button>
+        <span class="note">鼠标可拖动旋转、滚轮缩放</span>
+        <button class="fnp" id="cap" style="margin-left:auto">保存四个视角为效果图</button>
+      </div>
+      <div class="view3d" id="v3"><span class="mark">效果示意图 · 非实景 · 尺寸以点位图为准</span></div>
+      <div class="card" style="margin-top:12px;background:#f8fafc">
+        <h2>现场照片合成 <span class="note">把背景板画面贴到客户发来的现场照片上</span></h2>
+        <div class="row">
+          <label class="btn">上传现场照片<input id="vphoto" type="file" accept="image/*" hidden></label>
+          <select id="photoSel" style="width:auto"></select>
+          <select id="compItem" style="width:auto"></select>
+          <span class="note" id="quadHint">在照片上依次点 4 个角：左上 → 右上 → 右下 → 左下</span>
+          <button id="quadClear">重点</button><button class="fnp" id="comp" disabled>合成</button>
+        </div>
+        <canvas id="photoCv"></canvas>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+    <div data-p="bom" hidden>
+      <div class="row"><span class="note">数量、尺寸由点位自动汇总；印刷物料的出血和文件见 #29</span><a class="btn" id="dl-bom" style="margin-left:auto">下载物料清单 Excel</a></div>
+      <table id="bomT"></table>
+    </div>
+    <div data-p="quote" hidden>
+      <div class="row"><span class="note" id="qnote"></span><span style="margin-left:auto"></span>
+        <a class="btn" href="/quote">去 #27 核对 / 改价格表</a><a class="btn" id="dl-quote">下载报价单 Excel</a></div>
+      <div id="advice"></div>
+      <table id="quoteT"></table>
+      <div id="tot" style="margin-top:10px"></div>
+    </div>
+    <div data-p="chk" hidden>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div><h2>场地与规范校验</h2><div id="checks"></div><div id="warns" style="margin-top:8px"></div></div>
+        <div><h2>智能体过程</h2><ol class="log" id="log"></ol></div>
+      </div>
+    </div>
+    <div data-p="pkg" hidden>
+      <h2>一键发客户</h2>
+      <ul class="pkg">
+        <li>01 方案书 PDF：封面效果图、点位图、效果图、物料画面初稿、物料清单、报价单</li>
+        <li>02 点位图：PNG / SVG / <b>DXF（设计师可在 CAD 里继续改）</b></li>
+        <li>03 效果图：三维示意多视角 + 现场照片合成，全部标注“效果示意”</li>
+        <li>04 物料清单、05 报价单：Excel，可直接改</li>
+        <li>06 物料画面初稿：每个印刷物料一张，尺寸与物料清单一致</li>
+      </ul>
+      <div class="row"><a class="btn fnp" id="dl-zip">下载方案包 ZIP</a><a class="btn" id="dl-pdf">只下载方案书 PDF</a></div>
+      <p class="note">同一份项目数据直接流到 #27 报价核算、#28 施工打卡（点位码）和 #29 印刷文件，不用重新录入。</p>
+    </div>
+  </div>
+</section>
+</div>
+<div class="zoom" id="zoom"><img></div>
+<script src="/fn/fn.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from '/fn/vendor/OrbitControls.js';
+const $ = FN.$, esc = FN.esc;
+let P = null, venues = [], curVenue = null, detected = null, t0 = null;
+const WALLS = {N: '北', E: '东', S: '南', W: '西'};
+
+// ---------- tabs
+$('#tabs').onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('[data-p]').forEach(d => d.hidden = d.dataset.p !== t);
+  if (t === 'r3d') { V.resize(); V.render(); }
+};
+const showTab = t => $(`#tabs button[data-t=${t}]`).click();
+
+// ---------- brief
+let parseTimer;
+$('#brief').oninput = () => { clearTimeout(parseTimer); parseTimer = setTimeout(parseBrief, 300); };
+async function parseBrief() {
+  const b = await FN.post('/api/brief/parse', {text: $('#brief').value});
+  const typ = b.type_name, cols = b.colors.map(c => `<span class="sw" style="background:${c}"></span>`).join('');
+  const needs = {signin: '签到', photowall: '拍照墙', tea: '茶歇', carpet: '红毯', roadguide: '路引', flags: '吊旗', livestream: '直播'};
+  $('#parsed').innerHTML = [
+    ['类型', typ], ['人数', b.guests], ['标题', b.title], ['日期', b.date || '待定'], ['主色', cols + (b.color_names || []).join('/')],
+    ['风格', b.style], ['预算', b.budget_fen ? FN.yuan(b.budget_fen) + ' 元' : '未给'], ['需要', b.needs.map(n => needs[n] || n).join('、')],
+  ].map(([k, v]) => `<span class="chip">${k} <b>${k === '主色' ? v : esc(v)}</b></span>`).join('');
+  $('#qs').innerHTML = b.questions.length ? '<b>智能体会追问客户（已先按括号里的默认值出方案）：</b>' + b.questions.map(q => `<li>${esc(q)}</li>`).join('') : '';
+  return b;
+}
+
+// ---------- venue
+async function loadVenues() {
+  venues = await FN.api('/api/venues');
+  $('#vsrc').innerHTML = venues.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('') + '<option value="upload">上传我的平面图…</option>';
+  $('#vsrc').onchange = () => pickVenue($('#vsrc').value);
+}
+function pickVenue(id) {
+  $('#upbox').style.display = id === 'upload' ? '' : 'none';
+  if (id === 'upload') { curVenue = null; return; }
+  const v = venues.find(x => x.id === id);
+  setVenueForm(v);
+  drawPlanImage(`/api/venues/${id}/plan.png`, null);
+}
+function setVenueForm(v) {
+  curVenue = JSON.parse(JSON.stringify(v));
+  $('#vw').value = v.width / 1000; $('#vd').value = v.depth / 1000; $('#vh').value = (v.height || 4500) / 1000;
+  $('#doors').innerHTML = '';
+  (v.doors || []).forEach(addDoorRow);
+  $('#cols').value = (v.columns || []).map(c => `${c.x / 1000}, ${c.y / 1000}, ${c.w / 1000}`).join('\n');
+}
+function addDoorRow(d = {wall: 'S', offset: 3000, width: 1800}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><select>${Object.entries(WALLS).map(([k, n]) => `<option value="${k}" ${k === d.wall ? 'selected' : ''}>${n}墙</option>`).join('')}</select></td>
+    <td><input type="number" step="0.1" value="${d.offset / 1000}"></td><td><input type="number" step="0.1" value="${d.width / 1000}"></td>
+    <td><input type="radio" name="main" ${d.main ? 'checked' : ''}></td><td><button style="font-size:11px;padding:1px 6px">删</button></td>`;
+  tr.querySelector('button').onclick = () => tr.remove();
+  $('#doors').appendChild(tr);
+}
+$('#addDoor').onclick = () => addDoorRow();
+function venueFromForm() {
+  const v = {...(curVenue || {name: '上传的平面图'})};
+  v.width = Math.round(+$('#vw').value * 1000); v.depth = Math.round(+$('#vd').value * 1000); v.height = Math.round(+$('#vh').value * 1000);
+  v.doors = [...$('#doors').children].map((tr, k) => {
+    const i = tr.querySelectorAll('input,select'), old = (curVenue && curVenue.doors && curVenue.doors[k]) || {};
+    return {wall: i[0].value, offset: Math.round(+i[1].value * 1000), width: Math.round(+i[2].value * 1000), main: i[3].checked,
+            name: i[3].checked ? '主入口' : (old.name && old.name !== '主入口' ? old.name : '出入口')};
+  });
+  if (v.doors.length && !v.doors.some(d => d.main)) { v.doors[0].main = true; v.doors[0].name = '主入口'; }
+  v.columns = $('#cols').value.split('\n').map(l => l.split(/[,，\s]+/).map(Number)).filter(a => a.length >= 2 && a.every(n => !isNaN(n)))
+    .map(([x, y, s]) => ({x: Math.round(x * 1000), y: Math.round(y * 1000), w: Math.round((s || 0.6) * 1000), h: Math.round((s || 0.6) * 1000)}));
+  return v;
+}
+function drawPlanImage(src, det) {
+  const cv = $('#planCv'), g = cv.getContext('2d'), im = new Image();
+  im.onload = () => {
+    cv.width = im.naturalWidth; cv.height = im.naturalHeight; g.drawImage(im, 0, 0);
+    if (det) {
+      g.lineWidth = Math.max(3, cv.width / 300);
+      const [x, y, w, h] = det.room_px; g.strokeStyle = '#16a34a'; g.strokeRect(x, y, w, h);
+      g.strokeStyle = '#dc2626'; det.columns_px.forEach(([a, b, c, d]) => g.strokeRect(a - 3, b - 3, c + 6, d + 6));
+      g.strokeStyle = '#2563eb';
+      det.doors_px.forEach(d => { const [a, b] = d.px; g.beginPath();
+        if (d.wall === 'N' || d.wall === 'S') { const yy = d.wall === 'N' ? y : y + h; g.moveTo(x + a, yy); g.lineTo(x + b, yy); }
+        else { const xx = d.wall === 'W' ? x : x + w; g.moveTo(xx, y + a); g.lineTo(xx, y + b); } g.stroke(); });
+    }
+  };
+  im.src = src;
+}
+$('#detect').onclick = async () => {
+  const f = $('#planfile').files[0]; if (!f) return FN.toast('先选平面图');
+  const fd = new FormData(); fd.append('file', f); fd.append('width_mm', +$('#realw').value * 1000);
+  try {
+    const det = await FN.api('/api/venues/detect', {method: 'POST', body: fd});
+    detected = det; setVenueForm({...det.venue, name: f.name.replace(/\.\w+$/, '')});
+    drawPlanImage(URL.createObjectURL(f), det);
+    FN.toast(`识别到房间 ${det.venue.width / 1000}×${det.venue.depth / 1000}m、${det.venue.columns.length} 根柱、${det.venue.doors.length} 个门洞`);
+  } catch (e) { FN.toast(e.message, 5000); }
+};
+$('#planfile').onchange = () => { const f = $('#planfile').files[0]; if (f) drawPlanImage(URL.createObjectURL(f), null); };
+
+$('#ex1').onclick = () => { $('#vsrc').value = 'saig-hall'; pickVenue('saig-hall'); $('#brief').value = venues[0].brief; parseBrief(); };
+$('#ex2').onclick = () => { $('#vsrc').value = 'riverside-hall'; pickVenue('riverside-hall'); $('#brief').value = venues[1].brief; parseBrief(); };
+
+// ---------- run the agent
+const STEPS = ['理解需求', '读场地', '布局与校验', '物料与报价', '效果图', '方案包就绪'];
+function steps(i) { $('#steps').innerHTML = STEPS.map((s, k) => `<span class="${k < i ? 'done' : k === i ? 'run' : ''}">${k < i ? '✓ ' : ''}${s}</span>`).join(''); }
+let tick;
+$('#go').onclick = async () => {
+  if (!$('#brief').value.trim()) return FN.toast('先填客户需求');
+  const v = venueFromForm();
+  if (!v.width || !v.depth) return FN.toast('场地缺少宽和深');
+  if (!v.doors.length) return FN.toast('至少要有一个出入口');
+  t0 = performance.now(); $('#go').disabled = true;
+  clearInterval(tick); tick = setInterval(() => $('#timer').innerHTML = `已用 <b>${((performance.now() - t0) / 1000).toFixed(1)}</b> 秒`, 100);
+  try {
+    steps(0); await parseBrief(); steps(1);
+    const p = await FN.post('/api/projects', {venue: v, text: $('#brief').value, slim: $('#slim').checked, started: Date.now() / 1000});
+    steps(3); await FN.refreshProjects(p.id); await show(p); steps(4);
+    showTab('r3d'); await V.ready; await capture(true); steps(5);
+    const sec = (performance.now() - t0) / 1000;
+    clearInterval(tick); $('#timer').innerHTML = `四样全部出齐用时 <b>${sec.toFixed(1)}</b> 秒（要求 30 分钟内）`;
+    $('#k-time').textContent = sec.toFixed(1) + ' 秒';
+    steps(6); FN.toast('方案已出齐：点位图、效果图、物料清单、报价单');
+  } catch (e) { clearInterval(tick); FN.toast('出错：' + e.message, 6000); }
+  $('#go').disabled = false;
+};
+
+// ---------- show a project
+async function loadProject(pid) { const p = await FN.api(`/api/projects/${pid}`); await show(p); }
+async function show(p) {
+  P = p; FN.setPid(p.id);
+  if (!$('#brief').value) { $('#brief').value = p.brief.raw || ''; parseBrief(); }
+  $('#k-pts').textContent = p.points.length;
+  $('#k-seats').innerHTML = `${p.stats.seats} / ${p.stats.guests}`;
+  const ok = p.checks.filter(c => c.ok).length;
+  $('#k-chk').innerHTML = `<span style="color:${ok === p.checks.length ? 'var(--green)' : 'var(--red)'}">${ok}/${p.checks.length}</span>`;
+  $('#k-total').textContent = FN.yuan(p.quote.total_fen);
+  const t = p.timings || {};
+  $('#k-time').textContent = t.renders_done && t.start ? (t.renders_done - t.start).toFixed(1) + ' 秒' : '–';
+  const base = `/api/projects/${p.id}`;
+  $('#dl-png').href = base + '/plan.png?scale=80'; $('#dl-png').download = '点位图.png';
+  $('#dl-svg').href = base + '/plan.svg'; $('#dl-svg').download = '点位图.svg';
+  $('#dl-dxf').href = base + '/plan.dxf'; $('#dl-bom').href = base + '/bom.xlsx'; $('#dl-quote').href = base + '/quote.xlsx';
+  $('#dl-zip').href = base + '/package.zip'; $('#dl-pdf').href = base + '/proposal.pdf';
+  await renderSvg(); renderBom(); renderQuote(); renderChecks(); renderGallery(); renderPhotos();
+  V.build(p);
+}
+
+// ---------- plan SVG with drag
+async function renderSvg() {
+  const txt = await (await fetch(`/api/projects/${P.id}/plan.svg?keepout=${$('#keep').checked ? 1 : 0}`)).text();
+  $('#svgbox').innerHTML = txt;
+  const svg = $('#svgbox svg');
+  const bad = P.checks.filter(c => !c.ok);
+  $('#planWarn').innerHTML = bad.map(c => `<div class="warn" style="margin-bottom:6px">⚠ ${esc(c.name)}：${esc(c.detail)}</div>`).join('');
+  bad.forEach(c => c.codes.forEach(code => svg.querySelectorAll(`rect[data-code="${code}"]`).forEach(el => { el.setAttribute('stroke', '#dc2626'); el.setAttribute('stroke-width', '120'); })));
+  let drag = null;
+  const pt = e => { const m = svg.getScreenCTM().inverse(); const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [q.x, q.y]; };
+  svg.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.pt'); if (!el) return;
+    const code = el.dataset.code, p = P.points.find(x => x.code === code); if (!p || p.kind === 'seats' || p.kind === 'round') { info(code); return; }
+    drag = {code, start: pt(e), els: [...svg.querySelectorAll(`[data-code="${code}"]`)], d: [0, 0]};
+    $('#svgbox').classList.add('dragging'); svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return; const q = pt(e);
+    drag.d = [Math.round((q[0] - drag.start[0]) / 100) * 100, Math.round((q[1] - drag.start[1]) / 100) * 100];
+    drag.els.forEach(el => el.setAttribute('transform', `translate(${drag.d[0]} ${drag.d[1]})`));
+  });
+  svg.addEventListener('pointerup', async () => {
+    if (!drag) return; const d = drag; drag = null; $('#svgbox').classList.remove('dragging');
+    if (!d.d[0] && !d.d[1]) { info(d.code); return; }
+    const p = P.points.find(x => x.code === d.code);
+    const np = await FN.post(`/api/projects/${P.id}/points`, {points: [{code: d.code, x: p.x + d.d[0], y: p.y + d.d[1]}]}, 'PUT');
+    await show(np); info(d.code);
+    const bad = np.checks.filter(c => !c.ok && c.codes.includes(d.code));
+    FN.toast(bad.length ? `⚠ ${d.code} ${bad.map(c => c.name).join('、')}不满足` : `${d.code} 已移动 ${d.d[0]},${d.d[1]}mm，校验和报价已更新`);
+  });
+}
+$('#keep').onchange = renderSvg;
+function info(code) {
+  const p = P.points.find(x => x.code === code); if (!p) return;
+  const g = P.bom.find(b => b.points.includes(code));
+  $('#ptinfo').innerHTML = `<b>${esc(p.code)} ${esc(p.name)}</b> · ${esc(p.zone)} · 中心 (${p.x}, ${p.y})mm · 占地 ${p.w}×${p.d}mm · 高 ${p.h}mm
+    ${p.face ? ` · 画面 ${p.face[0]}×${p.face[1]}mm` : ''} · 数量 ${p.qty}${g ? ` · ${esc(g.item_no)} ${esc(g.material)}` : ''}
+    <button id="rot90" style="margin-left:8px">旋转 90°</button><button id="delpt">删除</button>`;
+  $('#rot90').onclick = async () => show(await FN.post(`/api/projects/${P.id}/points`, {points: [{code, rot: (p.rot + 90) % 360}]}, 'PUT'));
+  $('#delpt').onclick = async () => { show(await FN.post(`/api/projects/${P.id}/points`, {points: [{code, _delete: true}]}, 'PUT')); $('#ptinfo').innerHTML = ''; };
+}
+
+// ---------- BOM / quote / checks
+function renderBom() {
+  $('#bomT').innerHTML = '<tr><th>物料编号</th><th>名称</th><th>规格</th><th>材质</th><th class="num">数量</th><th>单位</th><th class="num">单件面积㎡</th><th>点位</th></tr>' +
+    P.bom.map(g => `<tr><td>${esc(g.item_no)}</td><td>${esc(g.name)}</td><td>${esc(g.spec)}</td><td>${esc(g.material)}</td><td class="num">${g.qty}</td><td>${esc(g.unit)}</td>
+      <td class="num">${g.area_each || ''}</td><td class="note">${esc(g.points.join('、'))}</td></tr>`).join('');
+}
+function renderQuote() {
+  const q = P.quote;
+  $('#quoteT').innerHTML = '<tr><th>编号</th><th>项目</th><th>规格</th><th>单位</th><th class="num">数量</th><th class="num">单件面积</th><th class="num">单价</th><th class="num">金额</th></tr>' +
+    q.lines.map(l => `<tr><td>${esc(l.item_no)}</td><td>${esc(l.name)}</td><td class="note">${esc(l.spec)}</td><td>${esc(l.unit)}</td><td class="num">${l.qty}</td>
+      <td class="num">${l.area_each || ''}</td><td class="num">${FN.yuan(l.price_fen)}</td><td class="num">${FN.yuan(l.amount_fen)}</td></tr>`).join('');
+  $('#tot').innerHTML = `<table style="max-width:520px;margin-left:auto">
+    <tr><td>小计</td><td class="num">${FN.yuan(q.subtotal_fen)}</td></tr>
+    <tr><td>管理费 ${(q.mgmt_rate * 100).toFixed(0)}%</td><td class="num">${FN.yuan(q.mgmt_fen)}</td></tr>
+    <tr><td>不含税合计</td><td class="num">${FN.yuan(q.pretax_fen)}</td></tr>
+    <tr><td>税额 ${(q.tax_rate * 100).toFixed(0)}%</td><td class="num">${FN.yuan(q.tax_fen)}</td></tr>
+    <tr><th>价税合计</th><th class="num" style="font-size:18px">¥${FN.yuan(q.total_fen)}</th></tr>
+    <tr><td>大写</td><td class="num"><b>人民币${esc(q.total_daxie)}</b></td></tr></table>`;
+  const b = P.brief.budget_fen;
+  $('#qnote').textContent = `按示例价格表计价，金额精确到分（四舍五入）。${b ? `客户预算 ${FN.yuan(b)} 元。` : ''}`;
+  const adv = P.budget_advice || [];
+  $('#advice').innerHTML = adv.length ? `<div class="warn">${adv.map(esc).join('<br>')}${b && q.total_fen > b ? '<br><button id="slimBtn" style="margin-top:6px">按预算精简</button>' : ''}</div>` :
+    (b ? `<div class="pill ok" style="margin-bottom:8px">在预算内，余 ${FN.yuan(b - q.total_fen)} 元</div>` : '');
+  const sb = $('#slimBtn'); if (sb) sb.onclick = async () => show(await FN.post(`/api/projects/${P.id}/slim`, {}));
+}
+function renderChecks() {
+  $('#checks').innerHTML = P.checks.map(c => `<div class="chk"><span class="pill ${c.ok ? 'ok' : 'bad'}">${c.ok ? '通过' : '不通过'}</span><div><b>${esc(c.name)}</b><div class="note">${esc(c.detail)}</div></div></div>`).join('');
+  $('#warns').innerHTML = (P.warnings || []).map(w => `<div class="warn" style="margin:4px 0">${esc(w)}</div>`).join('');
+  const st = P.stats;
+  $('#log').innerHTML = [
+    `理解需求：${esc(P.brief.type_name)}，${P.brief.guests} 人，主色 ${(P.brief.color_names || []).join('/') || '默认'}，风格 ${esc(P.brief.style)}`,
+    `读场地：${P.venue.width / 1000}×${P.venue.depth / 1000}m，层高 ${P.venue.height / 1000}m，${P.venue.columns.length} 根柱，${P.venue.doors.length} 个出入口`,
+    ...P.log.map(l => `${esc(l.step)}：${esc(l.detail)}（${l.ms} 毫秒）`),
+    `座位 ${st.seats}${st.tables ? `（${st.tables} 桌）` : ''}，嘉宾证 ${st.badge_qty} 张，桌卡/座位牌 ${st.card_qty} 个`,
+  ].map(s => `<li>${s}</li>`).join('');
+}
+
+// ---------- renders gallery & photo composite
+function renderGallery() {
+  $('#gallery').innerHTML = (P.renders || []).map(r => `<figure><img src="/api/projects/${P.id}/renders/${encodeURIComponent(r.file)}?t=${Math.round(r.ts)}"><figcaption>${esc(r.name)}</figcaption></figure>`).join('') ||
+    '<p class="note">还没有效果图：点“保存四个视角为效果图”，或在上面用现场照片合成。</p>';
+  $('#gallery').querySelectorAll('img').forEach(i => i.onclick = () => { $('#zoom img').src = i.src; $('#zoom').style.display = 'flex'; });
+}
+$('#zoom').onclick = () => $('#zoom').style.display = 'none';
+let quad = [], photoImg = null;
+function renderPhotos() {
+  $('#photoSel').innerHTML = (P.photos || []).map(p => `<option value="${esc(p.file)}">${esc(p.name || p.file)}</option>`).join('') || '<option value="">（还没有照片）</option>';
+  $('#compItem').innerHTML = P.bom.filter(g => ['backdrop', 'signwall'].includes(g.kind)).map(g => `<option value="${g.item_no}">${esc(g.name)} ${esc(g.spec)}</option>`).join('');
+  loadPhoto();
+}
+function loadPhoto() {
+  const f = $('#photoSel').value; quad = []; $('#comp').disabled = true;
+  const cv = $('#photoCv');
+  if (!f) { cv.width = 10; cv.height = 10; return; }
+  photoImg = new Image(); photoImg.onload = () => { cv.width = photoImg.naturalWidth; cv.height = photoImg.naturalHeight; drawQuad(); };
+  photoImg.src = `/api/projects/${P.id}/photos/${encodeURIComponent(f)}`;
+}
+$('#photoSel').onchange = loadPhoto;
+function drawQuad() {
+  const cv = $('#photoCv'), g = cv.getContext('2d'); g.drawImage(photoImg, 0, 0);
+  g.strokeStyle = '#22d3ee'; g.fillStyle = '#22d3ee'; g.lineWidth = Math.max(2, cv.width / 300);
+  g.beginPath(); quad.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); if (quad.length === 4) g.closePath(); g.stroke();
+  quad.forEach((q, i) => { g.beginPath(); g.arc(q[0], q[1], cv.width / 120, 0, 7); g.fill(); g.font = `${cv.width / 40}px sans-serif`; g.fillText('①②③④'[i], q[0] + 8, q[1] - 8); });
+}
+$('#photoCv').onclick = e => {
+  if (!photoImg || quad.length >= 4) return;
+  const cv = $('#photoCv'), r = cv.getBoundingClientRect();
+  quad.push([Math.round((e.clientX - r.left) * cv.width / r.width), Math.round((e.clientY - r.top) * cv.height / r.height)]);
+  drawQuad(); $('#comp').disabled = quad.length !== 4;
+};
+$('#quadClear').onclick = () => { quad = []; $('#comp').disabled = true; drawQuad(); };
+$('#vphoto').onchange = async () => {
+  for (const f of $('#vphoto').files) { const fd = new FormData(); fd.append('file', f); await FN.api(`/api/projects/${P.id}/photos`, {method: 'POST', body: fd}); }
+  P = await FN.api(`/api/projects/${P.id}`); renderPhotos(); $('#photoSel').value = P.photos.at(-1).file; loadPhoto();
+};
+$('#comp').onclick = async () => {
+  await FN.post(`/api/projects/${P.id}/composite`, {photo: $('#photoSel').value, quad, item_no: $('#compItem').value, name: '现场照片合成-' + $('#compItem').selectedOptions[0].text.split(' ')[0]});
+  P = await FN.api(`/api/projects/${P.id}`); renderGallery(); FN.toast('已合成并加“效果示意”标注');
+};
+
+// ---------- 3D
+const V = (() => {
+  const box = $('#v3');
+  const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(1); renderer.setSize(1280, 720, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  box.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#1c2128');
+  const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
+  const ctl = new OrbitControls(cam, renderer.domElement); ctl.addEventListener('change', () => render());
+  let root = new THREE.Group(); scene.add(root);
+  let views = {}, readyRes, ready = Promise.resolve();
+  const render = () => renderer.render(scene, cam);
+  const resize = () => render();
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .8, ...o});
+  const loader = new THREE.TextureLoader();
+  function boxAt(w, h, d, m, x, y, z, rot = 0) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); g.position.set(x, y, z); g.rotation.y = rot; g.castShadow = g.receiveShadow = true; root.add(g); return g;
+  }
+  function build(p) {
+    scene.remove(root); root = new THREE.Group(); scene.add(root);
+    const W = p.venue.width / 1000, D = p.venue.depth / 1000, H = (p.venue.height || 4500) / 1000;
+    const col1 = new THREE.Color(p.brief.colors[0]), col2 = new THREE.Color(p.brief.colors[1] || '#f59e0b');
+    // floor with a light tile grid
+    const fc = document.createElement('canvas'); fc.width = fc.height = 256; const fg = fc.getContext('2d');
+    fg.fillStyle = '#cfcac4'; fg.fillRect(0, 0, 256, 256); fg.strokeStyle = '#bdb7b0'; fg.lineWidth = 3; fg.strokeRect(0, 0, 256, 256);
+    const ft = new THREE.CanvasTexture(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(W / 0.8, D / 0.8); ft.colorSpace = THREE.SRGBColorSpace;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({map: ft, roughness: .9}));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, D / 2); floor.receiveShadow = true; root.add(floor);
+    // walls with door gaps
+    const wm = mat('#e7e5e4'), t = 0.24;
+    const segs = {N: [W, 0], S: [W, D], W: [D, 0], E: [D, W]};
+    for (const [wall, [len, fixed]] of Object.entries(segs)) {
+      const gaps = p.venue.doors.filter(d => d.wall === wall).map(d => [(d.offset - d.width / 2) / 1000, (d.offset + d.width / 2) / 1000]).sort((a, b) => a[0] - b[0]);
+      let cur = -t; const parts = [];
+      for (const [a, b] of gaps) { parts.push([cur, a, 0, H]); parts.push([a, b, 2.4, H]); cur = b; }
+      parts.push([cur, len + t, 0, H]);
+      for (const [a, b, y0, y1] of parts) {
+        if (b <= a || y1 <= y0) continue;
+        const L = b - a, c = (a + b) / 2, hh = y1 - y0;
+        if (wall === 'N' || wall === 'S') boxAt(L, hh, t, wm, c, y0 + hh / 2, wall === 'N' ? -t / 2 : D + t / 2);
+        else boxAt(t, hh, L, wm, wall === 'W' ? -t / 2 : W + t / 2, y0 + hh / 2, c);
+      }
+    }
+    for (const c of p.venue.columns) boxAt(c.w / 1000, H, c.h / 1000, mat('#d6d3d1'), c.x / 1000, H / 2, c.y / 1000);
+    // lights
+    scene.children.filter(o => o.isLight).forEach(l => scene.remove(l));
+    scene.add(new THREE.HemisphereLight('#ffffff', '#6b7280', 1.6));
+    const sun = new THREE.DirectionalLight('#ffffff', 1.4); sun.position.set(W * 0.3, H * 3, D * 0.9); sun.target.position.set(W / 2, 0, D / 2);
+    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const s = Math.max(W, D) / 1.6;
+    Object.assign(sun.shadow.camera, {left: -s, right: s, top: s, bottom: -s, far: 200}); scene.add(sun, sun.target);
+    // textures per printed point
+    const art = {}; p.bom.forEach(g => g.points.forEach(c => art[c] = g.item_no));
+    const pending = [];
+    const texMat = (code, fallback) => {
+      const m = new THREE.MeshStandardMaterial({color: fallback || '#ffffff', roughness: .7, side: THREE.FrontSide});
+      if (art[code]) pending.push(new Promise(res => loader.load(`/api/projects/${p.id}/art/${art[code]}.png?px=1024`, tx => {
+        tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; m.map = tx; m.color.set('#ffffff'); m.needsUpdate = true; res();
+      }, undefined, res)));
+      return m;
+    };
+    const back = (pl) => { const b2 = new THREE.Mesh(pl.geometry, mat('#9ca3af')); b2.position.copy(pl.position); b2.rotation.copy(pl.rotation); b2.rotateY(Math.PI); root.add(b2); };
+    const chairs = [], tables = [];
+    for (const pt of p.points) {
+      const th = pt.rot * Math.PI / 180, ry = -th, x = pt.x / 1000, z = pt.y / 1000;
+      const fx = -Math.sin(th), fz = Math.cos(th);
+      const w = pt.w / 1000, d = pt.d / 1000, h = pt.h / 1000, el = (pt.elev || 0) / 1000;
+      const face = pt.face ? [pt.face[0] / 1000, pt.face[1] / 1000] : null;
+      switch (pt.kind) {
+        case 'stage': {
+          boxAt(w, h, d, mat('#3f3f46'), x, h / 2, z, ry);
+          const top = boxAt(w - 0.02, 0.02, d - 0.02, mat('#52525b'), x, h + 0.01, z, ry); top.castShadow = false;
+          boxAt(w, h * 0.9, 0.02, mat(col1.clone().multiplyScalar(0.6)), x + fx * (d / 2 + 0.01), h * 0.45, z + fz * (d / 2 + 0.01), ry);
+          break;
+        }
+        case 'backdrop': case 'signwall': {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(face[0], face[1]), texMat(pt.code, col1));
+          pl.position.set(x + fx * 0.12, el + face[1] / 2 + 0.05, z + fz * 0.12); pl.rotation.y = ry; root.add(pl); back(pl);
+          const tm = mat('#9ca3af', {metalness: .6, roughness: .4}), tw = 0.25;
+          const ux = Math.cos(th), uz = Math.sin(th);
+          for (const s of [-1, 1]) boxAt(tw, face[1] + 0.3, tw, tm, x + ux * s * (face[0] / 2 + tw / 2), el + (face[1] + 0.3) / 2, z + uz * s * (face[0] / 2 + tw / 2), ry);
+          boxAt(face[0] + 2 * tw, tw, tw, tm, x, el + face[1] + 0.3, z, ry);
+          break;
+        }
+        case 'rollup': case 'xbanner': case 'guide': {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(face[0], face[1]), texMat(pt.code, col1));
+          pl.position.set(x, 0.12 + face[1] / 2, z); pl.rotation.y = ry; pl.castShadow = true; root.add(pl);
+          if (pt.kind === 'guide') { const p2 = pl.clone(); p2.rotateY(Math.PI); root.add(p2); } else back(pl);
+          boxAt(face[0] + 0.04, 0.08, 0.25, mat('#9ca3af', {metalness: .5}), x - fx * 0.05, 0.04, z - fz * 0.05, ry);
+          if (pt.kind !== 'rollup') boxAt(0.03, face[1] + 0.1, 0.03, mat('#555'), x - fx * 0.04, (face[1] + 0.1) / 2, z - fz * 0.04, ry);
+          break;
+        }
+        case 'flag': {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(face[0], face[1]), texMat(pt.code, col1));
+          pl.position.set(x, el + face[1] / 2, z); pl.rotation.y = ry + Math.PI / 2; root.add(pl);
+          const p2 = pl.clone(); p2.rotateY(Math.PI); root.add(p2);
+          break;
+        }
+        case 'floor': {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(face[0], face[1]), texMat(pt.code, col2));
+          pl.rotation.order = 'YXZ'; pl.rotation.y = ry + Math.PI; pl.rotation.x = -Math.PI / 2; pl.position.set(x, 0.006, z); pl.receiveShadow = true; root.add(pl);
+          break;
+        }
+        case 'carpet': {
+          const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat('#b91c1c'));
+          pl.rotation.order = 'YXZ'; pl.rotation.y = ry; pl.rotation.x = -Math.PI / 2; pl.position.set(x, 0.004, z); pl.receiveShadow = true; root.add(pl);
+          break;
+        }
+        case 'seats': for (const s of pt.seats || []) chairs.push([s[0] / 1000, s[1] / 1000, th]); break;
+        case 'round': for (const s of pt.seats || []) tables.push([s[0] / 1000, s[1] / 1000]); break;
+        case 'desk': case 'tea': {
+          boxAt(w, 0.75, d, mat('#f8fafc'), x, 0.375, z, ry);
+          boxAt(w + 0.02, 0.5, d + 0.02, mat(pt.kind === 'desk' ? col1 : '#e7e5e4'), x, 0.25, z, ry);
+          break;
+        }
+        case 'podium': boxAt(0.6, 1.1, 0.5, mat('#7c4a2d'), x, el + 0.55, z, ry); break;
+        case 'speaker': boxAt(0.04, 1.2, 0.04, mat('#222'), x, 0.6, z); boxAt(0.5, 0.75, 0.45, mat('#111827'), x, 1.55, z, ry); break;
+        case 'light': {
+          boxAt(0.06, h, 0.06, mat('#222', {metalness: .6}), x, h / 2, z);
+          for (let k = 0; k < 4; k++) { const lp = boxAt(0.18, 0.18, 0.22, mat('#111'), x + (k - 1.5) * 0.25 * Math.cos(th), h - 0.1, z + (k - 1.5) * 0.25 * Math.sin(th), ry); lp.castShadow = false; }
+          const sp = new THREE.SpotLight('#fff4d6', 30, 30, 0.55, 0.5, 1.2); sp.position.set(x, h, z);
+          const stg = p.points.find(q => q.kind === 'backdrop'); sp.target.position.set(stg ? stg.x / 1000 : W / 2, 2, stg ? stg.y / 1000 : 0);
+          root.add(sp, sp.target); break;
+        }
+        case 'roadguide': {
+          boxAt(0.05, 1.05, 0.05, mat('#c9a227', {metalness: .7, roughness: .3}), x, 0.525, z);
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), mat(col2.getHex() === 0xffffff ? '#f472b6' : col2));
+          fl.position.set(x, 1.2, z); root.add(fl); break;
+        }
+      }
+    }
+    // instanced chairs
+    if (chairs.length) {
+      const seatG = new THREE.BoxGeometry(0.45, 0.07, 0.45), backG = new THREE.BoxGeometry(0.45, 0.45, 0.06);
+      const sm = new THREE.InstancedMesh(seatG, mat(col1.clone().lerp(new THREE.Color('#334155'), 0.55)), chairs.length);
+      const bm = new THREE.InstancedMesh(backG, mat(col1.clone().lerp(new THREE.Color('#334155'), 0.55)), chairs.length);
+      const o = new THREE.Object3D();
+      chairs.forEach(([x, z, th], i) => {
+        o.rotation.set(0, -th, 0); o.position.set(x, 0.45, z); o.updateMatrix(); sm.setMatrixAt(i, o.matrix);
+        o.position.set(x - Math.sin(th) * 0.21, 0.72, z + Math.cos(th) * 0.21); o.updateMatrix(); bm.setMatrixAt(i, o.matrix);
+      });
+      sm.castShadow = bm.castShadow = true; root.add(sm, bm);
+    }
+    if (tables.length) {
+      const tm = mat('#fafaf9'), cm = mat(col2.clone().lerp(new THREE.Color('#ffffff'), 0.2));
+      for (const [x, z] of tables) {
+        const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.75, 40), tm); t1.position.set(x, 0.375, z); t1.castShadow = true; root.add(t1);
+        for (let k = 0; k < 10; k++) {
+          const a = k * Math.PI / 5, cx = x + Math.cos(a) * 1.18, cz = z + Math.sin(a) * 1.18;
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.45, 0.42), cm); c1.position.set(cx, 0.225, cz); c1.rotation.y = -a; root.add(c1);
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.42), cm); c2.position.set(x + Math.cos(a) * 1.38, 0.7, z + Math.sin(a) * 1.38); c2.rotation.y = -a; root.add(c2);
+        }
+      }
+    }
+    // camera presets from the plan
+    const bd = p.points.find(q => q.kind === 'backdrop') || p.points[0];
+    const th = (bd?.rot || 0) * Math.PI / 180, fx = -Math.sin(th), fz = Math.cos(th);
+    const S = new THREE.Vector3(bd.x / 1000, 0, bd.y / 1000);
+    const depthAlong = Math.abs(fx) > 0.5 ? W : D;
+    const sw = p.points.find(q => q.kind === 'signwall') || p.points.find(q => q.kind === 'desk');
+    views = {
+      entry: {pos: S.clone().add(new THREE.Vector3(fx * depthAlong * 0.88, 1.75, fz * depthAlong * 0.88)), at: S.clone().add(new THREE.Vector3(fx * 2, 2.2, fz * 2))},
+      stage: {pos: S.clone().add(new THREE.Vector3(fx * 3.2 + Math.cos(th) * 2, 2.6, fz * 3.2 + Math.sin(th) * 2)), at: S.clone().add(new THREE.Vector3(fx * depthAlong * 0.75, 0.6, fz * depthAlong * 0.75))},
+      bird: {pos: new THREE.Vector3(W / 2 + fx * depthAlong * 0.75 + Math.cos(th) * W * 0.25, Math.max(W, D) * 0.62, D / 2 + fz * depthAlong * 0.75 + Math.sin(th) * D * 0.25), at: new THREE.Vector3(W / 2, 0, D / 2)},
+    };
+    if (sw) {
+      const t2 = sw.rot * Math.PI / 180, gx = -Math.sin(t2), gz = Math.cos(t2), C = new THREE.Vector3(sw.x / 1000, 0, sw.y / 1000);
+      views.sign = {pos: C.clone().add(new THREE.Vector3(gx * 5.5 + Math.cos(t2) * 2.2, 1.7, gz * 5.5 + Math.sin(t2) * 2.2)), at: C.clone().add(new THREE.Vector3(0, 1.3, 0))};
+    } else views.sign = views.entry;
+    setView('entry');
+    ready = Promise.all(pending).then(() => render());
+    obj.ready = ready;
+    return ready;
+  }
+  function setView(k) { const v = views[k]; if (!v) return; cam.position.copy(v.pos); ctl.target.copy(v.at); cam.fov = k === 'bird' ? 45 : 60; cam.updateProjectionMatrix(); ctl.update(); render(); }
+  function snap(name) {
+    render();
+    const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d');
+    g.drawImage(renderer.domElement, 0, 0);
+    // the server stamps the 「效果示意」 mark on every saved render
+    g.font = '14px sans-serif'; g.fillStyle = '#ffffffcc'; g.fillText(name, 22, 700);
+    return c.toDataURL('image/jpeg', 0.92);
+  }
+  const obj = {build, setView, snap, render, resize, ready, get views() { return views; }};
+  return obj;
+})();
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => V.setView(b.dataset.v));
+const VIEW_NAMES = {entry: '效果图1-入口看舞台', stage: '效果图2-舞台看观众', bird: '效果图3-鸟瞰', sign: '效果图4-签到区'};
+async function capture(silent) {
+  await V.ready;
+  for (const k of Object.keys(VIEW_NAMES)) {
+    V.setView(k); await new Promise(r => requestAnimationFrame(r));
+    await FN.post(`/api/projects/${P.id}/renders`, {name: VIEW_NAMES[k], data: V.snap(VIEW_NAMES[k] + ' · ' + P.brief.title)});
+  }
+  V.setView('entry');
+  P = await FN.api(`/api/projects/${P.id}`); renderGallery();
+  const t = P.timings || {}; if (t.renders_done && t.start) $('#k-time').textContent = (t.renders_done - t.start).toFixed(1) + ' 秒';
+  if (!silent) FN.toast('四张效果图已保存（带“效果示意”标注）');
+}
+$('#cap').onclick = () => capture(false);
+window.__fn = {V, capture, get P() { return P; }};
+
+await loadVenues();
+pickVenue('saig-hall');
+await FN.header('plan', '#26 活动布置方案智能体', pid => loadProject(pid));
+</script>
+</body>
+</html>

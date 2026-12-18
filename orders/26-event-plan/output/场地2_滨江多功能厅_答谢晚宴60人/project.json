@@ -1,0 +1,1440 @@
+{
+ "venue": {
+  "name": "平面图_滨江多功能厅",
+  "width": 20000,
+  "depth": 13000,
+  "height": 4200,
+  "doors": [
+   {
+    "wall": "N",
+    "offset": 3000,
+    "width": 1200,
+    "main": false,
+    "name": "出入口"
+   },
+   {
+    "wall": "E",
+    "offset": 9800,
+    "width": 1800,
+    "main": true,
+    "name": "主入口"
+   }
+  ],
+  "columns": [
+   {
+    "x": 10000,
+    "y": 6500,
+    "w": 500,
+    "h": 500
+   }
+  ],
+  "mm_per_px": 24.968789013732835,
+  "plan_room_px": [
+   61,
+   61,
+   801,
+   521
+  ]
+ },
+ "brief": {
+  "raw": "下周六（12月27日）滨江多功能厅办公司年会答谢晚宴，60人左右，喜庆一点，中国红配金色，国潮风，标题“蜂鸟创意 2027 新春答谢会”，预算5万以内，要签到拍照墙。",
+  "guests": 60,
+  "type": "banquet",
+  "title": "蜂鸟创意 2027 新春答谢会",
+  "date": "12月27日",
+  "colors": [
+   "#c8102e",
+   "#c9a227"
+  ],
+  "color_names": [
+   "中国红",
+   "金"
+  ],
+  "style": "国潮",
+  "budget_fen": 5000000,
+  "place": "平面图_滨江多功能厅",
+  "needs": [
+   "carpet",
+   "photowall",
+   "roadguide",
+   "signin"
+  ],
+  "questions": [],
+  "type_name": "年会/晚宴",
+  "venue_name": "平面图_滨江多功能厅"
+ },
+ "points": [
+  {
+   "kind": "stage",
+   "name": "舞台",
+   "zone": "舞台区",
+   "x": 2100,
+   "y": 4750,
+   "w": 6500,
+   "d": 3600,
+   "h": 400,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "A01"
+  },
+  {
+   "kind": "backdrop",
+   "name": "主背景板",
+   "zone": "舞台区",
+   "x": 600,
+   "y": 4750,
+   "w": 5500,
+   "d": 600,
+   "h": 2500,
+   "rot": 270,
+   "face": [
+    5500,
+    2500
+   ],
+   "qty": 1,
+   "layer": "onstage",
+   "elev": 400,
+   "code": "A02"
+  },
+  {
+   "kind": "podium",
+   "name": "讲台",
+   "zone": "舞台区",
+   "x": 1920,
+   "y": 2670,
+   "w": 600,
+   "d": 500,
+   "h": 1100,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "onstage",
+   "elev": 400,
+   "code": "A03"
+  },
+  {
+   "kind": "speaker",
+   "name": "音响（左）",
+   "zone": "舞台区",
+   "x": 1380,
+   "y": 8600,
+   "w": 600,
+   "d": 600,
+   "h": 1800,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "A04"
+  },
+  {
+   "kind": "speaker",
+   "name": "音响（右）",
+   "zone": "舞台区",
+   "x": 1380,
+   "y": 900,
+   "w": 600,
+   "d": 600,
+   "h": 1800,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "A05"
+  },
+  {
+   "kind": "light",
+   "name": "灯光架（左）",
+   "zone": "舞台区",
+   "x": 3500,
+   "y": 8600,
+   "w": 600,
+   "d": 600,
+   "h": 3000,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "A06"
+  },
+  {
+   "kind": "light",
+   "name": "灯光架（右）",
+   "zone": "舞台区",
+   "x": 4400,
+   "y": 900,
+   "w": 600,
+   "d": 600,
+   "h": 3000,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "A07"
+  },
+  {
+   "kind": "rollup",
+   "name": "舞台侧易拉宝（左）",
+   "zone": "舞台区",
+   "x": 4600,
+   "y": 7400,
+   "w": 800,
+   "d": 400,
+   "h": 2000,
+   "rot": 270,
+   "face": [
+    800,
+    2000
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D01"
+  },
+  {
+   "kind": "rollup",
+   "name": "舞台侧易拉宝（右）",
+   "zone": "舞台区",
+   "x": 4600,
+   "y": 2100,
+   "w": 800,
+   "d": 400,
+   "h": 2000,
+   "rot": 270,
+   "face": [
+    800,
+    2000
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D02"
+  },
+  {
+   "kind": "round",
+   "name": "宴会区圆桌",
+   "zone": "观众区",
+   "x": 11150,
+   "y": 8900,
+   "w": 5900,
+   "d": 11700,
+   "h": 750,
+   "rot": 270,
+   "face": null,
+   "qty": 6,
+   "layer": "flat",
+   "elev": 0,
+   "code": "B01",
+   "seats": [
+    [
+     6800,
+     7450
+    ],
+    [
+     6800,
+     10350
+    ],
+    [
+     12600,
+     7450
+    ],
+    [
+     9700,
+     10350
+    ],
+    [
+     15500,
+     7450
+    ],
+    [
+     12600,
+     10350
+    ]
+   ]
+  },
+  {
+   "kind": "seats",
+   "name": "宴会椅",
+   "zone": "观众区",
+   "x": 11150,
+   "y": 8900,
+   "w": 0,
+   "d": 0,
+   "h": 900,
+   "rot": 270,
+   "face": null,
+   "qty": 60,
+   "layer": "flat",
+   "elev": 0,
+   "code": "B02",
+   "seats": []
+  },
+  {
+   "kind": "carpet",
+   "name": "主通道红毯",
+   "zone": "通道",
+   "x": 11900,
+   "y": 4750,
+   "w": 1500,
+   "d": 15600,
+   "h": 5,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "flat",
+   "elev": 0,
+   "code": "E01"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 5900,
+   "y": 5700,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E02"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 5900,
+   "y": 3800,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E03"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 8600,
+   "y": 5700,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E04"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 8600,
+   "y": 3800,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E05"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 11300,
+   "y": 5700,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E06"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 11300,
+   "y": 3800,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E07"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 14000,
+   "y": 5700,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E08"
+  },
+  {
+   "kind": "roadguide",
+   "name": "路引",
+   "zone": "通道",
+   "x": 14000,
+   "y": 3800,
+   "w": 300,
+   "d": 300,
+   "h": 1200,
+   "rot": 270,
+   "face": null,
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "E09"
+  },
+  {
+   "kind": "floor",
+   "name": "入口地贴",
+   "zone": "签到区",
+   "x": 17700,
+   "y": 9800,
+   "w": 1200,
+   "d": 1200,
+   "h": 2,
+   "rot": 270,
+   "face": [
+    1200,
+    1200
+   ],
+   "qty": 1,
+   "layer": "flat",
+   "elev": 0,
+   "code": "E10"
+  },
+  {
+   "kind": "desk",
+   "name": "签到台",
+   "zone": "签到区",
+   "x": 17200,
+   "y": 2100,
+   "w": 3600,
+   "d": 600,
+   "h": 750,
+   "rot": 90,
+   "face": null,
+   "qty": 2,
+   "layer": "floor",
+   "elev": 0,
+   "code": "C01"
+  },
+  {
+   "kind": "guide",
+   "name": "签到指引牌",
+   "zone": "签到区",
+   "x": 16600,
+   "y": 400,
+   "w": 600,
+   "d": 400,
+   "h": 1600,
+   "rot": 270,
+   "face": [
+    600,
+    1600
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D03"
+  },
+  {
+   "kind": "signwall",
+   "name": "签到拍照墙",
+   "zone": "签到区",
+   "x": 16800,
+   "y": 11300,
+   "w": 3000,
+   "d": 500,
+   "h": 2400,
+   "rot": 90,
+   "face": [
+    3000,
+    2400
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "C02"
+  },
+  {
+   "kind": "rollup",
+   "name": "入口易拉宝（左）",
+   "zone": "签到区",
+   "x": 18100,
+   "y": 11400,
+   "w": 800,
+   "d": 400,
+   "h": 2000,
+   "rot": 270,
+   "face": [
+    800,
+    2000
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D04"
+  },
+  {
+   "kind": "rollup",
+   "name": "入口易拉宝（右）",
+   "zone": "签到区",
+   "x": 18100,
+   "y": 8200,
+   "w": 800,
+   "d": 400,
+   "h": 2000,
+   "rot": 270,
+   "face": [
+    800,
+    2000
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D05"
+  },
+  {
+   "kind": "xbanner",
+   "name": "门口门型展架",
+   "zone": "签到区",
+   "x": 18300,
+   "y": 7100,
+   "w": 800,
+   "d": 500,
+   "h": 1800,
+   "rot": 270,
+   "face": [
+    800,
+    1800
+   ],
+   "qty": 1,
+   "layer": "floor",
+   "elev": 0,
+   "code": "D06"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 5900,
+   "y": 10550,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E11"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 5900,
+   "y": -1050,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E12"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 8900,
+   "y": 10550,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E13"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 8900,
+   "y": -1050,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E14"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 11900,
+   "y": 10550,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E15"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 11900,
+   "y": -1050,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E16"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 14900,
+   "y": 10550,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E17"
+  },
+  {
+   "kind": "flag",
+   "name": "吊旗",
+   "zone": "通道",
+   "x": 14900,
+   "y": -1050,
+   "w": 600,
+   "d": 60,
+   "h": 900,
+   "rot": 270,
+   "face": [
+    600,
+    900
+   ],
+   "qty": 1,
+   "layer": "overhead",
+   "elev": 2800,
+   "code": "E18"
+  }
+ ],
+ "extras": [
+  {
+   "kind": "badge",
+   "name": "嘉宾证",
+   "face": [
+    90,
+    130
+   ],
+   "qty": 66,
+   "zone": "签到区"
+  },
+  {
+   "kind": "tablecard",
+   "name": "桌卡",
+   "face": [
+    200,
+    100
+   ],
+   "qty": 6,
+   "zone": "观众区"
+  }
+ ],
+ "stats": {
+  "guests": 60,
+  "seats": 60,
+  "tables": 6,
+  "vip_row": 0,
+  "badge_qty": 66,
+  "card_qty": 6,
+  "stage_wall": "W",
+  "stage_area_m2": "23.40"
+ },
+ "checks": [
+  {
+   "name": "所有物料都在场地内",
+   "ok": true,
+   "detail": "全部在墙内",
+   "codes": []
+  },
+  {
+   "name": "与结构柱净距 ≥ 300mm（1 根柱）",
+   "ok": true,
+   "detail": "无冲突",
+   "codes": []
+  },
+  {
+   "name": "2 个出入口前 1500mm 内无物料",
+   "ok": true,
+   "detail": "全部通畅",
+   "codes": []
+  },
+  {
+   "name": "物料之间不重叠",
+   "ok": true,
+   "detail": "无重叠",
+   "codes": []
+  },
+  {
+   "name": "高度低于层高 4200mm 减 300mm",
+   "ok": true,
+   "detail": "全部满足",
+   "codes": []
+  },
+  {
+   "name": "座位 ≥ 来宾人数",
+   "ok": true,
+   "detail": "座位 60 / 来宾 60",
+   "codes": []
+  },
+  {
+   "name": "宴会桌椅距舞台 ≥ 1500mm",
+   "ok": true,
+   "detail": "最近 1500mm",
+   "codes": []
+  }
+ ],
+ "bom": [
+  {
+   "kind": "backdrop",
+   "code": "BJB",
+   "name": "主背景板",
+   "unit": "㎡",
+   "material": "桁架 + 550g 喷绘布（含搭建）",
+   "spec": "5500×2500mm",
+   "size": [
+    5500,
+    2500
+   ],
+   "qty": 1,
+   "points": [
+    "A02"
+   ],
+   "print": "喷绘",
+   "zone": "舞台区",
+   "item_no": "BJB-01",
+   "area_each": "13.75"
+  },
+  {
+   "kind": "stage",
+   "code": "WT",
+   "name": "舞台",
+   "unit": "㎡",
+   "material": "钢架舞台 + 灰色地毯，台高 400–600mm",
+   "spec": "6500×3600mm",
+   "size": [
+    6500,
+    3600
+   ],
+   "qty": 1,
+   "points": [
+    "A01"
+   ],
+   "print": null,
+   "zone": "舞台区",
+   "item_no": "WT-01",
+   "area_each": "23.40"
+  },
+  {
+   "kind": "signwall",
+   "code": "QDQ",
+   "name": "签到拍照墙",
+   "unit": "㎡",
+   "material": "桁架 + 550g 喷绘布（含搭建）",
+   "spec": "3000×2400mm",
+   "size": [
+    3000,
+    2400
+   ],
+   "qty": 1,
+   "points": [
+    "C02"
+   ],
+   "print": "喷绘",
+   "zone": "签到区",
+   "item_no": "QDQ-01",
+   "area_each": "7.20"
+  },
+  {
+   "kind": "rollup",
+   "code": "YLB",
+   "name": "易拉宝",
+   "unit": "个",
+   "material": "PP 背胶写真 + 铝合金易拉宝架 800×2000",
+   "spec": "800×2000mm",
+   "size": [
+    800,
+    2000
+   ],
+   "qty": 4,
+   "points": [
+    "D01",
+    "D02",
+    "D04",
+    "D05"
+   ],
+   "print": "写真",
+   "zone": "舞台区",
+   "item_no": "YLB-01"
+  },
+  {
+   "kind": "xbanner",
+   "code": "XZJ",
+   "name": "门型展架",
+   "unit": "个",
+   "material": "PP 写真 + 门型铁架 800×1800",
+   "spec": "800×1800mm",
+   "size": [
+    800,
+    1800
+   ],
+   "qty": 1,
+   "points": [
+    "D06"
+   ],
+   "print": "写真",
+   "zone": "签到区",
+   "item_no": "XZJ-01"
+  },
+  {
+   "kind": "guide",
+   "code": "ZYP",
+   "name": "指引牌",
+   "unit": "个",
+   "material": "5mm KT 板双面写真 + 铁艺立架 600×1600",
+   "spec": "600×1600mm",
+   "size": [
+    600,
+    1600
+   ],
+   "qty": 1,
+   "points": [
+    "D03"
+   ],
+   "print": "写真",
+   "zone": "签到区",
+   "item_no": "ZYP-01"
+  },
+  {
+   "kind": "floor",
+   "code": "DT",
+   "name": "地贴",
+   "unit": "㎡",
+   "material": "PVC 防滑地贴（覆哑膜）",
+   "spec": "1200×1200mm",
+   "size": [
+    1200,
+    1200
+   ],
+   "qty": 1,
+   "points": [
+    "E10"
+   ],
+   "print": "写真",
+   "zone": "签到区",
+   "item_no": "DT-01",
+   "area_each": "1.44"
+  },
+  {
+   "kind": "flag",
+   "code": "DQ",
+   "name": "吊旗",
+   "unit": "个",
+   "material": "双面写真吊旗 600×900 + 挂杆",
+   "spec": "600×900mm",
+   "size": [
+    600,
+    900
+   ],
+   "qty": 8,
+   "points": [
+    "E11",
+    "E12",
+    "E13",
+    "E14",
+    "E15",
+    "E16",
+    "E17",
+    "E18"
+   ],
+   "print": "写真",
+   "zone": "通道",
+   "item_no": "DQ-01"
+  },
+  {
+   "kind": "tablecard",
+   "code": "ZK",
+   "name": "桌卡",
+   "unit": "个",
+   "material": "300g 铜版纸双面印刷 + 亚克力座 200×100",
+   "spec": "200×100mm",
+   "size": [
+    200,
+    100
+   ],
+   "qty": 6,
+   "points": [],
+   "print": "印刷",
+   "zone": "观众区",
+   "item_no": "ZK-01"
+  },
+  {
+   "kind": "badge",
+   "code": "XP",
+   "name": "嘉宾证",
+   "unit": "个",
+   "material": "300g 铜版纸 + 卡套挂绳 90×130",
+   "spec": "90×130mm",
+   "size": [
+    90,
+    130
+   ],
+   "qty": 66,
+   "points": [],
+   "print": "印刷",
+   "zone": "签到区",
+   "item_no": "XP-01"
+  },
+  {
+   "kind": "desk",
+   "code": "QDT",
+   "name": "签到台",
+   "unit": "张",
+   "material": "1800×600 长条桌 + 台布裙边",
+   "spec": "",
+   "size": null,
+   "qty": 2,
+   "points": [
+    "C01"
+   ],
+   "print": null,
+   "zone": "签到区",
+   "item_no": "QDT-01"
+  },
+  {
+   "kind": "seats",
+   "code": "ZY",
+   "name": "会议椅",
+   "unit": "把",
+   "material": "软包会议椅租赁（含椅套）",
+   "spec": "",
+   "size": null,
+   "qty": 60,
+   "points": [
+    "B02"
+   ],
+   "print": null,
+   "zone": "观众区",
+   "item_no": "ZY-01"
+  },
+  {
+   "kind": "round",
+   "code": "YZ",
+   "name": "宴会圆桌",
+   "unit": "张",
+   "material": "直径 1800 圆桌 + 台布（10 人位）",
+   "spec": "",
+   "size": null,
+   "qty": 6,
+   "points": [
+    "B01"
+   ],
+   "print": null,
+   "zone": "观众区",
+   "item_no": "YZ-01"
+  },
+  {
+   "kind": "podium",
+   "code": "JT",
+   "name": "讲台",
+   "unit": "个",
+   "material": "木质讲台（含麦克风位）",
+   "spec": "",
+   "size": null,
+   "qty": 1,
+   "points": [
+    "A03"
+   ],
+   "print": null,
+   "zone": "舞台区",
+   "item_no": "JT-01"
+  },
+  {
+   "kind": "speaker",
+   "code": "YX",
+   "name": "音响",
+   "unit": "组",
+   "material": "15 寸全频音箱 + 支架（一侧一组）",
+   "spec": "",
+   "size": null,
+   "qty": 2,
+   "points": [
+    "A04",
+    "A05"
+   ],
+   "print": null,
+   "zone": "舞台区",
+   "item_no": "YX-01"
+  },
+  {
+   "kind": "light",
+   "code": "DG",
+   "name": "灯光架",
+   "unit": "组",
+   "material": "灯光立架 + 4 盏 LED 帕灯",
+   "spec": "",
+   "size": null,
+   "qty": 2,
+   "points": [
+    "A06",
+    "A07"
+   ],
+   "print": null,
+   "zone": "舞台区",
+   "item_no": "DG-01"
+  },
+  {
+   "kind": "roadguide",
+   "code": "LY",
+   "name": "路引",
+   "unit": "个",
+   "material": "铁艺花柱路引（含仿真花）",
+   "spec": "",
+   "size": null,
+   "qty": 8,
+   "points": [
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09"
+   ],
+   "print": null,
+   "zone": "通道",
+   "item_no": "LY-01"
+  },
+  {
+   "kind": "carpet",
+   "code": "HT",
+   "name": "红毯",
+   "unit": "㎡",
+   "material": "一次性展览地毯",
+   "spec": "1500×15600mm",
+   "size": [
+    1500,
+    15600
+   ],
+   "qty": 1,
+   "points": [
+    "E01"
+   ],
+   "print": null,
+   "zone": "通道",
+   "item_no": "HT-01",
+   "area_each": "23.40"
+  }
+ ],
+ "quote": {
+  "lines": [
+   {
+    "item_no": "BJB-01",
+    "name": "主背景板",
+    "spec": "5500×2500mm",
+    "material": "桁架 + 550g 喷绘布（含搭建）",
+    "unit": "㎡",
+    "qty": 1,
+    "area_each": "13.75",
+    "price_fen": 8500,
+    "amount_fen": 116875,
+    "points": [
+     "A02"
+    ]
+   },
+   {
+    "item_no": "WT-01",
+    "name": "舞台",
+    "spec": "6500×3600mm",
+    "material": "钢架舞台 + 灰色地毯，台高 400–600mm",
+    "unit": "㎡",
+    "qty": 1,
+    "area_each": "23.40",
+    "price_fen": 12000,
+    "amount_fen": 280800,
+    "points": [
+     "A01"
+    ]
+   },
+   {
+    "item_no": "QDQ-01",
+    "name": "签到拍照墙",
+    "spec": "3000×2400mm",
+    "material": "桁架 + 550g 喷绘布（含搭建）",
+    "unit": "㎡",
+    "qty": 1,
+    "area_each": "7.20",
+    "price_fen": 8500,
+    "amount_fen": 61200,
+    "points": [
+     "C02"
+    ]
+   },
+   {
+    "item_no": "YLB-01",
+    "name": "易拉宝",
+    "spec": "800×2000mm",
+    "material": "PP 背胶写真 + 铝合金易拉宝架 800×2000",
+    "unit": "个",
+    "qty": 4,
+    "area_each": "",
+    "price_fen": 12000,
+    "amount_fen": 48000,
+    "points": [
+     "D01",
+     "D02",
+     "D04",
+     "D05"
+    ]
+   },
+   {
+    "item_no": "XZJ-01",
+    "name": "门型展架",
+    "spec": "800×1800mm",
+    "material": "PP 写真 + 门型铁架 800×1800",
+    "unit": "个",
+    "qty": 1,
+    "area_each": "",
+    "price_fen": 15000,
+    "amount_fen": 15000,
+    "points": [
+     "D06"
+    ]
+   },
+   {
+    "item_no": "ZYP-01",
+    "name": "指引牌",
+    "spec": "600×1600mm",
+    "material": "5mm KT 板双面写真 + 铁艺立架 600×1600",
+    "unit": "个",
+    "qty": 1,
+    "area_each": "",
+    "price_fen": 18000,
+    "amount_fen": 18000,
+    "points": [
+     "D03"
+    ]
+   },
+   {
+    "item_no": "DT-01",
+    "name": "地贴",
+    "spec": "1200×1200mm",
+    "material": "PVC 防滑地贴（覆哑膜）",
+    "unit": "㎡",
+    "qty": 1,
+    "area_each": "1.44",
+    "price_fen": 9000,
+    "amount_fen": 12960,
+    "points": [
+     "E10"
+    ]
+   },
+   {
+    "item_no": "DQ-01",
+    "name": "吊旗",
+    "spec": "600×900mm",
+    "material": "双面写真吊旗 600×900 + 挂杆",
+    "unit": "个",
+    "qty": 8,
+    "area_each": "",
+    "price_fen": 3500,
+    "amount_fen": 28000,
+    "points": [
+     "E11",
+     "E12",
+     "E13",
+     "E14",
+     "E15",
+     "E16",
+     "E17",
+     "E18"
+    ]
+   },
+   {
+    "item_no": "ZK-01",
+    "name": "桌卡",
+    "spec": "200×100mm",
+    "material": "300g 铜版纸双面印刷 + 亚克力座 200×100",
+    "unit": "个",
+    "qty": 6,
+    "area_each": "",
+    "price_fen": 800,
+    "amount_fen": 4800,
+    "points": []
+   },
+   {
+    "item_no": "XP-01",
+    "name": "嘉宾证",
+    "spec": "90×130mm",
+    "material": "300g 铜版纸 + 卡套挂绳 90×130",
+    "unit": "个",
+    "qty": 66,
+    "area_each": "",
+    "price_fen": 600,
+    "amount_fen": 39600,
+    "points": []
+   },
+   {
+    "item_no": "QDT-01",
+    "name": "签到台",
+    "spec": "",
+    "material": "1800×600 长条桌 + 台布裙边",
+    "unit": "张",
+    "qty": 2,
+    "area_each": "",
+    "price_fen": 15000,
+    "amount_fen": 30000,
+    "points": [
+     "C01"
+    ]
+   },
+   {
+    "item_no": "ZY-01",
+    "name": "会议椅",
+    "spec": "",
+    "material": "软包会议椅租赁（含椅套）",
+    "unit": "把",
+    "qty": 60,
+    "area_each": "",
+    "price_fen": 1500,
+    "amount_fen": 90000,
+    "points": [
+     "B02"
+    ]
+   },
+   {
+    "item_no": "YZ-01",
+    "name": "宴会圆桌",
+    "spec": "",
+    "material": "直径 1800 圆桌 + 台布（10 人位）",
+    "unit": "张",
+    "qty": 6,
+    "area_each": "",
+    "price_fen": 12000,
+    "amount_fen": 72000,
+    "points": [
+     "B01"
+    ]
+   },
+   {
+    "item_no": "JT-01",
+    "name": "讲台",
+    "spec": "",
+    "material": "木质讲台（含麦克风位）",
+    "unit": "个",
+    "qty": 1,
+    "area_each": "",
+    "price_fen": 30000,
+    "amount_fen": 30000,
+    "points": [
+     "A03"
+    ]
+   },
+   {
+    "item_no": "YX-01",
+    "name": "音响",
+    "spec": "",
+    "material": "15 寸全频音箱 + 支架（一侧一组）",
+    "unit": "组",
+    "qty": 2,
+    "area_each": "",
+    "price_fen": 90000,
+    "amount_fen": 180000,
+    "points": [
+     "A04",
+     "A05"
+    ]
+   },
+   {
+    "item_no": "DG-01",
+    "name": "灯光架",
+    "spec": "",
+    "material": "灯光立架 + 4 盏 LED 帕灯",
+    "unit": "组",
+    "qty": 2,
+    "area_each": "",
+    "price_fen": 120000,
+    "amount_fen": 240000,
+    "points": [
+     "A06",
+     "A07"
+    ]
+   },
+   {
+    "item_no": "LY-01",
+    "name": "路引",
+    "spec": "",
+    "material": "铁艺花柱路引（含仿真花）",
+    "unit": "个",
+    "qty": 8,
+    "area_each": "",
+    "price_fen": 8000,
+    "amount_fen": 64000,
+    "points": [
+     "E02",
+     "E03",
+     "E04",
+     "E05",
+     "E06",
+     "E07",
+     "E08",
+     "E09"
+    ]
+   },
+   {
+    "item_no": "HT-01",
+    "name": "红毯",
+    "spec": "1500×15600mm",
+    "material": "一次性展览地毯",
+    "unit": "㎡",
+    "qty": 1,
+    "area_each": "23.40",
+    "price_fen": 2500,
+    "amount_fen": 58500,
+    "points": [
+     "E01"
+    ]
+   },
+   {
+    "item_no": "SJ-01",
+    "name": "设计费",
+    "spec": "主视觉 + 延展",
+    "material": "主视觉 + 延展物料设计",
+    "unit": "项",
+    "qty": 1,
+    "area_each": "",
+    "price_fen": 300000,
+    "amount_fen": 300000,
+    "points": []
+   },
+   {
+    "item_no": "RG-01",
+    "name": "搭建撤场人工",
+    "spec": "按画面 22.39㎡、舞台 23.40㎡、座位 60 估算",
+    "material": "搭建 + 撤场",
+    "unit": "工日",
+    "qty": 5,
+    "area_each": "",
+    "price_fen": 40000,
+    "amount_fen": 200000,
+    "points": []
+   },
+   {
+    "item_no": "YS-01",
+    "name": "运输",
+    "spec": "市内往返",
+    "material": "4.2 米厢式货车市内往返",
+    "unit": "车次",
+    "qty": 1,
+    "area_each": "",
+    "price_fen": 60000,
+    "amount_fen": 60000,
+    "points": []
+   }
+  ],
+  "subtotal_fen": 1949735,
+  "mgmt_rate": "0.08",
+  "mgmt_fen": 155979,
+  "pretax_fen": 2105714,
+  "tax_rate": "0.06",
+  "tax_fen": 126343,
+  "total_fen": 2232057,
+  "total_daxie": "贰万贰仟叁佰贰拾元伍角柒分"
+ }
+}

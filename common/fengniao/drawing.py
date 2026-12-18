@@ -59,47 +59,52 @@ def primitives(project: dict, show_keepout=True, show_dims=True) -> tuple[list[d
     pts = project.get("points", [])
     order = {"flat": 0, "floor": 1, "onstage": 2, "overhead": 3}
     for p in sorted(pts, key=lambda p: order.get(p.get("layer"), 1)):
-        col = ZONE_COLOR.get(p.get("zone"), "#334155")
-        if p["kind"] == "seats":
-            for s in p.get("seats", []):
-                add({"t": "rect", "r": (s[0] - 220, s[1] - 200, s[0] + 220, s[1] + 220), "f": "#cbd5e1", "c": "#64748b", "w": 8, "L": "SEAT"})
-            if p.get("seats"):
-                b = bbox(p)
-                add({"t": "text", "p": (b[0] + 60, b[1] - 120), "s": 340, "text": f"{p['code']} {p['name']} {p['qty']}座", "c": col, "a": "start", "L": "TEXT"})
-            continue
-        if p["kind"] == "round":
-            for s in p.get("seats", []):
-                add({"t": "circle", "p": tuple(s), "r": 900, "f": "#f1f5f9", "c": "#64748b", "w": 14, "L": "SEAT"})
-                for k in range(10):
-                    a = k * math.pi / 5
-                    add({"t": "circle", "p": (s[0] + 1180 * math.cos(a), s[1] + 1180 * math.sin(a)), "r": 210, "f": "#cbd5e1", "c": "#64748b", "w": 8, "L": "SEAT"})
-            for i, s in enumerate(p.get("seats", [])):
-                add({"t": "text", "p": (s[0], s[1] + 130), "s": 360, "text": f"{i + 1}桌", "c": "#334155", "a": "middle", "L": "TEXT"})
-            continue
-        b = bbox(p)
-        if p["layer"] == "overhead":
-            add({"t": "rect", "r": b, "f": None, "c": col, "w": 30, "dash": True, "L": "POINT"})
-            add({"t": "text", "p": ((b[0] + b[2]) / 2, b[3] + 330), "s": 260, "text": p["code"], "c": col, "a": "middle", "L": "TEXT"})
-            continue
-        fill = KIND_FILL.get(p["kind"], "#ffffff")
-        add({"t": "rect", "r": b, "f": fill, "c": col, "w": 40, "L": "POINT", "o": 0.55 if p["kind"] in ("carpet", "stage", "floor") else 1})
-        if p.get("face") and p["kind"] not in ("floor",):
-            # thick line on the printed face side
-            th = math.radians(p["rot"])
-            fx, fy = -math.sin(th), math.cos(th)
-            hw = p["w"] / 2
-            cx, cy = p["x"] + fx * p["d"] / 2, p["y"] + fy * p["d"] / 2
-            ux, uy = math.cos(th), math.sin(th)
-            add({"t": "line", "p": [(cx - ux * hw, cy - uy * hw), (cx + ux * hw, cy + uy * hw)], "c": "#f59e0b", "w": 90, "L": "POINT"})
-        big = (b[2] - b[0]) > 2500
-        label = f"{p['code']} {p['name']}" if (b[2] - b[0]) > 280 * (len(p['name']) + 4) else p["code"]
-        ty = (b[1] + b[3]) / 2 + 120
-        if p["kind"] == "stage":
-            ty = b[3] - 400
-        add({"t": "text", "p": ((b[0] + b[2]) / 2, ty), "s": 360 if big else 300, "text": label,
-             "c": "#ffffff" if p["kind"] in ("backdrop", "signwall") else col, "a": "middle", "L": "TEXT"})
-        if p["kind"] == "backdrop":
-            pass
+        s0 = len(P)
+        try:
+            col = ZONE_COLOR.get(p.get("zone"), "#334155")
+            if p["kind"] == "seats":
+                for s in p.get("seats", []):
+                    add({"t": "rect", "r": (s[0] - 220, s[1] - 200, s[0] + 220, s[1] + 220), "f": "#cbd5e1", "c": "#64748b", "w": 8, "L": "SEAT"})
+                if p.get("seats"):
+                    b = bbox(p)
+                    add({"t": "text", "p": (b[0] + 60, b[1] - 120), "s": 340, "text": f"{p['code']} {p['name']} {p['qty']}座", "c": col, "a": "start", "L": "TEXT"})
+                continue
+            if p["kind"] == "round":
+                for s in p.get("seats", []):
+                    add({"t": "circle", "p": tuple(s), "r": 900, "f": "#f1f5f9", "c": "#64748b", "w": 14, "L": "SEAT"})
+                    for k in range(10):
+                        a = k * math.pi / 5
+                        add({"t": "circle", "p": (s[0] + 1180 * math.cos(a), s[1] + 1180 * math.sin(a)), "r": 210, "f": "#cbd5e1", "c": "#64748b", "w": 8, "L": "SEAT"})
+                for i, s in enumerate(p.get("seats", [])):
+                    add({"t": "text", "p": (s[0], s[1] + 130), "s": 360, "text": f"{i + 1}桌", "c": "#334155", "a": "middle", "L": "TEXT"})
+                continue
+            b = bbox(p)
+            if p["layer"] == "overhead":
+                add({"t": "rect", "r": b, "f": None, "c": col, "w": 30, "dash": True, "L": "POINT"})
+                add({"t": "text", "p": ((b[0] + b[2]) / 2, b[3] + 330), "s": 260, "text": p["code"], "c": col, "a": "middle", "L": "TEXT"})
+                continue
+            fill = KIND_FILL.get(p["kind"], "#ffffff")
+            add({"t": "rect", "r": b, "f": fill, "c": col, "w": 40, "L": "POINT", "o": 0.55 if p["kind"] in ("carpet", "stage", "floor") else 1})
+            if p.get("face") and p["kind"] not in ("floor",):
+                # thick line on the printed face side
+                th = math.radians(p["rot"])
+                fx, fy = -math.sin(th), math.cos(th)
+                hw = p["w"] / 2
+                cx, cy = p["x"] + fx * p["d"] / 2, p["y"] + fy * p["d"] / 2
+                ux, uy = math.cos(th), math.sin(th)
+                add({"t": "line", "p": [(cx - ux * hw, cy - uy * hw), (cx + ux * hw, cy + uy * hw)], "c": "#f59e0b", "w": 90, "L": "POINT"})
+            big = (b[2] - b[0]) > 2500
+            label = f"{p['code']} {p['name']}" if (b[2] - b[0]) > 280 * (len(p['name']) + 4) else p["code"]
+            ty = (b[1] + b[3]) / 2 + 120
+            if p["kind"] == "stage":
+                ty = b[3] - 400
+            add({"t": "text", "p": ((b[0] + b[2]) / 2, ty), "s": 360 if big else 300, "text": label,
+                 "c": "#ffffff" if p["kind"] in ("backdrop", "signwall") else col, "a": "middle", "L": "TEXT"})
+            if p["kind"] == "backdrop":
+                pass
+        finally:
+            for it in P[s0:]:
+                it["code"] = p.get("code")
     if show_dims:
         dim = lambda a, b_, text, off, horiz: add({"t": "dim", "a": a, "b": b_, "text": text, "off": off, "h": horiz, "c": "#0f172a", "L": "DIM"})  # noqa: E731
         dim(0, W, f"{W:,.0f}", -1300, True)
@@ -124,6 +129,8 @@ def svg(project: dict, **kw) -> str:
            f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="#ffffff"/>']
     for p in P:
         o = f' opacity="{p["o"]}"' if p.get("o") else ""
+        if p.get("code"):
+            o += f' data-code="{p["code"]}" class="pt"'
         dash = ' stroke-dasharray="120 80"' if p.get("dash") else ""
         if p["t"] == "rect":
             a, b, c, d = p["r"]
@@ -131,12 +138,12 @@ def svg(project: dict, **kw) -> str:
                        f'stroke="{p["c"]}" stroke-width="{p["w"]}"{dash}{o}/>')
         elif p["t"] == "line":
             pts = " ".join(f"{x:.0f},{y:.0f}" for x, y in p["p"])
-            out.append(f'<polyline points="{pts}" fill="none" stroke="{p["c"]}" stroke-width="{p["w"]}"{dash}/>')
+            out.append(f'<polyline points="{pts}" fill="none" stroke="{p["c"]}" stroke-width="{p["w"]}"{dash}{o}/>')
         elif p["t"] == "circle":
-            out.append(f'<circle cx="{p["p"][0]:.0f}" cy="{p["p"][1]:.0f}" r="{p["r"]}" fill="{p["f"] or "none"}" stroke="{p["c"]}" stroke-width="{p["w"]}"/>')
+            out.append(f'<circle cx="{p["p"][0]:.0f}" cy="{p["p"][1]:.0f}" r="{p["r"]}" fill="{p["f"] or "none"}" stroke="{p["c"]}" stroke-width="{p["w"]}"{o}/>')
         elif p["t"] == "text":
             anchor = {"middle": "middle", "start": "start", "end": "end"}[p["a"]]
-            out.append(f'<text x="{p["p"][0]:.0f}" y="{p["p"][1]:.0f}" font-size="{p["s"]}" fill="{p["c"]}" text-anchor="{anchor}">{_esc(p["text"])}</text>')
+            out.append(f'<text x="{p["p"][0]:.0f}" y="{p["p"][1]:.0f}" font-size="{p["s"]}" fill="{p["c"]}" text-anchor="{anchor}"{o}>{_esc(p["text"])}</text>')
         elif p["t"] == "dim":
             out.extend(_svg_dim(p))
     out.append("</svg>")

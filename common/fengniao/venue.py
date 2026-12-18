@@ -100,7 +100,11 @@ def detect_plan(img_bytes: bytes, width_mm: float | None = None) -> dict:
         raise ValueError("没有找到墙体：请用黑白线稿平面图（墙体为粗黑线）")
     # wall pieces are long (door gaps split the ring into several); columns are small blobs
     longest = max(max(stats[i, 2], stats[i, 3]) for i in range(1, n))
-    wall_ids = [i for i in range(1, n) if max(stats[i, 2], stats[i, 3]) > 0.25 * longest]
+    def column_like(i):
+        cw, ch, area = stats[i, 2], stats[i, 3], stats[i, 4]
+        return max(cw, ch) < 0.08 * longest and area > 0.6 * cw * ch and 0.5 < cw / max(ch, 1) < 2
+
+    wall_ids = [i for i in range(1, n) if not column_like(i) and max(stats[i, 2], stats[i, 3]) > 0.02 * longest]
     wall = np.isin(lab, wall_ids).astype(np.uint8)
     ys_, xs_ = np.where(wall > 0)
     x, y, w, h = xs_.min(), ys_.min(), xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1

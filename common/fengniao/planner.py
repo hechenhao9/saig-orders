@@ -300,8 +300,16 @@ class Layout:
             self.warnings.append(f"主通道避让结构柱，向{'右' if shift > 0 else '左'}偏 {abs(shift)}mm")
         cu = cu + shift
         stage_d += 600  # the backdrop truss stands on the back 600mm of the stage
-        stage = self.place("A", self.slide(cu, 300 + stage_d / 2, du=250), kind="stage", name="舞台", zone="舞台区",
-                           w=stage_w, d=stage_d, h=stage_h)
+        stage = None
+        while stage is None and stage_w >= 4000:
+            stage = self.place("A", self.slide(cu, 300 + stage_d / 2, du=250), fallback=False, kind="stage", name="舞台",
+                               zone="舞台区", w=stage_w, d=stage_d, h=stage_h)
+            if stage is None:
+                stage_w -= 1000  # columns in the way: a narrower stage
+        if stage is None:
+            self.warnings.append("舞台区有结构柱挡住，放不下 4m 宽的舞台：请在点位图上手动放置")
+        else:
+            bd_w = min(bd_w, stage_w)
         if stage:
             cu = f.to_local(stage["x"], stage["y"])[0]
         self.place("A", [(cu, 600)], kind="backdrop", name="主背景板", zone="舞台区", w=bd_w, d=600, h=bd_h,
@@ -323,31 +331,42 @@ class Layout:
 
         # B 观众区 ------------------------------------------------------
         side = 1200
-        entry_zone = 4800 if Dl > 16000 else 4000
-        v0, v_end = stage_front + (3000 if banquet else 2500), Dl - entry_zone
+        entry_zone = 4800 if Dl > 20000 else 4000 if Dl > 14000 else 3200
+        v0, v_end = stage_front + (2000 if banquet else 2500), Dl - entry_zone
         seats_total = 0
+        tables = 0
         vip_row = 0
         if banquet:
             tables_needed = math.ceil(n / 10)
-            pos = []
-            v = v0 + 900
-            while v + 900 <= v_end:
-                for blk in (-1, 1):
-                    u = cu + blk * (aisle / 2 + 300 + 900)
-                    while side + 900 <= u <= Wl - side - 900:
-                        pos.append((abs(u - cu) + (v - v0) * 0.8, u, v))
-                        u += blk * 3000
-                v += 3000
-            pos.sort()
+
+            def table_spots(spacing, gap_stage, ez):
+                pos, v = [], stage_front + gap_stage + 900
+                while v + 1400 <= Dl - ez:
+                    for blk in (-1, 1):
+                        u = cu + blk * (aisle / 2 + 1500)
+                        while side + 900 <= u <= Wl - side - 900:
+                            pos.append((abs(u - cu) + (v - v0) * 0.8, u, v))
+                            u += blk * spacing
+                    v += spacing
+                pos.sort()
+                got = []
+                for _, u, v in pos:
+                    if len(got) >= tables_needed:
+                        break
+                    x, y = f.to_room(u, v)
+                    bb = (x - 1450, y - 1450, x + 1450, y + 1450)
+                    if any(overlap(bb, c, self.CLEAR_COL) for c in self.blockers) or any(overlap(bb, k) for k in self.keepouts):
+                        continue
+                    got.append([round(x), round(y)])
+                return got
+
             chosen = []
-            for _, u, v in pos:
+            for spacing, gap_stage, ez in ((3000, 2000, entry_zone), (2900, 2000, min(entry_zone, 3000)), (2900, 2000, 2500)):
+                got = table_spots(spacing, gap_stage, ez)
+                if len(got) > len(chosen):
+                    chosen = got
                 if len(chosen) >= tables_needed:
                     break
-                x, y = f.to_room(u, v)
-                bb = (x - 1500, y - 1500, x + 1500, y + 1500)
-                if any(overlap(bb, c, self.CLEAR_COL) for c in self.blockers) or any(overlap(bb, k) for k in self.keepouts):
-                    continue
-                chosen.append([round(x), round(y)])
             if len(chosen) < tables_needed:
                 self.warnings.append(f"场地最多摆 {len(chosen)} 桌（{len(chosen) * 10} 人），少于来宾 {n} 人：建议减少桌数或换更大的场地")
             if chosen:
@@ -368,29 +387,38 @@ class Layout:
                 seats_total = len(chosen) * 10
                 tables = len(chosen)
         else:
+            def seat_rows(gap_stage, ez):
+                rows, v = [], stage_front + gap_stage
+                while v + 450 <= Dl - ez:
+                    row = []
+                    for blk in (-1, 1):
+                        inner = cu + blk * aisle / 2
+                        outer = side if blk < 0 else Wl - side
+                        us, pos_ = [], 250
+                        while pos_ + 250 <= abs(outer - inner):
+                            us.append(inner + blk * pos_)
+                            pos_ += 500
+                            if len(us) % 14 == 0:
+                                pos_ += 1200  # a cross aisle at most every 14 seats (疏散)
+                        for u in us:
+                            x, y = f.to_room(u, v)
+                            bb = (x - 250, y - 250, x + 250, y + 250)
+                            if any(overlap(bb, c, self.CLEAR_COL) for c in self.blockers):
+                                continue
+                            if any(overlap(bb, kk) for kk in self.keepouts):
+                                continue
+                            row.append((blk, round(x), round(y)))
+                    rows.append(row)
+                    v += 900
+                return rows
+
             rows = []
-            v = v0
-            while v + 450 <= v_end:
-                row = []
-                for blk in (-1, 1):
-                    inner = cu + blk * aisle / 2
-                    outer = side if blk < 0 else Wl - side
-                    us, pos_ = [], 250
-                    while pos_ + 250 <= abs(outer - inner):
-                        us.append(inner + blk * pos_)
-                        pos_ += 500
-                        if len(us) % 14 == 0:
-                            pos_ += 1200  # a cross aisle at most every 14 seats (疏散)
-                    for u in us:
-                        x, y = f.to_room(u, v)
-                        bb = (x - 250, y - 250, x + 250, y + 250)
-                        if any(overlap(bb, c, self.CLEAR_COL) for c in self.blockers):
-                            continue
-                        if any(overlap(bb, kk) for kk in self.keepouts):
-                            continue
-                        row.append((blk, round(x), round(y)))
-                rows.append(row)
-                v += 900
+            for gap_stage, ez in ((2500, entry_zone), (2300, min(entry_zone, 3200)), (2300, 2600)):
+                got = seat_rows(gap_stage, ez)
+                if sum(map(len, got)) > sum(map(len, rows)):
+                    rows = got
+                if sum(map(len, rows)) >= n:
+                    break
             chosen = {-1: [], 1: []}
             for r_i, row in enumerate(rows):
                 if seats_total >= n:
@@ -532,11 +560,17 @@ def checks(venue: dict, points: list[dict], brief: dict, stats: dict) -> list[di
     add(f"高度低于层高 {H}mm 减 300mm", not tall, "全部满足" if not tall else "过高：" + "、".join(tall), tall)
     add("座位 ≥ 来宾人数", stats["seats"] >= stats["guests"], f"座位 {stats['seats']} / 来宾 {stats['guests']}")
     stage = next((p for p in points if p["kind"] == "stage"), None)
-    seats = [s for p in points if p["kind"] in ("seats", "round") for s in p.get("seats", [])]
-    if stage and seats:
+    rounds = [s for p in points if p["kind"] == "round" for s in p.get("seats", [])]
+    seats = [s for p in points if p["kind"] == "seats" for s in p.get("seats", [])]
+    if stage and (seats or rounds):
         sb = bbox(stage)
-        dist = min(max(sb[0] - s[0], s[0] - sb[2], sb[1] - s[1], s[1] - sb[3]) for s in seats) - 250
-        add("第一排距舞台 ≥ 2000mm", dist >= 1999, f"最近 {int(dist)}mm")
+        gap = lambda s, r: math.hypot(max(sb[0] - s[0], 0, s[0] - sb[2]), max(sb[1] - s[1], 0, s[1] - sb[3])) - r  # noqa: E731
+        if rounds:
+            dist = min(gap(s, 1400) for s in rounds)
+            add("宴会桌椅距舞台 ≥ 1500mm", dist >= 1499, f"最近 {int(dist)}mm")
+        else:
+            dist = min(gap(s, 250) for s in seats)
+            add("第一排距舞台 ≥ 2000mm", dist >= 1999, f"最近 {int(dist)}mm")
     return out
 
 
