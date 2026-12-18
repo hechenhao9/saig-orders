@@ -23,12 +23,17 @@
 | 19 | 外卖评价回复助手 | 可交付 | [README](orders/19-review-reply/README.md) | 冻结盲测 108 条分类准确 94.4%；回复引用原话；含顾客信息拦截；店主确认才发出 |
 | 20 | 鱼籽炸酱面门店海报和图文 | 可交付 | [README](orders/20-poster/README.md) | 2 张 A2 + 1 张 A3 印刷 PDF（3 mm 出血、裁切线）、6 张 1242×1656 图文；24 个文件 AI 标识读回全部通过 |
 | 21 | 老顾客复购助手 | 可交付 | [README](orders/21-loyalty/README.md) | 入会、退订各一步；核销/撤单回滚自测全对；复购率独立重算一致；1023 条消息 0 条发给未同意渠道 |
+| 26 | 活动布置方案智能体 | 可交付 | [README](orders/26-event-plan/README.md) | 一段话需求到点位图、效果图、物料清单、报价出齐 1.8 秒；200 个随机场地 192 个 7 项校验全过（其余 8 个明确提示坐不下）；报价经 #27 复核 200/200 零错 |
+| 27 | 物料清单和报价自动核算 | 可交付 | [README](orders/27-quote-check/README.md) | 25 类错漏定位到单元格；模拟导师每次改 5 处、共 2000 处，找出 1999 处，400 次全部 ≥4/5 |
+| 28 | 施工进度和现场验收打卡 | 可交付 | [README](orders/28-site-checkin/README.md) | 扫码 → 拍照 2 步打卡；378 张合成照片正确安装 0 误报，不符 / 装错 / 偏色拦截 99.2%，装错物料 100% 说出是哪件 |
+| 29 | 设计稿一键出印刷文件 | 可交付 | [README](orders/29-print-files/README.md) | 10 个印刷 PDF 读回校验 10/10：成品尺寸与出血误差 0.000 mm，按物料编号命名，分辨率按工艺达标 |
 
 ## 目录
 
 ```
 common/saig/     公安题共用：检测、密度回归、区域与过线、热力图、摄像头/RTSP/视频接入、SQLite 提示台账
 common/shop/      陶仙居小店后台（#17–#21 共用）：菜单/订单/会员/店主登录，数据在 data/shop.db
+common/fengniao/  蜂鸟活动工作台（#26–#29 共用）：布局智能体、点位图、价格表与报价、打卡比对、印前，数据在 data/fengniao/
 orders/          每单一个目录
 models/          模型文件（SHA256SUMS 校验）
 datasets/        公开数据集（COCO128；ShanghaiTech 由 tools/get_eval_data.py 下载到本机，不分发）
