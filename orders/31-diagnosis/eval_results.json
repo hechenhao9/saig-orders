@@ -1,0 +1,82 @@
+{
+ "profiles_tested": 2000,
+ "questions": {
+  "max_any_path": 10,
+  "per_path": {
+   "mfg/xs": 9,
+   "mfg/s": 10,
+   "mfg/m": 10,
+   "mfg/l": 10,
+   "mfg/xl": 10,
+   "retail/xs": 9,
+   "retail/s": 10,
+   "retail/m": 10,
+   "retail/l": 10,
+   "prof/xs": 9,
+   "prof/s": 10,
+   "prof/m": 10,
+   "prof/l": 10,
+   "prof/xl": 10,
+   "edu/xs": 9,
+   "edu/s": 10,
+   "edu/m": 10,
+   "edu/l": 10,
+   "edu/xl": 10,
+   "logi/xs": 9,
+   "logi/s": 10,
+   "logi/m": 10,
+   "logi/l": 10,
+   "logi/xl": 10,
+   "health/xs": 9,
+   "health/s": 10,
+   "health/m": 10,
+   "health/l": 10,
+   "health/xl": 10,
+   "other/xs": 9,
+   "other/s": 10,
+   "other/m": 10,
+   "other/l": 10,
+   "other/xl": 10
+  },
+  "limit": 10
+ },
+ "engine_ms": {
+  "mean": 2.71,
+  "p95": 3.89,
+  "max": 8.95
+ },
+ "end_to_end_api": [
+  {
+   "company": "汉口恒固五金配件厂（虚构）",
+   "questions": 10,
+   "seconds_api_total": 0.111,
+   "engine_ms": 4.2
+  },
+  {
+   "company": "江汉路某连锁茶饮（虚构，12 家门店）",
+   "questions": 10,
+   "seconds_api_total": 0.071,
+   "engine_ms": 2.7
+  },
+  {
+   "company": "汉阳某建筑设计事务所（虚构，25 人）",
+   "questions": 10,
+   "seconds_api_total": 0.093,
+   "engine_ms": 3.9
+  }
+ ],
+ "human_time_note": "人工问诊时间取决于对话；9–10 问均可点选，计时器和报告记录真实用时；15 分钟起提示可「直接出报告」。",
+ "red_line_hits_in_generated_reports": 0,
+ "guard": {
+  "bad_caught": "20/20",
+  "neutral_passed": "15/15"
+ },
+ "recommendation_fields_complete": "2000/2000",
+ "price_math_recomputed_ok": "6000/6000",
+ "top1_addresses_a_stated_pain": 0.934,
+ "top3_cover_all_stated_pains": 0.766,
+ "templates_in_library": 32,
+ "templates_ever_recommended": 32,
+ "free_text_parse_single": "35/35",
+ "free_text_parse_multi_exact": "10/10"
+}

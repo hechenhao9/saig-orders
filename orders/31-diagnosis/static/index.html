@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#31 企业 AI 转型快速诊断</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">诊</span><div><h1>企业 AI 转型快速诊断</h1>
+    <div class="tagline">10 个问题以内 · 现场出诊断报告 · 不承诺收益数字</div></div></div>
+  <span class="badge" id="engine">离线引擎</span>
+</header>
+<nav class="tabs" role="tablist" aria-label="功能">
+  <button role="tab" aria-selected="true" data-tab="chat" id="tab-chat">对话问诊</button>
+  <button role="tab" aria-selected="false" data-tab="history" id="tab-history">报告记录与样例</button>
+  <button role="tab" aria-selected="false" data-tab="settings" id="tab-settings">设置：单价表</button>
+</nav>
+
+<main>
+<!-- ============ 问诊 ============ -->
+<section id="p-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
+  <div class="chat-wrap">
+    <div class="card chat">
+      <div id="start" class="start">
+        <h2>开始一次诊断</h2>
+        <p class="muted">适合在电话或面谈中边问边点。每个问题都可以点选，也可以直接打字描述，系统按关键词规则理解。</p>
+        <label for="company">企业称呼（可选，会写进报告）</label>
+        <div class="row"><input id="company" type="text" maxlength="40" placeholder="例如：汉口某五金配件厂">
+          <button class="primary" id="b-start">开始问诊</button></div>
+        <p class="muted small">问诊数据只保存在本机 data/31/ 目录，不上传任何第三方。</p>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="composer" class="composer" hidden>
+        <div id="chips" class="chips" role="group" aria-label="快速选项"></div>
+        <form id="f-text" class="row">
+          <label for="txt" class="sr">输入回答</label>
+          <input id="txt" type="text" maxlength="300" placeholder="也可以直接打字，例如：每天在微信群里接单再抄到 Excel" autocomplete="off">
+          <button class="primary" type="submit" id="b-send">发送</button>
+        </form>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <div class="prog-head"><b id="qno">尚未开始</b><span class="timer" id="timer" aria-label="已用时间">00:00</span></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" id="bar-wrap"><div id="bar"></div></div>
+        <p class="muted small" id="timer-note">目标：20 分钟内出报告（一般 5 分钟左右）。</p>
+        <div class="row">
+          <button id="b-back" disabled>返回上一问</button>
+          <button id="b-finish" class="ghost" disabled title="回答完前 5 问后可用，未答问题按保守假设">直接出报告</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>已收集的信息</h2>
+        <dl id="facts" class="facts"><dd class="muted">回答后会显示在这里</dd></dl>
+      </div>
+      <div class="card tip">
+        <b>诊断会给出：</b>
+        <ul><li>五维成熟度雷达图（附评分依据）</li><li>3 个可落地智能体：工具、数据、谁复核、两周 MVP</li>
+          <li>工期甘特图 + 人日 × 单价的价格区间算式</li><li>HTML / PDF / Word / Markdown 下载</li></ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 记录 ============ -->
+<section id="p-history" class="panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+  <div class="card">
+    <div class="row between"><h2>报告记录（含 3 份虚构样例企业）</h2><button id="b-refresh">刷新</button></div>
+    <div class="tbl-wrap"><table id="t-reports"><thead><tr><th>#</th><th>企业</th><th>行业</th><th>问诊用时</th><th>试点 1 区间</th><th>三个合计</th><th>下载</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted small">「按当前单价重算」会用设置里的单价表重新计算该报告的价格区间，问诊回答不变。</p>
+  </div>
+</section>
+
+<!-- ============ 设置 ============ -->
+<section id="p-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <div class="card">
+    <h2>人日单价表</h2>
+    <p class="muted" id="rate-label"></p>
+    <form id="f-settings">
+      <div class="tbl-wrap"><table class="rates"><thead><tr><th>角色</th><th>单价下限（元/人日）</th><th>单价上限（元/人日）</th></tr></thead><tbody id="rate-rows"></tbody></table></div>
+      <h2 style="margin-top:18px">运行费用与预留</h2>
+      <div class="grid2">
+        <label>大模型 API 单价（元/百万 tokens）<span class="pair"><input type="number" step="0.1" min="0" id="tp0"> – <input type="number" step="0.1" min="0" id="tp1"></span></label>
+        <label>OCR 单价（元/页）<span class="pair"><input type="number" step="0.01" min="0" id="ocr0"> – <input type="number" step="0.01" min="0" id="ocr1"></span></label>
+        <label>服务器/向量库（元/月，三个智能体共用）<span class="pair"><input type="number" step="10" min="0" id="h0"> – <input type="number" step="10" min="0" id="h1"></span></label>
+        <label>需求变更与风险预留（%）<span class="pair"><input type="number" step="1" min="0" max="50" id="rsv"></span></label>
+        <label>每月工作日<span class="pair"><input type="number" step="1" min="1" max="31" id="wd"></span></label>
+      </div>
+      <div class="row"><button class="primary" type="submit">保存</button><button type="button" id="b-reset">恢复默认</button><span id="s-msg" class="muted" role="status"></span></div>
+    </form>
+    <p class="muted small">单价是本工具内置的参考假设（武汉地区中小企业软件外包常见报价量级），不是任何机构的官方价。请按实际询价修改，保存后新生成的报告立即使用；已有报告可在记录里「按当前单价重算」。</p>
+  </div>
+</section>
+</main>
+<footer>#31 企业 AI 转型快速诊断 · 本机离线运行 · 方案建议均需人工复核，不承诺任何收益数字 · 样例企业均为虚构</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
