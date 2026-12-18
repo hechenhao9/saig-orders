@@ -18,11 +18,17 @@
 | 02 | 车流统计与机动车、非机动车穿行 | 可交付 | [README](orders/02-traffic/README.md) | 中大目标三类准确率 87.3%，1 小时回放禁行区召回 90.9%、误报 0，单张 0.36 秒（CPU） |
 | 03 | 晕倒、跌倒识别 | 可交付 | [README](orders/03-fall/README.md) | 盲测倒地召回 98.3%（178/181），坐蹲弯腰难例误报 0/76，倒地 10 秒提示 |
 | 04–34 | — | 进行中 | — | — |
+| 17 | 扫码点单智能体 | 可交付 | [README](orders/17-scan-order/README.md) | 真浏览器扫码到后厨出单 0.54–0.71 秒；1000 单金额全部与菜单一致；售罄 0.1 秒同步到已打开的手机 |
+| 18 | 店主语音记账和备料建议 | 可交付 | [README](orders/18-voice-ledger/README.md) | 本机离线识别，30 句合成录音 28 句全对（93.3%）；日报周报与 SQL 逐项一致；备料每项写明理由 |
+| 19 | 外卖评价回复助手 | 可交付 | [README](orders/19-review-reply/README.md) | 冻结盲测 108 条分类准确 94.4%；回复引用原话；含顾客信息拦截；店主确认才发出 |
+| 20 | 鱼籽炸酱面门店海报和图文 | 可交付 | [README](orders/20-poster/README.md) | 2 张 A2 + 1 张 A3 印刷 PDF（3 mm 出血、裁切线）、6 张 1242×1656 图文；24 个文件 AI 标识读回全部通过 |
+| 21 | 老顾客复购助手 | 可交付 | [README](orders/21-loyalty/README.md) | 入会、退订各一步；核销/撤单回滚自测全对；复购率独立重算一致；1023 条消息 0 条发给未同意渠道 |
 
 ## 目录
 
 ```
 common/saig/     公安题共用：检测、密度回归、区域与过线、热力图、摄像头/RTSP/视频接入、SQLite 提示台账
+common/shop/      陶仙居小店后台（#17–#21 共用）：菜单/订单/会员/店主登录，数据在 data/shop.db
 orders/          每单一个目录
 models/          模型文件（SHA256SUMS 校验）
 datasets/        公开数据集（COCO128；ShanghaiTech 由 tools/get_eval_data.py 下载到本机，不分发）
