@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>前台工作台 · 巴公房子住客助手</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.dwrap{max-width:1400px;margin:0 auto;padding:16px 22px;display:grid;grid-template-columns:360px minmax(0,1fr) 250px;gap:16px}
+@media (max-width:1100px){.dwrap{grid-template-columns:minmax(0,1fr);padding:10px}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1400px;margin:14px auto 0;padding:0 22px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,1fr);padding:0 10px}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.kpi .v{font:700 24px var(--serif);color:var(--brick)}
+.kpi .l{font-size:12px;color:var(--mute)}
+.queue{padding:10px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 210px);overflow:auto}
+.tk{border:1px solid var(--line);border-left:5px solid #d8c9ad;border-radius:12px;padding:9px 12px;background:#fff;cursor:pointer;text-align:left;width:100%;display:block}
+.tk[aria-current=true]{box-shadow:0 0 0 2px var(--gold)}
+.tk.sent{border-left-color:var(--warn);background:#fffaf0}
+.tk.accepted{border-left-color:var(--blue)}
+.tk.done{border-left-color:var(--ok);opacity:.75}
+.tk.urgent{border-left-color:var(--red);background:#fdecea;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(198,40,40,.25)}}
+.tk .r1{display:flex;gap:8px;align-items:center;font-size:13px}
+.tk .r1 b{font-size:14px}
+.pill{font-size:11.5px;border-radius:999px;padding:1px 8px;color:#fff;white-space:nowrap}
+.pill.sent{background:var(--warn)}.pill.accepted{background:var(--blue)}.pill.done{background:var(--ok)}.pill.urgent{background:var(--red)}
+.tk .sum{font-size:13px;color:var(--ink);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .r3{font-size:11.5px;color:var(--mute);display:flex;gap:10px;margin-top:2px}
+.detail{display:flex;flex-direction:column;min-height:540px;height:calc(100vh - 210px)}
+.dhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dhead h2{flex:1}
+.ctx{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#fcf8f1}
+.ctx .m.guest{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px;border-bottom-right-radius:16px}
+.ctx .m.bot{align-self:flex-end;background:#f3ebdd;border-bottom-right-radius:4px;border-bottom-left-radius:16px;opacity:.9}
+.ctx .m.staff{align-self:flex-end;background:#e6efe3}
+.ctx .ts{font-size:10.5px;color:var(--mute);margin-top:2px}
+.reply{display:flex;gap:8px;padding:10px 16px}
+.tpl{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 0}
+.tpl button{font-size:12.5px;padding:3px 10px;background:#fffaf1}
+.login{max-width:380px;margin:60px auto;padding:22px}
+.qr{padding:14px;text-align:center}
+.qr svg{width:100%;max-width:190px;height:auto;aspect-ratio:1/1}
+.qr .u{font-size:11.5px;word-break:break-all;color:var(--mute)}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.flash{animation:fl 1s 2}
+@keyframes fl{50%{background:#fff0c2}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 37 35H3Z" fill="none" stroke="#e2b765" stroke-width="2.5"/><path d="M20 13 29 30H11Z" fill="#e2b765" opacity=".85"/></svg>
+    <div><h1>前台工作台</h1><small>巴公房子住客助手 · Front Desk Console</small></div>
+  </div>
+  <span class="sp"></span>
+  <span class="badge" id="who"></span>
+  <span class="badge" id="live">● 实时刷新</span>
+</header>
+
+<section id="loginBox" class="card login" hidden>
+  <h2>前台登录</h2>
+  <p class="small muted">演示 PIN：2468（虚构，可用环境变量 CONCIERGE_PIN 修改）</p>
+  <form id="loginForm">
+    <label for="staff">值班人员称呼</label><input id="staff" value="前台-小林（虚构）" maxlength="20">
+    <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <p id="loginErr" class="small" style="color:var(--red)"></p>
+    <button class="primary" type="submit">进入工作台</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="k-new">0</div><div class="l">待接单</div></div>
+    <div class="kpi"><div class="v" id="k-doing">0</div><div class="l">处理中</div></div>
+    <div class="kpi"><div class="v" id="k-acc">—</div><div class="l">平均接单用时</div></div>
+    <div class="kpi"><div class="v" id="k-rate">—</div><div class="l">已处理 / 平均评分</div></div>
+  </div>
+  <main class="dwrap">
+    <section class="card" aria-label="工单队列"><div class="dhead"><h2>工单队列</h2><span class="small muted">紧急置顶 · 每 1.5 秒刷新</span></div><div class="queue" id="queue"></div></section>
+    <section class="card detail" aria-label="工单详情" id="detail"><div class="empty">← 选择一张工单</div></section>
+    <aside class="card qr" aria-label="手机扫码">
+      <h2>手机扫码打开工作台</h2>
+      <div id="qrDesk"></div><div class="u" id="qrDeskU"></div>
+      <p class="small muted" id="qrHint"></p>
+      <h2 style="margin-top:12px">住客扫码提问</h2>
+      <div id="qrGuest"></div><div class="u" id="qrGuestU"></div>
+    </aside>
+  </main>
+</div>
+<script src="/static/desk.js"></script>
+</body>
+</html>

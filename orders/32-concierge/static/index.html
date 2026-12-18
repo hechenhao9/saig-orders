@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巴公房子 · 住客助手 Ba Gong House Concierge</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 37 35H3Z" fill="none" stroke="#e2b765" stroke-width="2.5"/><path d="M20 13 29 30H11Z" fill="#e2b765" opacity=".85"/><path d="M14 30v-6h12v6" stroke="#3b2416" stroke-width="1.6" fill="none"/></svg>
+    <div><h1 data-i="title">巴公房子 · 住客助手</h1><small data-i="subtitle">Ba Gong House Concierge · 1910</small></div>
+  </div>
+  <span class="sp"></span>
+  <span class="badge" id="engine">离线引擎</span>
+  <div class="langt" role="group" aria-label="界面语言 / Language">
+    <button type="button" data-lang="zh" aria-pressed="true">中</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <button type="button" class="deskbtn" id="deskBtn" data-i="desk">☎ 联系前台</button>
+</header>
+
+<main class="wrap">
+  <section class="card chat" aria-labelledby="chatTitle">
+    <div class="chat-h">
+      <h2 id="chatTitle" data-i="chatTitle">问我吧 · 入住、设施、周边、交通、历史</h2>
+    </div>
+    <div id="receipt" class="receipt" hidden></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="chips" id="chips" aria-label="快捷问题"></div>
+    <form class="composer" id="form" autocomplete="off">
+      <label for="q" class="sr" data-i="inputLabel">输入问题</label>
+      <input id="q" maxlength="500" placeholder="例如：几点可以入住？ / What time is breakfast?">
+      <button class="primary" type="submit" data-i="send">发送</button>
+    </form>
+    <p class="privacy" data-i="privacy">🔒 本助手不收集证件信息；消息中疑似护照/身份证号会被自动隐藏，不会保存。</p>
+  </section>
+
+  <aside class="side">
+    <div class="hero">
+      <h2 data-i="heroT">百年红砖里的一晚</h2>
+      <p data-i="heroP">1910 年俄国茶商巴诺夫兄弟建成的三角形公寓，如今是一座历史风貌酒店。下面每一条史实都标了出处。</p>
+      <svg class="tri" width="150" height="130" viewBox="0 0 40 35" aria-hidden="true"><path d="M20 0 40 35H0Z" fill="#fff"/></svg>
+    </div>
+    <section class="card" aria-label="资讯">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" aria-controls="p-history" id="t-history" data-i="tabHistory">历史故事</button>
+        <button role="tab" aria-selected="false" aria-controls="p-nearby" id="t-nearby" data-i="tabNearby">周边与交通</button>
+        <button role="tab" aria-selected="false" aria-controls="p-rules" id="t-rules" data-i="tabRules">住宿须知</button>
+      </div>
+      <div class="pane" role="tabpanel" id="p-history" aria-labelledby="t-history"></div>
+      <div class="pane" role="tabpanel" id="p-nearby" aria-labelledby="t-nearby" hidden></div>
+      <div class="pane" role="tabpanel" id="p-rules" aria-labelledby="t-rules" hidden></div>
+    </section>
+  </aside>
+</main>
+<footer data-i="footer">演示作品 · 非酒店官方服务 · 史实来自公开报道，点“出处”可查看原文链接</footer>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form class="dlg" method="dialog" id="dlgForm">
+    <h2 id="dlgT" data-i="dlgT">联系前台</h2>
+    <p class="muted small" data-i="dlgP">前台会收到您和助手的对话记录，并在这里回复您。</p>
+    <label for="room" data-i="room">房间号（可选）</label>
+    <input id="room" inputmode="text" maxlength="6" pattern="[A-Za-z0-9#\-]{0,6}" placeholder="305">
+    <label for="note" data-i="noteL">想说的话（可选）</label>
+    <textarea id="note" rows="3" maxlength="300"></textarea>
+    <p class="note" data-i="dlgNote">请不要填写护照号、身份证号等证件信息——证件只需在前台当面出示。</p>
+    <div class="row">
+      <button type="button" class="ghost" id="dlgCancel" data-i="cancel">取消</button>
+      <button type="submit" class="primary" id="dlgOk" data-i="sendDesk">发送给前台</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/guest.js"></script>
+</body>
+</html>

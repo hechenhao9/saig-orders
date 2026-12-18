@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20 问自测 · 巴公房子住客助手</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.sw{max-width:1400px;margin:0 auto;padding:16px 22px}
+.big{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0 16px}
+@media (max-width:900px){.big{grid-template-columns:repeat(2,1fr)}}
+.big .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.big .v{font:700 32px var(--serif);color:var(--brick)}
+.big .v.ok{color:var(--ok)}
+.big .l{font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:1000px){.cols{grid-template-columns:1fr}}
+table.qa{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.cols>section{min-width:0}
+table.qa th,table.qa td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+table.qa th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--red);font-weight:700}
+.ans{color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.card{padding:14px 16px}
+.steps li{margin:3px 0;font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 37 35H3Z" fill="none" stroke="#e2b765" stroke-width="2.5"/></svg>
+    <div><h1>20 问自测 · Self-test</h1><small>巴公房子住客助手 · 当场运行，不是预先写好的数字</small></div></div>
+  <span class="sp"></span><button class="deskbtn" id="run" type="button">▶ 重新运行</button>
+</header>
+<main class="sw">
+  <p class="small muted" id="meta">运行中…</p>
+  <div class="big">
+    <div class="kpi"><div class="v" id="v-zh">—</div><div class="l">中文 20 问 意图正确</div></div>
+    <div class="kpi"><div class="v" id="v-en">—</div><div class="l">English 20 questions correct</div></div>
+    <div class="kpi"><div class="v" id="v-lang">—</div><div class="l">回答语言与提问一致</div></div>
+    <div class="kpi"><div class="v" id="v-flow">—</div><div class="l">转人工全流程步骤通过</div></div>
+    <div class="kpi"><div class="v" id="v-red">—</div><div class="l">证件号脱敏用例通过</div></div>
+  </div>
+  <div class="cols">
+    <section class="card"><h2>中文 20 问</h2><table class="qa" id="t-zh"></table></section>
+    <section class="card"><h2>English 20 questions</h2><table class="qa" id="t-en"></table></section>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <section class="card"><h2>转人工全流程（住客 → 前台接单 → 回复 → 已处理 → 评分）</h2><ol class="steps" id="flow"></ol></section>
+    <section class="card"><h2>证件号脱敏 + 盲测补充集</h2><ul class="steps" id="red"></ul><p class="small" id="blind"></p></section>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+function table(id, rows) {
+  const t = $(id); t.replaceChildren();
+  const cg = el('colgroup'); ['28px', '', '128px', '128px', '28px'].forEach(w => { const c = el('col'); if (w) c.style.width = w; cg.append(c); }); t.append(cg);
+  const h = el('tr'); ['#', '问题 / 回答（节选）', '期望意图', '识别结果', ''].forEach(x => h.append(el('th', null, x))); t.append(h);
+  rows.forEach((r, i) => {
+    const tr = el('tr');
+    const q = el('td'); q.append(el('div', null, r.q)); const a = el('div', 'ans', '↳ ' + r.answer); a.title = r.answer; q.append(a);
+    tr.append(el('td', null, i + 1), q, el('td', null, r.expected), el('td', null, r.got), el('td', r.ok ? 'ok' : 'bad', r.ok ? '✓' : '✗'));
+    t.append(tr);
+  });
+}
+async function run() {
+  $('#meta').textContent = '运行中…';
+  const t0 = performance.now();
+  const r = await (await fetch('/api/selftest')).json();
+  const qa = r.qa;
+  const set = (id, a, b) => { $(id).textContent = `${a}/${b}`; $(id).classList.toggle('ok', a === b); };
+  set('#v-zh', qa.zh.correct, qa.zh.n); set('#v-en', qa.en.correct, qa.en.n);
+  set('#v-lang', qa.zh.lang_correct + qa.en.lang_correct, qa.zh.n + qa.en.n);
+  set('#v-flow', r.handoff.passed, r.handoff.n); set('#v-red', r.redaction.passed, r.redaction.n);
+  table('#t-zh', qa.zh.rows); table('#t-en', qa.en.rows);
+  const f = $('#flow'); f.replaceChildren();
+  r.handoff.steps.forEach(s => f.append(el('li', null, `${s.ok ? '✓' : '✗'} ${s.step}` + (s.wait_accept_s != null ? `（接单用时 ${s.wait_accept_s} 秒）` : '') + (s.handle_s != null ? `（全程 ${s.handle_s} 秒）` : ''))));
+  const d = $('#red'); d.replaceChildren();
+  r.redaction.rows.forEach(x => d.append(el('li', null, `${x.ok ? '✓' : '✗'} ${x.input_masked}`)));
+  $('#blind').textContent = `盲测补充集（写好后不再调参）：${qa.blind.correct}/${qa.blind.n} 正确，另有 ${qa.blind.safe_handoff} 题没把握而转人工。`;
+  $('#meta').textContent = `知识库 ${r.kb.entries} 条意图 · 历史卡片 ${r.kb.history_cards} 张 · 公开出处 ${r.kb.sources} 个 · 运行于 ${r.ts} · 本次耗时 ${Math.round(performance.now() - t0)} ms`;
+}
+$('#run').onclick = run; run();
+</script>
+</body>
+</html>

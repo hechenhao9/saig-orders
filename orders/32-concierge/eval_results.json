@@ -1,0 +1,938 @@
+{
+  "qa": {
+    "zh": {
+      "n": 20,
+      "correct": 20,
+      "lang_correct": 20,
+      "rows": [
+        {
+          "q": "请问下午两点前到了能拿到房间不",
+          "expected": "checkin_time",
+          "got": "checkin_time",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 2.794,
+          "answer": "入住时间为 14:00 起。办理时请到一楼前台，当面出示护照或身份证完成登记即可——证件只在前台核验，请不要在聊天里发送证件号码。如果提前到店，可以先把行李寄存在前台，四处走走。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.87
+        },
+        {
+          "q": "明天走的话最晚几点得把房退了？",
+          "expected": "checkout_time",
+          "got": "checkout_time",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 5.639,
+          "answer": "退房时间为中午 12:00 前。房卡交回前台即可，如需发票请提前告诉前台。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.52
+        },
+        {
+          "q": "早歺几点到几点啊，在几楼吃",
+          "expected": "breakfast",
+          "got": "breakfast",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 3.341,
+          "answer": "早餐在一楼餐厅，7:00–10:00（周末及节假日延长到 10:30）。是否含早以您的订单为准，不含早的客人也可以现场购买。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.57
+        },
+        {
+          "q": "无限网密吗多少",
+          "expected": "wifi",
+          "got": "wifi",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 5.438,
+          "answer": "Wi-Fi 网络名为 BagongHouse-Guest，密码印在房卡套上，全楼覆盖。连不上的话告诉前台，我们会帮您看看。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.75
+        },
+        {
+          "q": "我退完房还想出去逛逛，箱子能先放你们那吗",
+          "expected": "luggage",
+          "got": "luggage",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 4.303,
+          "answer": "前台可以免费寄存行李，入住前或退房后当天都可以。护照、现金等贵重物品请随身携带。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.07
+        },
+        {
+          "q": "能不能帮我延到下午再退房",
+          "expected": "late_checkout",
+          "got": "late_checkout",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 4.381,
+          "answer": "视当天房态，可申请延迟退房到 14:00；更晚或续住需要前台查房态后确认。我已为您准备好联系前台的按钮，点一下即可。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.43
+        },
+        {
+          "q": "离这儿最近的地跌站叫啥",
+          "expected": "metro",
+          "got": "metro",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 3.636,
+          "answer": "附近有两个地铁站：江汉路站（2 号线、6 号线），以及大智路站（6 号线，G 出口步行约 1.2 公里）。出站后沿黎黄陂路方向步行即到，步行时间约 15–20 分钟（估算）。",
+          "sources": [
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.24
+        },
+        {
+          "q": "后天要赶早班飞机，去天河机场咋走比较方便",
+          "expected": "airport",
+          "got": "airport",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 6.404,
+          "answer": "地铁 2 号线直通天河机场，在江汉路站上下车，全程约 1 小时（估算），再步行到酒店。带大件行李建议打车，约 40–60 分钟（视路况）。需要代叫车可联系前台。",
+          "sources": [
+            "Wikipedia · Line 2, Wuhan Metro",
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.73
+        },
+        {
+          "q": "从汉口火车站过来要坐几号线",
+          "expected": "railway",
+          "got": "railway",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 2.579,
+          "answer": "汉口站：地铁 2 号线直达江汉路站。武汉站：4 号线到洪山广场站，同站台换乘 2 号线到江汉路站。武昌站：4 号线到中南路站，同站台换乘 2 号线。坐高铁请至少预留 1 小时（估算）。",
+          "sources": [
+            "Wikipedia · Line 2, Wuhan Metro",
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.27
+        },
+        {
+          "q": "给出租车司机看的地址发我一下",
+          "expected": "address",
+          "got": "address",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 5.382,
+          "answer": "巴公房子位于武汉市江岸区鄱阳街 86 号，在鄱阳街、洞庭街、兰陵路、黎黄陂路交会的三角地块上。给司机看可以写“江岸区鄱阳街 86 号 巴公房子”。",
+          "sources": [
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）"
+          ],
+          "ms": 7.18
+        },
+        {
+          "q": "想吃正宗热干面，附近哪家好",
+          "expected": "shopping_food",
+          "got": "shopping_food",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 3.414,
+          "answer": "想尝武汉风味可以试试热干面、豆皮。酒店介于黎黄陂路和江汉路步行街之间，往江汉路方向步行约 15 分钟（估算），小吃店和商场集中；吉庆街也在附近。具体推荐可以问前台。",
+          "sources": [
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.26
+        },
+        {
+          "q": "晚上想去江边走走，远不远",
+          "expected": "riverside",
+          "got": "riverside",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 2.208,
+          "answer": "汉口江滩在长江边，沿黎黄陂路往江的方向步行约 10 分钟（估算）就到，适合散步、晨跑和看江景。",
+          "sources": [
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 6.76
+        },
+        {
+          "q": "这个巴工房子以前是干嘛的，有啥故事",
+          "expected": "history_overview",
+          "got": "history_overview",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 4.426,
+          "answer": "巴公房子 1910 年由俄国茶商巴诺夫兄弟建成，建成时是汉口的高级公寓。1949 年后收归公有，作为银行职工宿舍；2020 年启动保护修缮，2024 年 12 月以“武汉风貌巴公邸酒店”开业。点下方“历史故事”可以看到每一条的出处。",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "China Daily · Bagong House restoration on Lihuangpi Road (2026-07-02)",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 7.38
+        },
+        {
+          "q": "为什么大家都叫它巴公房子，是谁盖的",
+          "expected": "history_builder",
+          "got": "history_builder",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 4.408,
+          "answer": "建造者是俄国茶商 J·K·巴诺夫（“大巴公”）和齐诺·巴诺夫（“小巴公”）兄弟，“巴公”就是对巴诺夫兄弟的俗称。J·K·巴诺夫 1869 年来到汉口，1874 年参与创办阜昌洋行（砖茶贸易）。",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）",
+            "Chinatripedia · Bagong House, Wuhan – History and Location"
+          ],
+          "ms": 6.57
+        },
+        {
+          "q": "楼为啥是三角形的，有几层",
+          "expected": "history_architecture",
+          "got": "history_architecture",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 3.391,
+          "answer": "巴公房子坐落在黎黄陂路与兰陵路之间的三角地块上，由“大巴公房子”和“小巴公房子”两栋红砖楼组成，地上四层、地下一层，砖木结构，中间围合出三角形天井。修缮时保留了清水红砖、双层百叶窗和原有的 10 座木楼梯。",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 6.54
+        },
+        {
+          "q": "这栋楼算文物吗，保护级别是啥",
+          "expected": "history_heritage",
+          "got": "history_heritage",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 8.092,
+          "answer": "巴公房子是武汉市优秀历史建筑；2021 年被列为湖北省文物保护单位；它也是中俄万里茶道的重要遗存，2019 年随万里茶道被国家文物局列入《中国世界文化遗产预备名单》。",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 7.19
+        },
+        {
+          "q": "房间里能不能抽根烟",
+          "expected": "smoking",
+          "got": "smoking",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 2.282,
+          "answer": "巴公房子是砖木结构的历史建筑，室内全面禁烟（含电子烟）。吸烟请到室外指定区域，具体位置前台会告诉您。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）",
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）"
+          ],
+          "ms": 7.22
+        },
+        {
+          "q": "今晚还有大床房吗，多少钱",
+          "expected": "booking_price",
+          "got": "booking_price",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 2.617,
+          "answer": "房价和房态是实时信息，我不凭猜测回答。已为您转接前台，同事会马上核实回复。",
+          "sources": [],
+          "ms": 7.02
+        },
+        {
+          "q": "卫生间没热水了，麻烦来看看",
+          "expected": "repair_lost",
+          "got": "repair_lost",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 4.579,
+          "answer": "收到，这需要同事到场处理，已为您转接前台。方便的话请留下房间号（不需要任何证件信息）。",
+          "sources": [],
+          "ms": 7.46
+        },
+        {
+          "q": "能用外国信用卡付钱吗，要交押金不",
+          "expected": "payment",
+          "got": "payment",
+          "ok": true,
+          "answer_lang": "zh",
+          "lang_ok": true,
+          "confidence": 3.66,
+          "answer": "前台接受主流银行卡、支付宝和微信支付；境外客人可以把外币卡绑定到支付宝或微信使用。押金金额和退还方式以前台说明为准。酒店不提供外币兑换，可到附近银行办理。",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.04
+        }
+      ]
+    },
+    "en": {
+      "n": 20,
+      "correct": 20,
+      "lang_correct": 20,
+      "rows": [
+        {
+          "q": "hey what time can we check in??",
+          "expected": "checkin_time",
+          "got": "checkin_time",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.434,
+          "answer": "Check-in starts at 2 pm. Just come to the front desk on the ground floor and show your passport or ID in person — we only check documents at the desk, so please don't send any ID numbers in this chat. If you arrive early, leave your bags with us and go explore the neighbourhood.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.03
+        },
+        {
+          "q": "When do we have to be out of the room tomorrow?",
+          "expected": "checkout_time",
+          "got": "checkout_time",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.602,
+          "answer": "Check-out is by 12 noon. Just drop your key card at the front desk — if you need a fapiao (official receipt), let us know a little in advance.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.4
+        },
+        {
+          "q": "what time is brekfast and where is it",
+          "expected": "breakfast",
+          "got": "breakfast",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.538,
+          "answer": "Breakfast is served in the ground-floor restaurant from 7 to 10 am (until 10:30 on weekends and holidays). Whether it's included depends on your booking, and you can also pay for it on the spot.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.5
+        },
+        {
+          "q": "wats the wifi pasword",
+          "expected": "wifi",
+          "got": "wifi",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.587,
+          "answer": "The Wi-Fi network is BagongHouse-Guest — the password is printed on your key-card sleeve, and it covers the whole building. If you have trouble connecting, just let the front desk know.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.58
+        },
+        {
+          "q": "Could you hang on to our suitcases after we check out?",
+          "expected": "luggage",
+          "got": "luggage",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 5.697,
+          "answer": "Yes — we'll happily look after your bags at the front desk free of charge, before check-in or after check-out on the same day. Please keep passports, cash and other valuables with you.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 6.83
+        },
+        {
+          "q": "Any chance we could keep the room a couple of hours later?",
+          "expected": "late_checkout",
+          "got": "late_checkout",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 5.667,
+          "answer": "Depending on availability, we can usually extend check-out to 2 pm. Anything later, or an extra night, depends on the day's bookings — tap \"Talk to front desk\" and the team will check for you.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 7.09
+        },
+        {
+          "q": "Which subway stop is closest to the hotel?",
+          "expected": "metro",
+          "got": "metro",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 2.015,
+          "answer": "There are two handy metro stations: Jianghan Road (Lines 2 and 6), and Dazhi Road (Line 6) — from Exit G it's roughly a 1.2 km walk. Either way, head towards Lihuangpi Road; allow about 15–20 minutes on foot (estimate).",
+          "sources": [
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.56
+        },
+        {
+          "q": "best way to get to the airpot for an early flight?",
+          "expected": "airport",
+          "got": "airport",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 4.697,
+          "answer": "Metro Line 2 runs straight to Tianhe International Airport — get on or off at Jianghan Road, which takes about an hour (estimate), then walk to the hotel. With heavy luggage a taxi is easier, roughly 40–60 minutes depending on traffic. The front desk can book one for you.",
+          "sources": [
+            "Wikipedia · Line 2, Wuhan Metro",
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.24
+        },
+        {
+          "q": "How do I get to Wuhan station for the bullet train?",
+          "expected": "railway",
+          "got": "railway",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 4.193,
+          "answer": "Hankou Station is a straight ride on Line 2 to Jianghan Road. For Wuhan Station, take Line 4 to Hongshan Square and switch to Line 2 across the platform. For Wuchang Station, take Line 4 to Zhongnan Road and change to Line 2 the same way. Give yourself at least an hour to make a train (estimate).",
+          "sources": [
+            "Wikipedia · Line 2, Wuhan Metro",
+            "Wikipedia · Jianghan Road station (Wuhan Metro)",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 6.97
+        },
+        {
+          "q": "Can you write down the hotel address for my cab driver?",
+          "expected": "address",
+          "got": "address",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.652,
+          "answer": "Ba Gong House is at 86 Poyang Street, Jiang'an District, Wuhan — on the triangular block where Poyang Street, Dongting Street, Lanling Road and Lihuangpi Road meet. For a taxi driver, show them: 江岸区鄱阳街86号 巴公房子.",
+          "sources": [
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）"
+          ],
+          "ms": 8.51
+        },
+        {
+          "q": "where can I eat some proper local food around here",
+          "expected": "shopping_food",
+          "got": "shopping_food",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 5.697,
+          "answer": "For a taste of Wuhan, try hot dry noodles (reganmian) or doupi. We're between Lihuangpi Road and the Jianghan Road pedestrian street — around 15 minutes' walk (estimate) to plenty of snack shops and malls, and Jiqing Street is close by too. Ask the front desk for their personal favourites.",
+          "sources": [
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 7.94
+        },
+        {
+          "q": "Is the river within walking distance? I'd like to go for a jog.",
+          "expected": "riverside",
+          "got": "riverside",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.189,
+          "answer": "Hankou Riverside Park runs along the Yangtze — just follow Lihuangpi Road towards the river, about 10 minutes on foot (estimate). It's lovely for a stroll, a morning run or watching the river.",
+          "sources": [
+            "Chinatripedia · Bagong House, Wuhan – History and Location",
+            "距离与用时为估算，出行前请以地图 App 为准"
+          ],
+          "ms": 8.05
+        },
+        {
+          "q": "So what's the story behind this old building?",
+          "expected": "history_overview",
+          "got": "history_overview",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 2.051,
+          "answer": "Ba Gong House was completed in 1910 by the Russian tea merchants the Panov (Banov) brothers, as upmarket apartments in Hankou. After 1949 it passed into public ownership and housed bank staff. Restoration began in 2020, and it reopened as a heritage hotel in December 2024. Open the History cards below to see the source for each fact.",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "China Daily · Bagong House restoration on Lihuangpi Road (2026-07-02)",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 7.29
+        },
+        {
+          "q": "who were the Panov brothers and why is it called Ba Gong?",
+          "expected": "history_builder",
+          "got": "history_builder",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 10.893,
+          "answer": "It was built by two Russian tea merchants, the brothers J.K. Panov (\"Big Ba Gong\") and Zino Panov (\"Little Ba Gong\") — \"Ba Gong\" was simply the local nickname for the Panovs. J.K. Panov arrived in Hankou in 1869 and in 1874 co-founded the Fuchang firm, which traded brick tea.",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）",
+            "Chinatripedia · Bagong House, Wuhan – History and Location"
+          ],
+          "ms": 6.62
+        },
+        {
+          "q": "Why is the building shaped like a triangle?",
+          "expected": "history_architecture",
+          "got": "history_architecture",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 2.014,
+          "answer": "The house sits on a triangular plot between Lihuangpi Road and Lanling Road. It's actually two red-brick buildings — the \"Big\" and \"Little\" Ba Gong houses — four storeys above ground plus a basement, built of brick and timber around a triangular courtyard. The restoration kept the exposed red brick, the double louvred shutters and all ten original wooden staircases.",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "买购网百科词条“巴公房子”（用户编辑词条，仅作旁证）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 6.86
+        },
+        {
+          "q": "Is the house a protected heritage site?",
+          "expected": "history_heritage",
+          "got": "history_heritage",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.17,
+          "answer": "Ba Gong House is listed as one of Wuhan's outstanding historic buildings, and in 2021 it became a Hubei provincial cultural heritage site. It's also an important relic of the Tea Road between China and Russia, and in 2019 it was put on China's tentative list for World Heritage as part of that route.",
+          "sources": [
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）",
+            "界面新闻 · 巴公房子变身武汉风貌巴公邸酒店开业（2024-12）"
+          ],
+          "ms": 6.59
+        },
+        {
+          "q": "am I allowed to smoke on the balcony or in the room",
+          "expected": "smoking",
+          "got": "smoking",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 1.951,
+          "answer": "Ba Gong House is a brick-and-timber heritage building, so smoking — including e-cigarettes — isn't allowed anywhere indoors. The front desk can show you the outdoor smoking spot.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）",
+            "新华网 · 武汉“巴公房子”启动保护修缮（2020-11-30）"
+          ],
+          "ms": 7.29
+        },
+        {
+          "q": "How much would it cost to stay one more night, any rooms free?",
+          "expected": "booking_price",
+          "got": "booking_price",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 5.167,
+          "answer": "Rates and availability change in real time, so I won't guess — I'm passing you to the front desk and a colleague will confirm for you shortly.",
+          "sources": [],
+          "ms": 7.69
+        },
+        {
+          "q": "the AC in my room doesn't work",
+          "expected": "repair_lost",
+          "got": "repair_lost",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 2.067,
+          "answer": "Got it — that needs someone on site, so I've passed this to the front desk. If you can, leave your room number (no ID details needed).",
+          "sources": [],
+          "ms": 8.63
+        },
+        {
+          "q": "Do you guys take Visa or only Alipay?",
+          "expected": "payment",
+          "got": "payment",
+          "ok": true,
+          "answer_lang": "en",
+          "lang_ok": true,
+          "confidence": 3.067,
+          "answer": "The front desk takes major bank cards as well as Alipay and WeChat Pay — international visitors can link a foreign card to either app. The desk will explain the deposit amount and how it's refunded. We don't exchange currency on site, but there are banks nearby.",
+          "sources": [
+            "示例住宿须知（自拟，待酒店确认）"
+          ],
+          "ms": 8.06
+        }
+      ]
+    },
+    "blind": {
+      "n": 30,
+      "correct": 26,
+      "safe_handoff": 1,
+      "rows": [
+        {
+          "q": "入住几点开始呀",
+          "expected": "checkin_time",
+          "got": "checkin_time",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "我们一点钟到可以先进房间吗",
+          "expected": "early_checkin",
+          "got": "checkin_time",
+          "ok": false,
+          "safe_handoff": false
+        },
+        {
+          "q": "早上有吃的吗",
+          "expected": "breakfast",
+          "got": "shopping_food",
+          "ok": false,
+          "safe_handoff": false
+        },
+        {
+          "q": "wifi叫什么名字",
+          "expected": "wifi",
+          "got": "wifi",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "能帮忙看着行李吗",
+          "expected": "luggage",
+          "got": "luggage",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "附近有停车位吗",
+          "expected": "parking",
+          "got": "parking",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "能刷visa吗",
+          "expected": "payment",
+          "got": "payment",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "江滩离这里多远",
+          "expected": "riverside",
+          "got": "riverside",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "去江汉关怎么走",
+          "expected": "jianghanguan",
+          "got": "jianghanguan",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "巴公房子什么时候变成酒店的",
+          "expected": "history_restoration",
+          "got": "history_overview",
+          "ok": false,
+          "safe_handoff": false
+        },
+        {
+          "q": "这栋楼和万里茶道有什么关系",
+          "expected": "history_tea",
+          "got": "history_tea",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "电视打不开",
+          "expected": "repair_lost",
+          "got": "repair_lost",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "有没有儿童床",
+          "expected": "amenities",
+          "got": "unknown",
+          "ok": false,
+          "safe_handoff": true
+        },
+        {
+          "q": "附近有没有好玩的地方",
+          "expected": "sights",
+          "got": "sights",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "去机场坐地铁要多久",
+          "expected": "airport",
+          "got": "airport",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "What's the earliest I can check in?",
+          "expected": "checkin_time",
+          "got": "checkin_time",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Is breakfast served buffet style and until when?",
+          "expected": "breakfast",
+          "got": "breakfast",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "I can't connect to the internet",
+          "expected": "wifi",
+          "got": "wifi",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Can I park nearby?",
+          "expected": "parking",
+          "got": "parking",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Do you accept WeChat Pay?",
+          "expected": "payment",
+          "got": "payment",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "How do I get to the river from here?",
+          "expected": "riverside",
+          "got": "riverside",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Who designed the restoration?",
+          "expected": "history_restoration",
+          "got": "history_restoration",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Is the building listed?",
+          "expected": "history_heritage",
+          "got": "history_heritage",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Our TV remote is broken",
+          "expected": "repair_lost",
+          "got": "repair_lost",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Can we get an extra blanket?",
+          "expected": "amenities",
+          "got": "amenities",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Can you book us a taxi for 7am?",
+          "expected": "wakeup_taxi",
+          "got": "wakeup_taxi",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "What's the address in Chinese?",
+          "expected": "address",
+          "got": "address",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Any noodle shops close by?",
+          "expected": "shopping_food",
+          "got": "shopping_food",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Can I get a receipt for my company?",
+          "expected": "invoice",
+          "got": "invoice",
+          "ok": true,
+          "safe_handoff": false
+        },
+        {
+          "q": "Is there a discount for longer stays?",
+          "expected": "booking_price",
+          "got": "booking_price",
+          "ok": true,
+          "safe_handoff": false
+        }
+      ]
+    }
+  },
+  "redaction": {
+    "n": 7,
+    "passed": 7,
+    "rows": [
+      {
+        "input_masked": "我的护照号是［证件号已隐藏］，房间305",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "身份证 ［证件号已隐藏］ 帮我查一下订单",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "My passport number is ［证件号已隐藏］'m in room 412",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "passport no: ［证件号已隐藏］, can you check me in early?",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "港澳通行证［证件号已隐藏］可以入住吗",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "ID number ［证件号已隐藏］",
+        "redacted": 1,
+        "ok": true
+      },
+      {
+        "input_masked": "房间 1208 的空调坏了，电话 13800001111",
+        "redacted": 0,
+        "ok": true
+      }
+    ]
+  },
+  "handoff": {
+    "n": 11,
+    "passed": 11,
+    "steps": [
+      {
+        "step": "住客用英文提问，助手用英文回答",
+        "ok": true,
+        "t_ms": 57.8
+      },
+      {
+        "step": "消息里的护照号入库前被隐藏，并提醒住客",
+        "ok": true,
+        "t_ms": 78.2
+      },
+      {
+        "step": "实时问题（今晚空房/价格）自动转前台",
+        "ok": true,
+        "t_ms": 78.2
+      },
+      {
+        "step": "一键“联系前台”（填房间号 305）→ 已送达",
+        "ok": true,
+        "t_ms": 84.7
+      },
+      {
+        "step": "未输入 PIN 时前台接口拒绝访问",
+        "ok": true,
+        "t_ms": 88.3
+      },
+      {
+        "step": "前台队列显示对话上下文和房间号，不含证件号",
+        "ok": true,
+        "t_ms": 95.9
+      },
+      {
+        "step": "前台接单 → 住客端显示“前台已接单”",
+        "ok": true,
+        "t_ms": 106.9,
+        "wait_accept_s": 0.0
+      },
+      {
+        "step": "前台回复出现在住客对话里",
+        "ok": true,
+        "t_ms": 119.7
+      },
+      {
+        "step": "前台办结 → 住客端显示“已处理”",
+        "ok": true,
+        "t_ms": 131.9,
+        "handle_s": 0.1
+      },
+      {
+        "step": "住客为服务打分",
+        "ok": true,
+        "t_ms": 137.6
+      },
+      {
+        "step": "紧急快速通道：“着火”立即显示 119/120/110 并生成紧急工单",
+        "ok": true,
+        "t_ms": 150.9
+      }
+    ],
+    "total_ms": 150.9,
+    "sids": [
+      "92dc6360cc3b",
+      "e9f81453c0ce"
+    ]
+  },
+  "kb": {
+    "entries": 41,
+    "history_cards": 6,
+    "sources": 9
+  },
+  "ts": "2026-12-18 15:35:04"
+}
