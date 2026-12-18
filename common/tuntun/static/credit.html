@@ -1,0 +1,100 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#14 互评与信用规则</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>#board tr{cursor:pointer}#board tr.on td{background:#fff3ea}.up{color:var(--bad)}.dn{color:var(--ok)}.rule{border-bottom:1px dashed var(--line);padding:6px 0}.rule:last-child{border:0}
+.case{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff}</style></head><body>
+<div id="nav"></div><div class="wrap">
+<div class="row"><h1 style="margin:0">#14 互评与信用规则</h1><span class="sp"></span>
+<span class="small">种子</span><input id="seed" type="number" value="14" style="width:70px"><span class="small">普通单数</span><input id="n" type="number" value="240" min="200" style="width:80px">
+<button class="btn" id="regen">重新生成模拟订单</button></div>
+<div class="redline" style="margin:8px 0 14px">红线：信用分只在本互助场景内使用（匹配排序、展示给交易双方），不对外提供任何接口或导出。所有同学和订单都是虚构的。</div>
+<div class="grid g4" id="kpi"></div>
+<div class="card" id="verify"></div>
+<div class="grid g2">
+<div><div class="card"><div class="row"><h2 style="margin:0">信用排行</h2><span class="small muted">点一行看逐项来源</span></div>
+<div class="scroll" style="max-height:640px"><table id="board"></table></div></div></div>
+<div><div class="card" id="detail"><span class="muted">点左边任意一位同学，看 TA 的分数是怎么算出来的。</span></div>
+<div class="card"><h2>刷分识别</h2><div id="cases"></div></div></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">公开规则</h2><span class="sp"></span><button class="btn sm" id="rawBtn">查看原始 JSON</button></div>
+<div class="note small" style="margin:8px 0">这一页的规则直接从服务器的规则 JSON（<a href="/api/credit/rules" target="_blank">/api/credit/rules</a>）渲染，服务器算分用的就是同一份参数；上面的“浏览器独立复算”用这份 JSON 在你的浏览器里重新算一遍，核对每个人的分数。</div>
+<div id="rules"></div><pre id="raw" style="display:none"></pre></div>
+</div>
+<script>
+$('#nav').innerHTML = topNav('/credit');
+const WHY = {pair_repeat: '同两人反复互评', ring: '小团体环形互评', new_burst: '新号集中好评', instant: '秒完成', tiny_fee: '零成本刷单'};
+const OUT = {completed: '完成', helper_cancel: '帮手取消', no_show: '接了没做', dispute_helper: '争议·帮手责任', dispute_requester: '争议·发单人责任', requester_cancel: '发单人取消'};
+let D = null, ORD = null, SEL = new URLSearchParams(location.search).get('who');
+const nm = id => D.names[id] ? `${D.names[id].name}<span class="muted small">（${esc(D.names[id].tuntun)}）</span>` : `<span class="muted">${esc(id)}（模拟新号）</span>`;
+const r2 = x => Math.round(x * 100) / 100;
+
+// —— 浏览器独立复算：只用 订单 + 规则 JSON + 服务器判定的“不计入评价”清单，逐行对照 credit.py
+function recompute(orders, R, flagged) {
+  const st = {}; const S = id => st[id] ||= {ratings: [], done: 0, fail: 0, lost: 0, helper_done: 0, on_time: 0};
+  const bad = new Set([...flagged].map(k => k.split(':')[0]));
+  for (const o of orders) {
+    const h = o.helper, q = o.requester; S(h); S(q);
+    if (o.outcome === 'completed' && bad.has(o.id)) {}
+    else if (o.outcome === 'completed') { S(h).done++; S(q).done++; S(h).helper_done++; if (o.on_time) S(h).on_time++ }
+    else if (['helper_cancel', 'no_show'].includes(o.outcome)) S(h).fail++;
+    else if (o.outcome === 'dispute_helper') { S(h).fail++; S(h).lost++ }
+    else if (o.outcome === 'dispute_requester') { S(q).fail++; S(q).lost++ }
+    else if (o.outcome === 'requester_cancel') S(q).fail++;
+    for (const r of o.ratings) if (!flagged.has(`${o.id}:${r.rater}`)) S(r.ratee).ratings.push(r.score); else S(r.ratee);
+  }
+  const out = {};
+  for (const [who, s] of Object.entries(st)) {
+    let sum = R.base; const n = s.ratings.length;
+    const mean = (R.rating.prior_mean * R.rating.prior_n + s.ratings.reduce((a, b) => a + b, 0)) / (R.rating.prior_n + n);
+    sum += r2(R.rating.weight * (mean - 4));
+    const tot = s.done + s.fail, rate = tot ? s.done / tot : 1, fw = R.fulfill.weight, fp = R.fulfill.pivot;
+    sum += r2(Math.max(-2 * fw, Math.min(fw, fw * (rate - fp) / (1 - fp))));
+    if (s.helper_done) { const ot = s.on_time / s.helper_done, ow = R.on_time.weight, op = R.on_time.pivot; sum += r2(Math.max(-2 * ow, Math.min(ow, ow * (ot - op) / (1 - op)))) }
+    sum += r2(Math.min(R.volume.cap, R.volume.per_ln * Math.log(1 + s.done)));
+    if (s.lost) sum += R.dispute_lost.each * s.lost;
+    out[who] = Math.max(R.clip[0], Math.min(R.clip[1], sum));  // 不先取整，和服务器的一位小数比较
+  }
+  return out;
+}
+
+async function load() {
+  [D, ORD] = await Promise.all([api('/api/credit'), api('/api/credit/orders')]);
+  const cats = Object.keys(D.cases).filter(k => D.cases[k].length);
+  $('#kpi').innerHTML = [[D.n_orders, '模拟+真实订单数（≥200）'], [D.n_ratings, '互评条数'], [D.n_flagged, '识别出的可疑评价（不计分）'], [cats.length + ' / 5', '识别出的刷分类别']].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  // 复算
+  const flagged = new Set(); for (const [who, s] of Object.entries(D.scores)) for (const d of s.dropped) flagged.add(`${d.order}:${d.from}`);
+  const mine = recompute(ORD, D.rules, flagged);
+  const ids = Object.keys(D.scores); const studs = ids.filter(i => D.names[i]);
+  const okIds = ids.filter(i => Math.abs((mine[i] ?? D.rules.base) - D.scores[i].score) <= 0.051); const okS = studs.filter(i => okIds.includes(i));
+  const bad = ids.filter(i => !okIds.includes(i));
+  $('#verify').innerHTML = `<div class="row"><b style="font-size:16px" class="${bad.length ? 'up' : 'dn'}">${bad.length ? '✗' : '✔'} 浏览器独立复算：${okS.length}/${studs.length} 位同学与服务器一致（差值 ≤ 0.05，即只差一位小数的四舍五入）</b><span class="small muted">另含 ${ids.length - studs.length} 个模拟新号，全部 ${okIds.length}/${ids.length} 一致。复算只用了 ${ORD.length} 条订单原始数据 + 下方公开规则 JSON + 被判不计的评价清单。</span></div>` +
+    (bad.length ? `<div class="small up">不一致：${bad.map(i => `${i} 服务器 ${D.scores[i].score} / 复算 ${mine[i]?.toFixed(3)}`).join('；')}</div>` : '');
+  // 排行
+  const rows = studs.map(i => ({i, s: D.scores[i], w: D.without_detection[i] ?? D.scores[i].score})).sort((a, b) => b.s.score - a.s.score);
+  $('#board').innerHTML = `<tr><th>#</th><th>同学（虚构）</th><th>信用分</th><th>不防刷时</th><th>差</th><th>履约率</th><th>有效评价</th><th>不计</th></tr>` + rows.map((r, k) => {
+    const d = r2(r.s.score - r.w);
+    return `<tr data-id="${r.i}" class="${r.i === SEL ? 'on' : ''}"><td>${k + 1}</td><td>${ttAvatar(D.names[r.i].persona, 20)} ${nm(r.i)}</td><td><b>${r.s.score}</b></td><td class="muted">${r.w}</td><td class="${d < 0 ? 'up' : ''}">${d ? d.toFixed(1) : ''}</td><td>${Math.round(r.s.fulfill_rate * 100)}%</td><td>${r.s.valid_ratings}</td><td>${r.s.dropped.length ? `<span class="pill bad">${r.s.dropped.length}</span>` : ''}</td></tr>`
+  }).join('');
+  $$('#board tr[data-id]').forEach(tr => tr.onclick = () => { SEL = tr.dataset.id; history.replaceState(null, '', '?who=' + SEL); $$('#board tr').forEach(x => x.classList.toggle('on', x === tr)); detail() });
+  // 刷分
+  $('#cases').innerHTML = Object.keys(WHY).map(k => `<div class="case"><div class="row"><b>${WHY[k]}</b><span class="sp"></span>${(D.cases[k] || []).length ? `<span class="pill bad">${D.cases[k].length} 起</span>` : '<span class="pill">未发现</span>'}</div><div class="small muted">${esc(D.rules.farming[k].desc)}</div>${(D.cases[k] || []).map(c => `<div class="small">· ${c.who.map(nm).join(' ↔ ')} · ${c.count} ${k === 'ring' || k === 'new_burst' ? '条评价' : '单'}${c.raters ? '（来自 ' + c.raters.map(esc).join('、') + '）' : ''}</div>`).join('')}</div>`).join('');
+  // 规则
+  const R = D.rules;
+  $('#rules').innerHTML = `<div class="rule"><b>基础分 ${R.base}</b>，结果限制在 ${R.clip[0]}–${R.clip[1]}。</div>` +
+    ['rating', 'fulfill', 'on_time', 'volume', 'dispute_lost'].map(k => `<div class="rule"><b>${{rating: '评价', fulfill: '履约率', on_time: '准时率', volume: '经验', dispute_lost: '争议责任'}[k]}</b> <span class="mono muted">${esc(JSON.stringify(Object.fromEntries(Object.entries(R[k]).filter(([a]) => a !== 'desc'))))}</span><div>${esc(R[k].desc)}</div></div>`).join('') +
+    `<h3 style="margin-top:10px">刷分识别规则（命中的评价不计分，对应订单也不算完成单数）</h3>` + Object.entries(R.farming).map(([k, v]) => `<div class="rule"><b>${WHY[k] || k}</b> <span class="mono muted">${esc(JSON.stringify(Object.fromEntries(Object.entries(v).filter(([a]) => a !== 'desc'))))}</span><div>${esc(v.desc)}</div></div>`).join('') +
+    `<div class="small muted" style="margin-top:6px">规则版本 ${esc(R.version)}</div>`;
+  $('#raw').textContent = JSON.stringify(R, null, 2);
+  if (SEL && D.scores[SEL]) detail();
+}
+function detail() {
+  const s = D.scores[SEL]; if (!s) return;
+  const p = D.names[SEL];
+  $('#detail').innerHTML = `<div class="row">${p ? ttAvatar(p.persona, 40) : ''}<div><h2 style="margin:0">${nm(SEL)}</h2><div class="small muted">${p ? esc(p.building) : ''}</div></div><span class="sp"></span><div class="big">${s.score}</div></div>
+  <table style="margin-top:8px"><tr><th>来源</th><th>算式</th><th>分</th></tr>${s.items.map(i => `<tr><td>${esc(i.label)}</td><td class="mono">${esc(i.calc)}</td><td><b>${i.value > 0 && i.key !== 'base' ? '+' : ''}${i.value}</b></td></tr>`).join('')}
+  <tr><td colspan="2"><b>合计（限制在 ${D.rules.clip.join('–')}）</b></td><td><b>${s.score}</b></td></tr></table>
+  <h3 style="margin-top:12px">不计入的评价（${s.dropped.length}）</h3>${s.dropped.length ? `<table class="small"><tr><th>订单</th><th>评价人</th><th>星</th><th>原因</th></tr>${s.dropped.map(d => `<tr><td class="mono">${esc(d.order)}</td><td>${nm(d.from)}</td><td>${d.score}</td><td>${d.why.map(w => `<span class="pill bad">${WHY[w] || w}</span>`).join(' ')}</td></tr>`).join('')}</table>` : '<div class="small muted">没有。</div>'}
+  <h3 style="margin-top:12px">TA 的订单</h3><div class="scroll small" style="max-height:220px">${ORD.filter(o => o.helper === SEL || o.requester === SEL).slice(-40).reverse().map(o => `<div>· <span class="mono">${esc(o.id)}</span> ${o.requester === SEL ? '发单' : '帮忙'} · ${OUT[o.outcome] || o.outcome} · ${o.fee} 积分${o.minutes != null ? ' · ' + o.minutes + ' 分钟' : ''} · ${o.ratings.map(r => `${esc(r.rater)}→${esc(r.ratee)} ${r.score}★`).join('，')}${o.tag === 'live' ? ' <span class="pill blue">真实流程</span>' : o.tag && o.tag !== 'normal' ? ` <span class="pill warn">模拟注入：${WHY[o.tag] || esc(o.tag)}</span>` : ''}</div>`).join('')}</div>`;
+}
+$('#rawBtn').onclick = () => { const r = $('#raw'); r.style.display = r.style.display ? '' : 'none' };
+$('#regen').onclick = async () => { const r = await api('/api/credit/regenerate', {seed: +$('#seed').value, n: +$('#n').value}); toast(`已重新生成 ${r.n} 条模拟订单`); load() };
+load();
+</script></body></html>

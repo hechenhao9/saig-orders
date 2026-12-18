@@ -1,0 +1,31 @@
+{
+ "orders": 266,
+ "ratings": 443,
+ "categories_detected": [
+  "instant",
+  "new_burst",
+  "pair_repeat",
+  "ring",
+  "tiny_fee"
+ ],
+ "injected_ratings": 41,
+ "flagged": 39,
+ "true_positive": 39,
+ "false_positive_on_normal": 0,
+ "recall": 0.951,
+ "note": "pair_repeat 规则按设计保留每对的第一单，所以召回率略低于 100%",
+ "farmer_score_drop": {
+  "zhou": 4.2,
+  "su": 5.8,
+  "gu": 8.9,
+  "xia": 11.4,
+  "he": 8.7,
+  "tang": 5.7,
+  "qin": 6.8,
+  "bai": 8.5,
+  "fang": 5.3
+ },
+ "rules_version": "1.0",
+ "_secs": 0.0,
+ "_when": "2026-12-18 18:04"
+}

@@ -1,0 +1,46 @@
+{
+ "release": "RELEASED",
+ "timeout_refund": "REFUNDED",
+ "dispute_split": "SPLIT",
+ "cancel_refund": "REFUNDED",
+ "per_txn_cap": "超过单笔上限 50 积分",
+ "per_day_cap": "超过每日上限 30 积分（今天已用 26）",
+ "cap_config_guard": "单笔上限只能设在 1–50 积分之间",
+ "illegal_transition": "担保单 E1 当前是「已放款」，不能「确认收到·放款」",
+ "reconcile": {
+  "ok": true,
+  "checks": [
+   {
+    "name": "每笔流水借贷相加为 0",
+    "ok": true,
+    "detail": "52 笔流水，不平 0 笔"
+   },
+   {
+    "name": "钱包 + 担保 = 开户发放总额",
+    "ok": true,
+    "detail": "发放 2400，钱包与担保合计 2400"
+   },
+   {
+    "name": "没有负余额",
+    "ok": true,
+    "detail": "负余额账户 0 个"
+   },
+   {
+    "name": "担保余额与状态一致（未结=冻结额，已结=0）",
+    "ok": true,
+    "detail": "14 单，不一致 0 单"
+   },
+   {
+    "name": "没有超过 50 积分的单笔",
+    "ok": true,
+    "detail": "超限 0 单"
+   }
+  ],
+  "issued": 2400.0,
+  "ts": 1797617091.5836198
+ },
+ "entries": 105,
+ "csv_rows": 105,
+ "_secs": 0.0,
+ "_when": "2026-12-18 18:04"
+}

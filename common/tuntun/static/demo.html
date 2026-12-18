@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#11 三机演示台</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>.phones{display:grid;grid-template-columns:repeat(3,390px);gap:14px;justify-content:center}.ph{background:#1d1d22;border-radius:34px;padding:10px;box-shadow:0 8px 30px #0002}
+.ph iframe{width:370px;height:760px;border:0;border-radius:26px;background:#f6f4ef;display:block}.ph .lab{color:#ddd;text-align:center;font-size:12px;padding:4px 0 6px}.ph select{background:#2a2a30;color:#eee;border-color:#444;font-size:12px;padding:2px 6px}
+#mon{max-height:330px;overflow:auto;font-size:12px}#mon div{padding:4px 6px;border-bottom:1px solid var(--line)}#mon b{display:inline-block;min-width:64px}</style></head><body>
+<div id="nav"></div><div class="wrap" style="max-width:1320px">
+<div class="row"><h1 style="margin:0">#11 三机演示台：三只豚豚同时在线完成一单</h1><span class="sp"></span>
+<span class="small">模拟时间</span><select id="clk"><option value="">真实时间</option><option>11:40</option><option>12:10</option><option>17:50</option><option>20:30</option></select>
+<button class="btn sm" id="sim">让一位虚构同学向中间手机发单</button><button class="btn sm" id="reset">重置演示数据</button></div>
+<p class="small muted">每部“手机”都是独立的同学身份（和手机扫码进入完全一样）。左边发单，中间和右边会收到自己豚豚的询问。其余 21 位同学没有真人在线时由“模拟主人”按各自偏好回答；有真人在线的身份，豚豚只等真人决定。</p>
+<div class="phones" id="phones"></div>
+<div class="grid g2" style="margin-top:16px"><div class="card"><div class="row"><b>协议监视器</b><span class="small muted">所有豚豚之间的 tuntun-a2a/1.0 消息（每条都经过 JSON Schema 校验）</span><span class="sp"></span><a class="small" href="/protocol">协议文档</a></div><div id="mon"></div></div>
+<div class="card"><b>互助单</b><div id="tasks" class="scroll" style="max-height:330px"></div></div></div></div>
+<script>
+$('#nav').innerHTML = topNav('/demo');
+const DEF = ['lin', 'du', 'qin'];
+(async () => {
+  const st = await api('/api/students'); const ids = new URLSearchParams(location.search).get('who')?.split(',') || DEF;
+  $('#phones').innerHTML = ids.map((id, i) => `<div class="ph"><div class="lab">手机 ${i + 1} · <select data-i="${i}">${st.filter(s => !s.external).map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${s.name}（${s.tuntun}）</option>`).join('')}</select></div><iframe src="/app?as=${id}&frame=1"></iframe></div>`).join('');
+  $$('.ph select').forEach(s => s.onchange = () => { s.closest('.ph').querySelector('iframe').src = '/app?as=' + s.value + '&frame=1' });
+  $('#sim').onclick = async () => { const mid = $$('.ph select')[1].value; const r = await api('/api/demo/sim_request', {prefer: [mid]}); toast('已发单 ' + r.task) };
+  $('#reset').onclick = async () => { if (prompt('输入 RESET 确认重置全部演示数据') === 'RESET') { await api('/api/demo/reset', {confirm: 'RESET'}); location.reload() } };
+  $('#clk').onchange = async () => { const r = await api('/api/demo/clock', {hm: $('#clk').value}); toast('现在是 ' + r.now.slice(11)) };
+  const names = Object.fromEntries(st.map(s => [s.id, s.tuntun]));
+  const mon = await api('/api/monitor?limit=60');
+  const add = m => { const d = document.createElement('div'); d.innerHTML = `<span class="muted">${hm(m.ts)}</span> <b>${TYPE_CN[m.type] || m.type}</b> ${esc(names[m.from] || m.from)} → ${esc(names[m.to] || m.to)} <span class="mono muted">${m.type}</span> ${m._intercepted ? '<span class="pill bad">拦截:' + esc(m._intercepted) + '</span>' : ''}<div>${esc(m.say || m.body.text || '')}</div>`; $('#mon').prepend(d) };
+  mon.messages.forEach(add);
+  const loadTasks = async () => { const r = await api('/api/monitor?limit=1'); $('#tasks').innerHTML = r.tasks.map(t => `<div class="row small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(t.card.item)}</b> ${esc(t.requester)}${t.helper ? ' → ' + esc(t.helper) : ''} · ${t.terms.fee} 积分 · 第 ${t.round} 轮 <span class="sp"></span>${STATE_PILL(t.state)}</div><div class="small muted">${esc(t.last)}</div>`).join('') };
+  loadTasks(); let h;
+  stream('monitor', e => { if (e.kind === 'a2a') add(e.data); clearTimeout(h); h = setTimeout(loadTasks, 300) });
+})();
+</script></body></html>

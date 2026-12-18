@@ -1,0 +1,123 @@
+{
+ "flows": [
+  {
+   "task": "T12189ecc1",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "fang",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T12185ae3a",
+   "state": "completed",
+   "rounds": 2,
+   "secs": 3.1,
+   "helper": "du",
+   "asked_per_round": [
+    3,
+    3
+   ]
+  },
+  {
+   "task": "T1218a64f0",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "wen",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T12187876d",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "shen",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T1218c8d70",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "xu",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T1218567f0",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 1.8,
+   "helper": "xie",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T1218327e2",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.2,
+   "helper": "du",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T1218c6fad",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "shen",
+   "asked_per_round": [
+    3
+   ]
+  },
+  {
+   "task": "T12189485e",
+   "state": "expired",
+   "rounds": 6,
+   "secs": 10.1,
+   "helper": null,
+   "asked_per_round": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    0
+   ]
+  },
+  {
+   "task": "T1218a01b1",
+   "state": "completed",
+   "rounds": 1,
+   "secs": 2.0,
+   "helper": "wen",
+   "asked_per_round": [
+    3
+   ]
+  }
+ ],
+ "completed": 9,
+ "n": 10,
+ "avg_secs": 2.1,
+ "messages": 170,
+ "schema_invalid": 0,
+ "consent_traced": true,
+ "bypass_without_owner_rejected": true,
+ "bad_schema_rejected": true,
+ "owner_decisions_logged": 53,
+ "reconcile": true,
+ "max_per_round": 3,
+ "_secs": 29.3,
+ "_when": "2026-12-18 18:04"
+}

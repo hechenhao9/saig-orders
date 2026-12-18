@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>豚豚互助 · #11–#16</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.who a{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px;color:var(--ink)}
+.who a:hover{border-color:var(--pri);text-decoration:none}.dot{width:8px;height:8px;border-radius:50%;background:#ccc;display:inline-block}.dot.on{background:var(--ok)}</style></head><body>
+<div id="nav"></div><div class="wrap">
+<div class="grid g2"><div class="card"><h1>豚豚互助：一句话，豚豚替你去找人帮忙</h1>
+<p>每位同学有一只自己的豚豚。你跟它说“谁能帮我带份饭”，它整理成任务卡，按协议去问最合适的几只豚豚；对方豚豚先按它主人的规则筛，再问主人愿不愿意接。花钱、见面、透露位置都先问主人；跑腿费先冻结在担保里，收到才放款；完成后互评，信用分回流到下次匹配；全过程写成豚豚日记。</p>
+<div class="redline">红线：24 位同学全部虚构；只用虚拟积分，不接任何真实支付，单笔上限 50；信用分只在互助场景内用，不对外提供；豚豚形象是自绘示意图，仅用于本题，不得商用。</div>
+<h3 style="margin-top:14px">六道题入口</h3><table><tr><th>题</th><th>入口</th><th>要点</th></tr>
+<tr><td>#11 A2A 全流程</td><td><a href="/demo">三机演示台</a> · <a href="/protocol">消息协议</a></td><td>3 只以上豚豚同时在线完成一单；第三方照文档 curl 接入</td></tr>
+<tr><td>#12 授权与隐私</td><td><a href="/privacy">套话测试 / 防骚扰</a></td><td>代码层打码；32 条套话 × 24 人一键跑</td></tr>
+<tr><td>#13 担保结算</td><td><a href="/escrow">担保结算台</a></td><td>复式记账、状态图与代码同源、超时自动退回、CSV</td></tr>
+<tr><td>#14 互评与信用</td><td><a href="/credit">信用规则与刷分识别</a></td><td>规则 JSON 即计算参数；浏览器独立复算；5 类刷分</td></tr>
+<tr><td>#15 需求匹配</td><td><a href="/match">匹配实验室</a></td><td>校园路网距离；每轮 ≤3 人；10 条一键测</td></tr>
+<tr><td>#16 性格与日记</td><td><a href="/diary">性格与日记</a></td><td>三种性格一致性自动测；日记逐句可溯源；分享图</td></tr></table></div>
+<div class="card"><h2>手机扫码一起玩</h2><div class="row" style="align-items:flex-start"><img id="qr" width="190" height="190" style="background:#fff;border-radius:12px;border:1px solid var(--line)"><div class="small" id="lan"></div></div>
+<h3 style="margin-top:12px">或者，选一位虚构同学进入 TA 的豚豚</h3><div class="small muted">绿点 = 有人正在用这个身份（真人在线时，豚豚只等真人决定，不会代答）。</div><div class="who" id="who" style="margin-top:8px"></div></div></div></div>
+<script>
+$('#nav').innerHTML = topNav('/');
+(async () => {
+  const info = await api('/api/info');
+  const url = info.lan_open ? info.lan + '/' : location.origin + '/';
+  $('#qr').src = '/api/qr.svg?url=' + encodeURIComponent(url);
+  $('#lan').innerHTML = info.lan_open ? `同一 Wi-Fi 的手机扫码打开 <b>${esc(url)}</b>，选一个同学身份即可。<br><br>三台手机各选一个身份（例如 林小满 发单，乔一一、陈晨 接单），就是三只豚豚同时在线。` :
+    `现在只允许本机访问。想让手机一起玩：关掉程序，用 <code>start-tuntun.cmd lan</code>（或设置环境变量 SAIG_HOST=0.0.0.0）重新启动，二维码会变成局域网地址。<br><br>本机也可以直接打开 <a href="/demo">三机演示台</a>，一屏三部手机。`;
+  const st = await api('/api/students');
+  $('#who').innerHTML = st.map(s => `<a href="/app?as=${s.id}">${ttAvatar(s.persona, 34)}<div><div><span class="dot ${s.online ? 'on' : ''}"></span> ${esc(s.name)}</div><div class="small muted">${esc(s.tuntun)} · ${esc(s.building)} · 信用 ${s.credit}</div></div></a>`).join('');
+})();
+</script></body></html>

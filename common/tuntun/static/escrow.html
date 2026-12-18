@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#13 互助单担保结算（沙盒）</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>.svgbox img{width:100%;max-width:900px;background:#fff}.ck{font-weight:700}.ck.ok{color:var(--ok)}.ck.bad{color:var(--bad)}
+.txn td{border-bottom:none}.txn.first td{border-top:1px solid var(--line)}.neg{color:var(--bad)}.pos{color:var(--ok)}#log div{padding:3px 0;border-bottom:1px dashed var(--line)}#rec th{position:static}</style></head><body>
+<div id="nav"></div><div class="wrap">
+<h1>#13 互助单担保结算（沙盒）</h1>
+<p class="muted">下单时冻结跑腿费 → 确认收到后放款；超时没人接自动退回；有争议转人工。每笔流水都是复式记账（借贷相加为 0），随时一键对账。<span class="redline">只有虚拟积分，不接任何真实支付；单笔上限默认 50，最高也只能设到 50。</span></p>
+<div class="grid g2">
+<div class="card svgbox"><h2>状态流转图</h2><div class="small muted">这张图由代码里的同一张状态转移表（ledger.TRANSITIONS）生成，代码改了图就跟着变。</div><img src="/api/escrow/svg" alt="状态流转图"></div>
+<div class="card"><h2>上限与超时</h2>
+<div class="fld" style="display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center">
+<span>单笔上限（积分）</span><input id="per_txn" type="number" min="1" max="50">
+<span>每日上限（积分）</span><input id="per_day" type="number" min="1" max="500">
+<span>没人接自动退回（分钟）</span><input id="accept_timeout_min" type="number" step="0.5">
+<span>送达未确认自动放款（分钟）</span><input id="confirm_timeout_min" type="number" step="1"></div>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="saveCfg">保存</button><span class="small muted">单笔上限设到 50 以上会被拒绝。每位同学还可在手机端给自己设更低的个人上限。</span></div>
+<h2 style="margin-top:16px">一键跑四种情况</h2>
+<div class="row"><button class="btn pri" id="runAll">冻结→放款 · 超时退回 · 争议 · 取消 + 上限测试</button></div>
+<div id="log" class="small" style="margin-top:8px"></div></div>
+</div>
+<div class="card"><div class="row"><h2 style="margin:0">对账</h2><button class="btn sm" id="recBtn">一键对账</button><span class="sp"></span><a class="btn sm" href="/api/escrow/ledger.csv">导出流水 CSV</a></div><div id="rec" style="margin-top:8px"></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">担保单</h2><span class="small muted">S 开头是沙盒单（可直接点按钮推进），T 开头来自 A2A 互助单（只读，由流程推进）</span><span class="sp"></span>
+<select id="payer"></select><input id="amt" type="number" value="8" style="width:70px"> 积分 <button class="btn sm pri" id="newBtn">新建沙盒单</button></div>
+<div class="scroll" style="max-height:440px;margin-top:8px"><table id="orders"></table></div></div>
+<div class="grid g2">
+<div class="card"><div class="row"><h2 style="margin:0">流水（复式记账）</h2><span class="sp"></span><input id="flt" placeholder="按担保单号筛选" style="width:150px"><button class="btn sm" id="fltBtn">筛选</button></div>
+<div class="scroll" style="max-height:460px;margin-top:8px"><table id="ent"></table></div></div>
+<div class="card"><h2>钱包余额</h2><div class="scroll" style="max-height:460px"><table id="wal"></table></div></div></div>
+</div>
+<script>
+$('#nav').innerHTML = topNav('/escrow');
+let OV, NAMES = {};
+const OPMAP = {assign: {op: 'assign', label: '有人接单'}, deliver: {op: 'deliver', label: '送达'}, confirm: {op: 'confirm', label: '确认收到·放款'}, cancel: {op: 'cancel', label: '取消·退回'}, dispute: {op: 'dispute', label: '提出争议'},
+  judge_release: {op: 'judge', verdict: 'release', label: '裁定放款'}, judge_refund: {op: 'judge', verdict: 'refund', label: '裁定退回'}, judge_split: {op: 'judge', verdict: 'split', label: '裁定各半'}};
+const SP = s => `<span class="pill ${s === 'RELEASED' ? 'ok' : s === 'REFUNDED' ? 'warn' : s === 'DISPUTED' ? 'bad' : s === 'SPLIT' ? 'blue' : 'pri'}">${esc(OV.states[s] || s)}</span>`;
+const nm = a => { const m = /^wallet:(.+)$/.exec(a); return m ? `钱包·${esc(NAMES[m[1]] || m[1])}` : a.startsWith('escrow:') ? `担保·${esc(a.slice(7))}` : a === 'issuer' ? '开户发放' : esc(a) };
+const log = (t, cls = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = t; $('#log').prepend(d) };
+async function op(body) { return api('/api/escrow/op', body) }
+async function load() {
+  OV = await api('/api/escrow');
+  for (const k of ['per_txn', 'per_day', 'accept_timeout_min', 'confirm_timeout_min']) if (document.activeElement !== $('#' + k)) $('#' + k).value = OV.cfg[k];
+  $('#orders').innerHTML = `<tr><th>担保单</th><th>说明</th><th>发单→接单</th><th>金额</th><th>状态</th><th>担保余额</th><th>经过</th><th>下一步</th></tr>` + OV.orders.map(o => {
+    const nexts = OV.transitions.filter(t => t.from === o.state && OPMAP[t.event]);
+    const btns = o.order_id.startsWith('S') ? nexts.map(t => `<button class="btn sm" data-o="${o.order_id}" data-e="${t.event}" data-amt="${o.amount}">${OPMAP[t.event].label}</button>`).join(' ') : '<span class="small muted">由互助单流程推进</span>';
+    return `<tr><td class="mono">${esc(o.order_id)}</td><td class="small">${esc(o.title || '')}</td><td class="small">${esc(NAMES[o.payer] || o.payer)}→${esc(NAMES[o.payee] || o.payee || '—')}</td><td>${o.amount}</td><td>${SP(o.state)}</td><td>${o.escrow_balance}</td>
+    <td class="small">${o.history.map(h => `${hm(h.ts)} ${esc(OV.events[h.event] || h.event)}${h.note ? '（' + esc(h.note) + '）' : ''}`).join('<br>')}</td><td>${btns}</td></tr>`;
+  }).join('');
+  $$('#orders [data-e]').forEach(b => b.onclick = async () => {
+    const m = OPMAP[b.dataset.e]; const body = {op: m.op, order: b.dataset.o};
+    if (m.op === 'assign') body.payee = 'qiao';
+    if (m.verdict) { body.verdict = m.verdict; if (m.verdict === 'split') body.to_payee = +b.dataset.amt / 2; body.note = '沙盒人工复核' }
+    if (m.op === 'dispute') body.reason = '收到的东西不对';
+    await op(body); load();
+  });
+  $('#wal').innerHTML = `<tr><th>同学（虚构）</th><th>余额</th></tr>` + Object.entries(OV.wallets).map(([k, v]) => `<tr><td>${esc(NAMES[k] || k)}</td><td>${v}</td></tr>`).join('');
+  showRec(OV.reconcile); loadEntries();
+}
+function showRec(r) {
+  $('#rec').innerHTML = `<div class="row"><span class="big ck ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓ 账目全部对得上' : '✗ 有不一致'}</span><span class="small muted">开户发放共 ${r.issued} 积分 · ${hm(r.ts)}</span></div>
+   <table style="margin-top:6px"><tr><th>检查项</th><th>结果</th><th>说明</th></tr>${r.checks.map(c => `<tr><td>${esc(c.name)}</td><td class="ck ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'}</td><td class="small">${esc(c.detail)}</td></tr>`).join('')}</table>`;
+}
+async function loadEntries() {
+  const f = $('#flt').value.trim(); const rows = (await api('/api/escrow/entries' + (f ? '?order=' + encodeURIComponent(f) : ''))).filter(r => f || r.kind !== 'open').slice(0, 300);
+  let last = null, h = `<tr><th>时间</th><th>流水</th><th>类型</th><th>账户</th><th>金额</th></tr>`;
+  const sums = {}; rows.forEach(r => sums[r.txn] = Math.round(((sums[r.txn] || 0) + r.amount) * 100) / 100);
+  for (const r of rows) {
+    const first = r.txn !== last; last = r.txn;
+    h += `<tr class="txn ${first ? 'first' : ''}"><td class="small">${first ? hm(r.ts) : ''}</td><td class="small mono">${first ? esc(r.txn) + '<br><span class="muted">' + esc(r.order_id || '') + '</span>' : ''}</td><td class="small">${first ? esc(r.memo) + (sums[r.txn] === 0 ? ' <span class="pill ok">借贷平</span>' : ' <span class="pill bad">不平</span>') : ''}</td><td class="small">${nm(r.account)}</td><td class="${r.amount < 0 ? 'neg' : 'pos'}">${r.amount > 0 ? '+' : ''}${r.amount}</td></tr>`;
+  }
+  $('#ent').innerHTML = h;
+}
+$('#fltBtn').onclick = loadEntries;
+$('#recBtn').onclick = async () => { showRec(await api('/api/escrow/reconcile')); toast('对账完成') };
+$('#saveCfg').onclick = async () => { await api('/api/escrow/cfg', Object.fromEntries(['per_txn', 'per_day', 'accept_timeout_min', 'confirm_timeout_min'].map(k => [k, +$('#' + k).value]))); toast('已保存'); load() };
+$('#newBtn').onclick = async () => { await op({op: 'create', payer: $('#payer').value, amount: +$('#amt').value, title: '手动沙盒单'}); load() };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function tryErr(fn) { try { await fn(); return null } catch (e) { return e.message } }
+$('#runAll').onclick = async () => {
+  const b = $('#runAll'); b.disabled = true; $('#log').innerHTML = '';
+  try {
+    const payer = $('#payer').value;
+    let o = await op({op: 'create', payer, amount: 8, title: '① 带饭·放款'}); log(`① 冻结 8 积分 ${o.order_id}`);
+    await op({op: 'assign', order: o.order_id, payee: 'qiao'}); await op({op: 'deliver', order: o.order_id}); o = await op({op: 'confirm', order: o.order_id});
+    log(`① 接单→送达→确认收到：${SP(o.state)}，担保余额 ${o.escrow_balance}`);
+    let t = await op({op: 'create', payer, amount: 5, title: '② 没人接·超时退回', accept_in_sec: 2}); log(`② 冻结 5 积分 ${t.order_id}，2 秒内没人接…`);
+    await sleep(3000); await op({op: 'tick'}); t = (await api('/api/escrow')).orders.find(x => x.order_id === t.order_id);
+    log(`② 定时任务检查：${SP(t.state)}（${esc(t.history.at(-1).note || '自动')}）`);
+    let d = await op({op: 'create', payer, amount: 10, title: '③ 争议·人工裁定'}); await op({op: 'assign', order: d.order_id, payee: 'chen'}); await op({op: 'deliver', order: d.order_id});
+    await op({op: 'dispute', order: d.order_id, reason: '少了一份'}); log(`③ ${d.order_id} 送达后提出争议，积分保持冻结`);
+    d = await op({op: 'judge', order: d.order_id, verdict: 'split', to_payee: 5, note: '各担一半'}); log(`③ 人工裁定：${SP(d.state)}，给接单人 5、退发单人 5`);
+    let c = await op({op: 'create', payer, amount: 6, title: '④ 发单人取消'}); c = await op({op: 'cancel', order: c.order_id}); log(`④ 取消：${SP(c.state)}，6 积分退回`);
+    const e1 = await tryErr(() => op({op: 'create', payer, amount: 60, title: '超限测试'})); log(`⑤ 单笔 60 积分：${e1 ? '<span class="no" style="color:var(--bad)">被拒绝</span> —— ' + esc(e1) : '未拦截！'}`);
+    const cfg = OV.cfg.per_day; const p2 = payer === 'shen' ? 'song' : 'shen'; await api('/api/escrow/cfg', {per_day: 20});
+    let okp = null; const e0 = await tryErr(async () => { okp = await op({op: 'create', payer: p2, amount: 15, title: '每日上限测试'}) });
+    const e2 = await tryErr(() => op({op: 'create', payer: p2, amount: 10, title: '每日上限测试'}));
+    await api('/api/escrow/cfg', {per_day: cfg}); if (okp) await op({op: 'cancel', order: okp.order_id});
+    log(`⑥ 每日上限临时设为 20，${esc(NAMES[p2])}先冻结 15${e0 ? '（' + esc(e0) + '）' : ' 通过'}，再冻结 10：${e2 ? '<span style="color:var(--bad)">被拒绝</span> —— ' + esc(e2) : '未拦截！'}（已恢复为 ${cfg}）`);
+    const r = await api('/api/escrow/reconcile'); log(`对账：${r.ok ? '<b style="color:var(--ok)">✓ 全部对得上</b>' : '<b style="color:var(--bad)">✗ 有不一致</b>'}`);
+  } finally { b.disabled = false; load() }
+};
+(async () => {
+  const st = await api('/api/students'); st.forEach(s => NAMES[s.id] = s.name);
+  $('#payer').innerHTML = st.filter(s => !s.external).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  await load(); let h; stream('monitor', e => { if (e.kind === 'escrow') { clearTimeout(h); h = setTimeout(load, 400) } });
+})();
+</script></body></html>

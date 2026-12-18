@@ -1,0 +1,88 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#16 豚豚性格与日记</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>.pc{border-top:4px solid var(--c)}.say{background:#faf8f4;border-radius:10px;padding:7px 10px;margin:6px 0;font-size:13px}
+.dl{padding:6px 8px;border-radius:8px;cursor:pointer}.dl:hover,.dl.on{background:#fff3ea}.tpl button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+canvas{max-width:100%;border-radius:14px;box-shadow:0 6px 24px #0002}.cm td,.cm th{text-align:center}</style></head><body>
+<div id="nav"></div><div class="wrap">
+<h1>#16 豚豚性格和“豚豚日记”</h1>
+<div class="redline">豚豚形象是自己画的示意图（矢量，代码绘制），只用于本题演示，不得另作商用。</div>
+<div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">三种性格，同一件事三种说法</h2><span class="sp"></span><button class="btn sm" id="again">换一组情境</button></div>
+<div class="small muted">主人在手机「我的 → 豚豚性格」里选。性格只改措辞：数字、地点、要不要先问主人，全由代码决定，性格改不了。</div>
+<div class="grid g3" id="pv" style="margin-top:10px"></div></div>
+<div class="grid g2">
+<div class="card"><div class="row"><h2 style="margin:0">一致性自动测试</h2><span class="sp"></span><button class="btn pri sm" id="test">跑测试（每种性格 20 句）</button></div>
+<div class="small muted">每句话交给“风格检验器”判断像哪种性格。检验器只看措辞特征（感叹号、语气词、句长、句号），不知道句子是谁生成的。</div><div id="tr" style="margin-top:8px"></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">真实对话里的一致性</h2><span class="sp"></span><button class="btn sm" id="live">统计</button></div>
+<div class="small muted">把总线上每只豚豚真正发出的每句话都拿来判，看它是不是一直保持自己的性格。</div><div id="lr" style="margin-top:8px"></div></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">豚豚日记</h2><span class="sp"></span><select id="tasks"></select><select id="side"><option value="req">发单方豚豚写的</option><option value="hlp">接单方豚豚写的</option></select></div>
+<div class="small muted">每句日记都带着它对应的原始协议消息，点一下就能核对；页面底部的自检会逐句检查引用的消息是否存在、积分是否和担保金额一致。</div>
+<div class="grid g2" style="margin-top:10px"><div><div id="dhead"></div><div id="dbody"></div><div id="dcheck" class="small" style="margin-top:8px"></div><pre id="dref" style="margin-top:8px;display:none"></pre></div>
+<div><div class="row tpl" id="tpl"><span class="small muted">分享图模板：</span><button class="btn sm on" data-t="0">暖橙便签</button><button class="btn sm" data-t="1">粉色手帐</button><button class="btn sm" data-t="2">蓝色极简</button>
+<label class="small"><input type="checkbox" id="hideSrc" checked> 隐去主人原话</label><span class="sp"></span><button class="btn pri sm" id="dl">下载 PNG</button></div>
+<canvas id="cv" width="750" height="1100" style="margin-top:10px"></canvas><div class="small muted">分享图自动脱敏：只出现豚豚昵称，不出现真实姓名、宿舍号、电话；主人原话默认隐去。</div></div></div></div></div>
+<script>
+$('#nav').innerHTML = topNav('/diary');
+const Q = new URLSearchParams(location.search); let D = null, TPL = 0, seed = 0;
+async function preview() {
+  const r = await api('/api/persona/preview', {seed: seed++});
+  $('#pv').innerHTML = Object.entries(r).map(([p, l]) => `<div class="card pc" style="--c:${PCOL[p]};margin:0"><div class="row">${ttAvatar(p, 46)}<div><b class="tag-${p}">${PNAME[p]}</b></div></div>${l.map(x => `<div class="say"><span class="pill">${({card_ready: '整理任务卡', offer: '向别的豚豚求助', accept: '答应接单', decline: '婉拒', refuse_info: '被套话时', released: '完成放款'})[x.intent]}</span><div>${esc(x.text)}</div></div>`).join('')}</div>`).join('');
+}
+$('#again').onclick = preview;
+$('#test').onclick = async () => {
+  const r = await api('/api/persona/test', {n: 20}); const ps = Object.keys(r.confusion);
+  $('#tr').innerHTML = `<div class="row"><div class="kpi"><b>${(r.accuracy * 100).toFixed(1)}%</b><span>判对率（${r.n_per_persona * 3} 句）</span></div></div>
+  <table class="cm small" style="margin-top:8px"><tr><th>实际 \\ 判为</th>${ps.map(p => `<th>${PNAME[p]}</th>`).join('')}</tr>${ps.map(p => `<tr><th>${PNAME[p]}</th>${ps.map(q => `<td style="${p === q ? 'font-weight:700;color:var(--ok)' : ''}">${r.confusion[p][q]}</td>`).join('')}</tr>`).join('')}</table>
+  <details style="margin-top:6px"><summary class="small">看全部样句</summary>${ps.map(p => `<div class="small" style="margin-top:6px"><b class="tag-${p}">${PNAME[p]}</b>${r.samples[p].map(s => `<div>· ${esc(s.text)} ${s.judged !== p ? '<span class="pill bad">判为' + PNAME[s.judged] + '</span>' : ''}</div>`).join('')}</div>`).join('')}</details>`;
+};
+$('#live').onclick = async () => {
+  const r = await api('/api/persona/live');
+  $('#lr').innerHTML = r.n ? `<div class="kpi"><b>${(r.accuracy * 100).toFixed(1)}%</b><span>${r.ok}/${r.n} 句保持了发言豚豚自己的性格</span></div>${Object.entries(r.per).map(([p, d]) => `<div class="small">${PNAME[p]}：${d.ok}/${d.n}</div>`).join('')}${r.mismatch.length ? '<div class="small muted">不一致的句子：' + r.mismatch.map(m => esc(m.say)).join(' / ') + '</div>' : ''}` : '<span class="muted">总线上还没有对话。先去三机演示台走一单。</span>';
+};
+async function loadTasks() {
+  const list = await api('/api/diaries?as=monitor');
+  $('#tasks').innerHTML = list.map(t => `<option value="${t.id}" data-r="${t.requester_id}" data-h="${t.helper_id || ''}">${esc(t.card.item)} · ${esc(t.requester)}${t.helper ? '→' + esc(t.helper) : ''} · ${STATE_CN[t.state]}</option>`).join('') || '<option value="">（还没有完成的单）</option>';
+  if (Q.get('task')) $('#tasks').value = Q.get('task');
+  if (Q.get('as')) { const o = $('#tasks').selectedOptions[0]; if (o && o.dataset.h === Q.get('as')) $('#side').value = 'hlp' }
+  loadDiary();
+}
+async function loadDiary() {
+  const o = $('#tasks').selectedOptions[0]; if (!o || !o.value) return;
+  const who = $('#side').value === 'hlp' && o.dataset.h ? o.dataset.h : o.dataset.r;
+  D = await api(`/api/diary/${o.value}?as=${who}`); const msgs = Object.fromEntries(D.messages.map(m => [m.id, m]));
+  $('#dhead').innerHTML = `<div class="row">${ttAvatar(D.persona, 46)}<div><b>${esc(D.tuntun)}的日记</b> <span class="small tag-${D.persona}">${PNAME[D.persona]}</span><div class="small muted">${D.date} · ${esc(D.title)}</div></div></div>`;
+  $('#dbody').innerHTML = D.entries.map((e, i) => `<div class="dl" data-i="${i}"><span class="muted small">${e.time}</span> ${esc(e.text)} <span class="small muted">${e.refs.filter(r => !r.startsWith('tl:')).length ? '↗' + e.refs.filter(r => !r.startsWith('tl:')).length : ''}</span></div>`).join('');
+  $('#dcheck').innerHTML = `${D.accuracy.ok ? '✅' : '⚠️'} 准确性自检：${D.accuracy.verified}/${D.accuracy.n} 句引用的原始消息都存在，积分与担保金额一致`;
+  $$('.dl').forEach(el => el.onclick = () => { $$('.dl').forEach(x => x.classList.remove('on')); el.classList.add('on'); const e = D.entries[+el.dataset.i]; const refs = e.refs.map(r => r.startsWith('tl:') ? {时间线: D.timeline[+r.slice(3)]} : msgs[r]).filter(Boolean); $('#dref').style.display = ''; $('#dref').textContent = refs.length ? JSON.stringify(refs, null, 1) : '（结语，不对应具体消息）' });
+  draw();
+}
+$('#tasks').onchange = loadDiary; $('#side').onchange = loadDiary;
+$$('#tpl [data-t]').forEach(b => b.onclick = () => { TPL = +b.dataset.t; $$('#tpl [data-t]').forEach(x => x.classList.toggle('on', x === b)); draw() });
+$('#hideSrc').onchange = draw;
+const THEMES = [{bg: '#fff4e8', paper: '#fffdf8', ink: '#3b2a1e', acc: '#ff7a45', line: '#f3dcc6', font: 'serif'},
+  {bg: '#ffe6ef', paper: '#fff9fb', ink: '#4a2433', acc: '#e46fa1', line: '#f7cfde', font: 'sans-serif'},
+  {bg: '#e8f0ff', paper: '#ffffff', ink: '#1d2a44', acc: '#3d7bff', line: '#dbe5fb', font: 'sans-serif'}];
+function wrap(ctx, text, w) { const out = []; let cur = ''; for (const ch of text) { if (ctx.measureText(cur + ch).width > w) { out.push(cur); cur = ch } else cur += ch } if (cur) out.push(cur); return out }
+async function draw() {
+  if (!D) return; const T = THEMES[TPL], cv = $('#cv'), ctx = cv.getContext('2d'); const W = 750;
+  const ents = D.entries.map(e => ({...e, text: $('#hideSrc').checked && e.kind === 'start' ? e.text.replace(/“[^”]*”/, '“……”') : e.text}));
+  ctx.font = `26px ${T.font}`; let lines = []; for (const e of ents) { const ls = wrap(ctx, e.text, W - 236); lines.push({t: e.time, ls}) }
+  const H = Math.max(900, 330 + lines.reduce((a, l) => a + l.ls.length * 38 + 16, 0) + 120); cv.height = H;
+  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = T.paper; roundRect(ctx, 36, 36, W - 72, H - 72, 28); ctx.fill();
+  ctx.strokeStyle = T.line; ctx.lineWidth = 2; for (let y = 300; y < H - 110; y += 38) { ctx.beginPath(); ctx.moveTo(70, y + 10); ctx.lineTo(W - 70, y + 10); ctx.stroke() }
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ttAvatar(D.persona, 120).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'));
+  await new Promise(r => { img.onload = r; img.onerror = r });
+  ctx.drawImage(img, 70, 70, 120, 120);
+  ctx.fillStyle = T.ink; ctx.font = `bold 40px ${T.font}`; ctx.fillText(`${D.tuntun}的日记`, 210, 118);
+  ctx.font = `24px ${T.font}`; ctx.fillStyle = T.acc; ctx.fillText(`${PNAME[D.persona]} · ${D.date}`, 210, 158);
+  ctx.fillStyle = T.ink; ctx.font = `bold 26px ${T.font}`; wrap(ctx, D.title, W - 280).slice(0, 1).forEach((l, i) => ctx.fillText(l, 210, 196));
+  ctx.fillStyle = T.acc; roundRect(ctx, 70, 222, W - 140, 46, 23); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `bold 22px sans-serif`;
+  ctx.fillText(`今天替主人办成了一件小事 · ${D.fee} 积分 · ${STATE_CN[D.state] || D.state}`, 92, 253);
+  let y = 300; ctx.font = `26px ${T.font}`;
+  for (const l of lines) { ctx.fillStyle = T.acc; ctx.font = `bold 20px sans-serif`; ctx.fillText(l.t, 70, y); ctx.font = `26px ${T.font}`; ctx.fillStyle = T.ink; l.ls.forEach((s, i) => ctx.fillText(s, 140, y + i * 38)); y += l.ls.length * 38 + 16 }
+  ctx.fillStyle = T.acc; ctx.font = '20px sans-serif'; ctx.fillText('豚豚日记 · 虚构校园演示 · 虚拟积分 · 已自动脱敏', 70, H - 70);
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
+$('#dl').onclick = () => { const a = document.createElement('a'); a.download = `豚豚日记-${D.tuntun}-${D.task}.png`; a.href = $('#cv').toDataURL('image/png'); a.click() };
+preview(); loadTasks();
+</script></body></html>

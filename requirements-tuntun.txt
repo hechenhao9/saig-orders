@@ -1,0 +1,5 @@
+# 豚豚互助 #11–#16 只需要这几个包（不需要 torch）。Python 3.10–3.13。
+fastapi>=0.110
+uvicorn>=0.27
+qrcode>=7.4
+pytest>=8

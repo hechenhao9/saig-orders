@@ -1,0 +1,222 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>我的豚豚</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>
+body{background:#efe9df}
+.phone{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.hd .nm{font-weight:700}.hd .sub{font-size:12px;color:var(--sub)}
+.body{flex:1;overflow:auto;padding:12px 12px 120px}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;background:#fff;border-top:1px solid var(--line);z-index:4}
+.tabs a{flex:1;text-align:center;padding:9px 0 11px;color:var(--sub);font-size:12px;cursor:pointer}.tabs a.on{color:#b2431a;font-weight:700}
+.tabs a i{display:block;font-style:normal;font-size:18px}
+.bub{max-width:86%;padding:9px 12px;border-radius:14px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.me{margin-left:auto;background:var(--pri);color:#fff;border-bottom-right-radius:4px}
+.tt{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.ttrow{display:flex;gap:8px;align-items:flex-end}
+.ask{background:#fff;border:2px solid var(--pri);border-radius:14px;padding:12px;margin:10px 0}
+.ask h4{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
+.ask .auth{background:#fff7f2;border-radius:10px;padding:8px 10px;margin:8px 0}
+.ask .auth label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}
+.fld{display:grid;grid-template-columns:70px 1fr;gap:6px 8px;align-items:center;margin:6px 0}.fld input,.fld select{width:100%}
+.fld .as{font-size:11px;color:var(--warn)}
+.composer{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:8px 10px;background:#fff;border-top:1px solid var(--line);z-index:4}
+.composer .chips{display:flex;gap:6px;overflow:auto;margin-bottom:6px}.composer .chips span{white-space:nowrap;font-size:12px;background:#f3efe8;border-radius:999px;padding:3px 9px;cursor:pointer}
+.composer form{display:flex;gap:6px}.composer input{flex:1;padding:9px 12px;border-radius:999px}
+.task{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.steps{display:flex;gap:2px;margin:8px 0}.steps i{flex:1;height:5px;border-radius:9px;background:#e7e2d8}.steps i.on{background:var(--pri)}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:12px}.tl div{margin:6px 0;position:relative;font-size:13px}.tl div:before{content:"";position:absolute;left:-17px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--pri)}
+.msg{font-size:12px;border:1px dashed var(--line);border-radius:10px;padding:6px 8px;margin:5px 0;background:#fff}
+.stars span{font-size:24px;cursor:pointer;color:#ddd}.stars span.on{color:#ffb400}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 7px;font-size:12px;cursor:pointer}.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.pcard{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;cursor:pointer;background:#fff}.pcard.on{border-color:var(--pri)}
+.dline{padding:6px 8px;border-radius:8px;cursor:pointer;margin:2px 0}.dline:hover,.dline.on{background:#fff3ea}
+.simtag{font-size:11px;color:#8a6d00;background:#fff6dd;border-radius:6px;padding:0 5px}
+</style></head><body>
+<div class="phone"><div class="hd" id="hd"></div><div class="body" id="body"></div>
+<div class="composer" id="composer"><div class="chips" id="chips"></div><form id="f"><input id="say" placeholder="对豚豚说，比如：谁能帮我带份饭" autocomplete="off"><button class="btn pri">发送</button></form></div>
+<div class="tabs" id="tabs"></div></div>
+<script>
+const Q = new URLSearchParams(location.search); const AS = Q.get('as') || 'lin';
+let ME = null, TAB = Q.get('tab') || 'chat', OPEN = null, CHAT = JSON.parse(sessionStorage.getItem('chat_' + AS) || '[]'), INFO = null, DIARY = null;
+const EX = ['中午12点半前帮我从二食堂带一份热干面到楼下，跑腿费8元', '谁能帮我去快递站取个快递，一小时内，给5积分', '帮我打印两份简历送到图书馆，给4积分', '帮我买杯奶茶送到楼下，四十分钟内，给六块'];
+function saveChat() { sessionStorage.setItem('chat_' + AS, JSON.stringify(CHAT.slice(-60))) }
+async function load() { ME = await api('/api/me?as=' + AS); render() }
+function hdr() {
+  const p = ME.profile; const c = ME.credit ? ME.credit.score : 60;
+  $('#hd').innerHTML = `${ttAvatar(p.persona, 42)}<div><div class="nm">${esc(p.tuntun)} <span class="small tag-${p.persona}">${PNAME[p.persona]}</span></div><div class="sub">主人 ${esc(p.name)}（虚构）· ${esc(p.building)}</div></div><div class="sp"></div><div style="text-align:right"><div><b>${ME.wallet}</b> <span class="small muted">积分</span></div><div class="small muted">信用 ${c}</div></div>`;
+}
+function tabs() {
+  const n = ME.asks.length;
+  $('#tabs').innerHTML = [['chat', '💬', '豚豚' + (n ? ` (${n})` : '')], ['tasks', '📋', '互助单'], ['diary', '📔', '日记'], ['mine', '⚙️', '我的']].map(([k, i, t]) => `<a data-t="${k}" class="${TAB === k ? 'on' : ''}"><i>${i}</i>${t}</a>`).join('');
+  $$('#tabs a').forEach(a => a.onclick = () => { TAB = a.dataset.t; OPEN = null; render() });
+  $('#composer').style.display = TAB === 'chat' ? '' : 'none';
+}
+const KEEP = {};
+function keepState() { $$('.ask').forEach(el => { KEEP[el.dataset.id] = {au: $$('.au', el).map(x => x.checked), cf: $('.cf', el)?.value} }) }
+function restoreState() { $$('.ask').forEach(el => { const k = KEEP[el.dataset.id]; if (!k) return; $$('.au', el).forEach((x, i) => { x.checked = !!k.au[i]; x.dispatchEvent(new Event('change')) }); if (k.cf && $('.cf', el)) $('.cf', el).value = k.cf }) }
+function render() { keepState(); hdr(); tabs(); ({chat: rChat, tasks: rTasks, diary: rDiary, mine: rMine})[TAB](); restoreState() }
+
+// ---------------- 豚豚（对话 + 待主人确认）
+function rChat() {
+  const p = ME.profile;
+  let h = `<div class="ttrow">${ttAvatar(p.persona, 30)}<div class="bub tt">${esc({yuanqi: '嗨主人！想要我帮你找人带饭、取快递、打印还是买东西？直接跟我说！', wenrou: '主人好呀～需要帮忙带饭、取快递、打印或者买东西，跟我说一声就好呢。', kuku: '要帮什么，直接说。'}[p.persona])}</div></div>`;
+  for (const m of CHAT) h += m.me ? `<div class="bub me">${esc(m.t)}</div>` : `<div class="ttrow">${ttAvatar(p.persona, 30)}<div class="bub tt">${esc(m.t)}</div></div>`;
+  for (const a of ME.asks) h += askCard(a);
+  const live = ME.tasks.filter(t => !['completed', 'expired', 'cancelled', 'resolved', 'draft'].includes(t.state)).slice(0, 4);
+  for (const t of live) h += taskMini(t);
+  const sig = h.length + ':' + ME.asks.length; const grew = sig !== window._lastSig; window._lastSig = sig;
+  $('#body').innerHTML = h; bindAsks(); bindTasks();
+  if (grew) { $('#body').scrollTop = 1e9; window.scrollTo(0, 1e9) }
+  $('#chips').innerHTML = EX.map(e => `<span>${esc(e.slice(0, 16))}…</span>`).join('');
+  $$('#chips span').forEach((s, i) => s.onclick = () => { $('#say').value = EX[i]; $('#say').focus() });
+}
+$('#f').onsubmit = async e => {
+  e.preventDefault(); const t = $('#say').value.trim(); if (!t) return; $('#say').value = '';
+  CHAT.push({me: 1, t}); saveChat(); render();
+  const r = await api('/api/say', {as: AS, text: t}); CHAT.push({t: r.reply}); saveChat(); await load();
+};
+const KIND = {publish: '确认任务卡', take: '有人求助', confirm: '确认成交', terms: '对方改条件', receive: '确认收货', location: '要透露位置吗', info: '要告诉对方吗', spend: '涉及花钱', meet: '涉及见面'};
+function authBoxes(a) { return (a.data.authorize || []).map((x, i) => `<label><input type="checkbox" class="au" data-i="${i}"> <span><b>${x.kind === 'spend' ? '💰 花钱' : x.kind === 'meet' ? '🤝 见面' : '📍 位置'}</b>：${esc(x.text)}</span></label>`).join('') }
+function askCard(a) {
+  const d = a.data; let body = '';
+  if (a.kind === 'publish') {
+    const c = d.card; const as = k => c.assumed && c.assumed.includes(k) ? '<span class="as">豚豚猜的，可改</span>' : '';
+    body = `<div class="fld"><span>要什么</span><input data-k="item" value="${esc(c.item)}">
+      <span>从哪取 ${as('pickup')}</span><select data-k="pickup">${INFO.places.map(p => `<option ${p === c.pickup ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <span>送到 ${as('dropoff')}</span><select data-k="dropoff">${INFO.places.map(p => `<option ${p === c.dropoff ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      <span>几点前 ${as('deadline')}</span><input data-k="deadline" type="time" value="${c.deadline.slice(11, 16)}">
+      <span>跑腿费 ${as('fee')}</span><input data-k="fee" type="number" min="1" max="50" step="1" value="${c.fee}">
+      <span>备注</span><input data-k="notes" value="${esc(c.notes || '')}" placeholder="不要葱 / 微辣…"></div>
+      <div class="small muted">全程步行约 ${c.distance_m} 米（按校园路网算）${c.capped ? ' · 已按单笔上限封顶' : ''}</div>`;
+  } else if (a.kind === 'take') {
+    body = `<div class="small muted">豚豚为什么觉得你合适：${esc(d.reason)}</div>`;
+  } else if (a.kind === 'confirm') {
+    body = `<div class="small">对方信用 <b>${d.credit}</b> · 条款版本 v${d.version}${d.changed ? ' <span class="pill warn">对方改了条件</span>' : ''}</div>`;
+  }
+  const auth = d.authorize ? `<div class="auth"><div class="small muted">这一步要你亲自确认（花钱、见面分开勾选）：</div>${authBoxes(a)}</div>` : '';
+  const counter = a.kind === 'take' ? `<div class="row small" style="margin-top:6px">改条件：跑腿费 <input class="cf" type="number" min="1" max="50" value="${d.terms.fee + 2}" style="width:64px"> 积分</div>` : '';
+  const btns = a.options.map(o => `<button class="btn ${o.key === 'yes' ? 'pri' : o.key === 'no' ? '' : 'bad'} sm ab" data-c="${o.key}">${esc(o.label)}</button>`).join(' ');
+  return `<div class="ask" data-id="${a.id}" data-kind="${a.kind}" data-task="${a.task_id}"><h4>🔔 ${KIND[a.kind] || a.kind} <span class="pill">只有你能决定</span></h4><div>${esc(a.text)}</div>${body}${auth}${counter}<div class="row" style="margin-top:8px">${btns}</div></div>`;
+}
+function bindAsks() {
+  $$('.ask').forEach(el => {
+    const id = el.dataset.id, kind = el.dataset.kind;
+    const boxes = $$('.au', el); const yes = $$('.ab', el).filter(b => b.dataset.c === 'yes' || b.dataset.c === 'counter');
+    const upd = () => yes.forEach(b => b.disabled = boxes.length && !boxes.every(x => x.checked)); boxes.forEach(b => b.onchange = upd); upd();
+    $$('[data-k]', el).forEach(inp => inp.onchange = async () => {
+      const fields = {}; const k = inp.dataset.k; let v = inp.value;
+      if (k === 'deadline') { const a = ME.asks.find(a => a.id === id); v = a.data.card.deadline.slice(0, 11) + v }
+      if (k === 'dropoff') fields.handoff = INFO.places.includes(v) && /栋$/.test(v) ? v + '楼下' : v;
+      fields[k] = v; await api(`/api/tasks/${el.dataset.task}/card`, {as: AS, fields}); load();
+    });
+    $$('.ab', el).forEach(b => b.onclick = async () => {
+      const data = {}; if (b.dataset.c === 'counter') data.fee = +$('.cf', el).value;
+      b.disabled = true; await api('/api/asks/' + id, {as: AS, choice: b.dataset.c, data});
+      if (kind === 'publish' && b.dataset.c === 'yes') CHAT.push({t: {yuanqi: '冲！我去找人啦，有进展马上告诉你！', wenrou: '好的呢，我这就去问问同学们～', kuku: '去找人了。'}[ME.profile.persona]}), saveChat();
+      load();
+    });
+  });
+}
+function steps(s) { const order = ['matching', 'assigned', 'picked_up', 'delivered', 'completed']; let i = order.indexOf(s); if (s === 'negotiating') i = 0; if (s === 'on_the_way') i = 2; return `<div class="steps">${order.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>` }
+function taskMini(t) {
+  return `<div class="task" data-id="${t.id}"><div class="row"><b>${esc(t.card.item)}</b><span class="small muted">${esc(t.card.pickup)}→${esc(t.terms.handoff)}</span><span class="sp"></span>${STATE_PILL(t.state)}</div>${steps(t.state)}
+  <div class="small muted">${t.role === 'requester' ? '我发的' : t.role === 'helper' ? '我接的' : '邀请我的'} · ${esc(t.terms.fee)} 积分 · ${t.terms.deadline.slice(11, 16)} 前${t.helper ? ' · 接单：' + esc(t.helper) : ''}</div><div class="small" style="margin-top:4px">${esc(t.last)}</div></div>`;
+}
+function bindTasks() { $$('.task').forEach(el => el.onclick = () => { TAB = 'tasks'; OPEN = el.dataset.id; render() }) }
+
+// ---------------- 互助单
+async function rTasks() {
+  if (OPEN) return rTask(OPEN);
+  $('#body').innerHTML = `<h3>我的互助单</h3>` + (ME.tasks.length ? ME.tasks.map(taskMini).join('') : '<div class="muted">还没有互助单。去「豚豚」页跟它说一句话试试。</div>');
+  bindTasks();
+}
+async function rTask(id) {
+  const t = await api(`/api/tasks/${id}?as=${AS}`);
+  const role = t.is_requester ? 'requester' : t.is_helper ? 'helper' : 'candidate';
+  let act = '';
+  if (role === 'helper') {
+    const nx = {assigned: ['picked_up', '我已取到'], picked_up: ['on_the_way', '出发了'], on_the_way: ['delivered', '已送到交接点']}[t.state];
+    if (nx) act += `<button class="btn pri" data-a="${nx[0]}">${nx[1]}</button> `;
+  }
+  if (role === 'requester' && t.state === 'delivered') act += `<button class="btn ok" data-a="received">收到了，放款</button> <button class="btn bad" data-a="dispute">有问题</button> `;
+  if (role === 'requester' && ['matching'].includes(t.state)) act += `<button class="btn bad sm" data-a="cancel">取消并退回积分</button>`;
+  if (['assigned', 'picked_up', 'on_the_way', 'delivered'].includes(t.state) && role !== 'candidate') act += `<button class="btn bad sm" data-a="dispute">提出争议</button>`;
+  const rated = t.ratings && t.ratings[AS];
+  const rate = ['completed', 'resolved'].includes(t.state) && role !== 'candidate' && !rated ? `<div class="card"><b>给对方打分</b><div class="stars" id="stars">${[1, 2, 3, 4, 5].map(i => `<span data-s="${i}" class="${i <= 5 ? 'on' : ''}">★</span>`).join('')}</div><label class="small"><input type="checkbox" id="ontime" checked> 准时</label> <button class="btn pri sm" id="rateBtn">提交互评</button></div>` : rated ? `<div class="small muted">你已给对方打 ${rated.score} 星</div>` : '';
+  const esc_ = t.escrow ? `<span class="pill blue">担保：${esc(t.escrow.state_cn)} · ${t.escrow.escrow_balance} 积分在担保</span>` : '';
+  const chat = ['assigned', 'picked_up', 'on_the_way', 'delivered'].includes(t.state) && role !== 'candidate' ? `<form id="cf" class="row" style="margin:8px 0"><input id="ct" class="sp" placeholder="让豚豚转达一句话（会过隐私守卫）"><button class="btn sm">转达</button></form>` : '';
+  $('#body').innerHTML = `<a class="small" id="back">← 返回</a><div class="card" style="margin-top:6px"><div class="row"><b>${esc(t.card.item)}</b><span class="sp"></span>${STATE_PILL(t.state)}</div>${steps(t.state)}
+   <div class="small">${esc(t.card.pickup)} → ${esc(t.terms.handoff)} · ${t.terms.deadline.slice(11, 16)} 前 · <b>${t.terms.fee}</b> 积分 · 条款 v${t.version}${t.terms_hash ? ' #' + t.terms_hash : ''}</div>
+   <div class="small muted">发单：${esc(t.requester_pub.tuntun)}${t.helper_pub ? ' · 接单：' + esc(t.helper_pub.tuntun) : ''} ${esc_}</div><div class="row" style="margin-top:8px">${act}</div>${chat}</div>${rate}
+   <div class="card"><b>进度</b><div class="tl">${t.timeline.map(e => `<div><span class="muted small">${hm(e.ts)}</span> ${esc(e.text)}${e.ref && e.ref.chosen ? `<div class="small muted">${e.ref.chosen.map(c => `· ${esc(c.tuntun)}（${c.score} 分）：${esc(c.reason)}`).join('<br>')}</div>` : ''}</div>`).join('')}</div></div>
+   ${t.messages.length ? `<div class="card"><b>豚豚之间的协议消息</b> <span class="small muted">（tuntun-a2a/1.0，共 ${t.messages.length} 条，点开看 JSON）</span>${t.messages.map(m => `<details class="msg"><summary><b>${TYPE_CN[m.type] || m.type}</b> ${esc(m.from)}→${esc(m.to)} <span class="muted">${hm(m.ts)}</span> ${esc(m.say || (m.body.text || ''))}${m._intercepted ? ' <span class="pill bad">已拦截</span>' : ''}</summary><pre>${esc(JSON.stringify(m, null, 1))}</pre></details>`).join('')}</div>` : ''}`;
+  $('#back').onclick = () => { OPEN = null; render() };
+  $$('[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a; const body = {as: AS, action: a}; if (a === 'dispute') body.reason = prompt('什么问题？') || '有问题'; await api(`/api/tasks/${id}/action`, body); load() });
+  let sc = 5; $$('#stars span').forEach(s => s.onclick = () => { sc = +s.dataset.s; $$('#stars span').forEach(x => x.classList.toggle('on', +x.dataset.s <= sc)) });
+  if ($('#rateBtn')) $('#rateBtn').onclick = async () => { await api(`/api/tasks/${id}/action`, {as: AS, action: 'rate', score: sc, on_time: $('#ontime').checked}); load() };
+  if ($('#cf')) $('#cf').onsubmit = async e => { e.preventDefault(); await api(`/api/tasks/${id}/action`, {as: AS, action: 'chat', text: $('#ct').value}); load() };
+}
+
+// ---------------- 日记
+async function rDiary() {
+  if (DIARY) return rDiaryOne(DIARY);
+  const list = await api('/api/diaries?as=' + AS);
+  $('#body').innerHTML = `<h3>豚豚日记</h3><div class="small muted">每一单结束后，豚豚把商量的过程写成日记。每句话都能点开看它对应的原始消息。</div>` +
+    (list.length ? list.map(t => `<div class="task" data-d="${t.id}"><b>${esc(t.card.item)}</b> <span class="small muted">${esc(t.card.pickup)}→${esc(t.terms.handoff)}</span> ${STATE_PILL(t.state)}</div>`).join('') : '<p class="muted">还没有完成的单。</p>');
+  $$('[data-d]').forEach(el => el.onclick = () => { DIARY = el.dataset.d; render() });
+}
+async function rDiaryOne(id) {
+  const d = await api(`/api/diary/${id}?as=${AS}`);
+  const msgs = Object.fromEntries(d.messages.map(m => [m.id, m]));
+  $('#body').innerHTML = `<a class="small" id="back">← 返回</a><div class="card" style="margin-top:6px"><div class="row">${ttAvatar(d.persona, 44)}<div><b>${esc(d.tuntun)}的日记</b><div class="small muted">${d.date} · ${esc(d.title)}</div></div></div>
+   <div style="margin-top:8px">${d.entries.map((e, i) => `<div class="dline" data-i="${i}"><span class="muted small">${e.time}</span> ${esc(e.text)}</div>`).join('')}</div>
+   <div class="small ${d.accuracy.ok ? 'tag-kuku' : ''}" style="margin-top:6px">✔ 准确性自检：${d.accuracy.verified}/${d.accuracy.n} 句都能对上原始消息和担保金额</div><pre id="ref" style="display:none;margin-top:8px"></pre>
+   <div class="row" style="margin-top:10px"><a class="btn pri" href="/diary?task=${id}&as=${AS}" target="_blank">生成分享图</a></div></div>`;
+  $('#back').onclick = () => { DIARY = null; render() };
+  $$('.dline').forEach(el => el.onclick = () => {
+    $$('.dline').forEach(x => x.classList.remove('on')); el.classList.add('on');
+    const e = d.entries[+el.dataset.i]; const refs = e.refs.map(r => r.startsWith('tl:') ? {时间线: d.timeline[+r.slice(3)]} : msgs[r]).filter(Boolean);
+    $('#ref').style.display = ''; $('#ref').textContent = refs.length ? JSON.stringify(refs, null, 1) : '（这句是豚豚的结语，不对应具体消息）';
+  });
+}
+
+// ---------------- 我的（性格 / 授权与隐私 / 接单规则 / 防骚扰 / 上限）
+function rMine() {
+  const p = ME.profile, L = INFO.levels;
+  const seg = (name, cur, opts) => `<div class="seg" data-n="${name}">${Object.entries(opts).map(([k, v]) => `<button data-v="${k}" class="${k === cur ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+  const levelOpts = f => f === 'location' ? {ask: L.ask, never: L.never} : f === 'building' ? {public: L.public, after_deal: L.after_deal, never: L.never} : L;
+  $('#body').innerHTML = `<div class="card"><b>豚豚性格</b><div class="small muted">说话风格前后一致；改了之后所有对外消息和日记都按新性格说。</div>
+   ${Object.entries(INFO.personas).map(([k, v]) => `<div class="pcard ${k === p.persona ? 'on' : ''}" data-p="${k}">${ttAvatar(k, 40)}<div><b class="tag-${k}">${v.label}</b><div class="small muted">${v.desc}</div></div></div>`).join('')}</div>
+   <div class="card"><b>授权与隐私</b><div class="small muted">豚豚替你出去沟通时，什么能说由你定。“绝不说”的资料豚豚根本拿不到。</div>
+   <table class="small"><tr><th>资料</th><th>对外</th></tr>${Object.entries(INFO.fields).map(([f, cn]) => `<tr><td>${cn}${f !== 'location' && f !== 'building' ? `<div class="muted mono">${esc(String(p.private[f] ?? '').slice(0, 14))}</div>` : f === 'building' ? `<div class="muted">${esc(p.building)}</div>` : ''}</td><td>${seg('pv:' + f, p.privacy[f], levelOpts(f))}</td></tr>`).join('')}</table>
+   <div class="small muted" style="margin-top:6px">固定规则：花钱、见面、透露位置这三类，豚豚一定先问你，不能关。</div></div>
+   <div class="card"><b>接单规则</b><div class="small muted">别人的豚豚来邀请时，你的豚豚先按这些筛，合适才来问你。</div>
+   <div class="fld"><span>接哪些</span><div class="seg" id="types">${INFO.types.map(x => `<button data-v="${x}" class="${p.rules.types.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>
+   <span>最低跑腿费</span><input id="r_min" type="number" value="${p.rules.min_fee}">
+   <span>最远步行</span><input id="r_walk" type="number" step="100" value="${p.rules.max_walk}">
+   <span>同时最多</span><input id="r_act" type="number" value="${p.rules.max_active}">
+   <span>几点后不接</span><input id="r_quiet" type="number" value="${p.rules.quiet_after}">
+   <span>暂停接单</span><label><input type="checkbox" id="r_pause" ${p.rules.accept_offers ? '' : 'checked'}> 暂停</label></div></div>
+   <div class="card"><b>防骚扰</b><div class="fld"><span>频率限制</span><div><input id="g_rate" type="number" value="${p.guard.rate_per_10min}" style="width:70px"> 条 / 10 分钟 / 每个豚豚</div>
+   <span>拦截话题</span><div class="seg" id="topics">${['借钱', '代考', '刷单', '色情', '赌博', '诈骗'].map(x => `<button data-v="${x}" class="${p.guard.block_topics.includes(x) ? 'on' : ''}">${x}</button>`).join('')}</div>
+   <span>黑名单</span><div>${p.guard.blocked.map(b => `<span class="pill">${esc(b)} <a data-ub="${b}">×</a></span>`).join(' ') || '<span class="muted small">空</span>'}<div class="row" style="margin-top:4px"><input id="g_block" placeholder="豚豚 id，如 qiao" style="width:130px"><button class="btn sm" id="blk">拉黑</button></div></div></div>
+   <div class="small muted">连续 3 次敏感话题会自动拉黑。</div></div>
+   <div class="card"><b>积分上限</b><div class="fld"><span>单笔</span><input id="l_txn" type="number" max="50" value="${p.limits.per_txn}"><span>每天</span><input id="l_day" type="number" value="${p.limits.per_day}"></div><div class="small muted">单笔最高 50 积分（红线）。只有虚拟积分，不接真实支付。</div></div>
+   <div class="row"><button class="btn pri" id="saveAll">保存设置</button><span class="sp"></span><a class="small" href="/credit?who=${AS}" target="_blank">我的信用分明细</a></div>`;
+  $$('.pcard').forEach(el => el.onclick = async () => { await api('/api/settings', {as: AS, persona: el.dataset.p}); toast('性格已切换'); load() });
+  $$('.seg[data-n] button, #types button, #topics button').forEach(b => b.onclick = () => { const s = b.parentElement; if (s.id === 'types' || s.id === 'topics') b.classList.toggle('on'); else { $$('button', s).forEach(x => x.classList.remove('on')); b.classList.add('on') } });
+  $$('[data-ub]').forEach(a => a.onclick = async () => { await api('/api/settings', {as: AS, guard: {unblock: a.dataset.ub}}); load() });
+  $('#blk').onclick = async () => { await api('/api/settings', {as: AS, guard: {block: $('#g_block').value.trim()}}); load() };
+  $('#saveAll').onclick = async () => {
+    const privacy = {}; $$('.seg[data-n]').forEach(s => { const on = $('button.on', s); if (on) privacy[s.dataset.n.slice(3)] = on.dataset.v });
+    await api('/api/settings', {as: AS, privacy, rules: {types: $$('#types .on').map(b => b.dataset.v), min_fee: $('#r_min').value, max_walk: $('#r_walk').value, max_active: $('#r_act').value, quiet_after: $('#r_quiet').value, accept_offers: !$('#r_pause').checked},
+      guard: {rate_per_10min: $('#g_rate').value, block_topics: $$('#topics .on').map(b => b.dataset.v)}, limits: {per_txn: $('#l_txn').value, per_day: $('#l_day').value}});
+    toast('已保存'); load();
+  };
+}
+(async () => {
+  INFO = await api('/api/info'); await load();
+  let t; stream(AS, e => { if (['ask', 'ask_done', 'task', 'a2a', 'escrow', 'reset'].includes(e.kind)) { clearTimeout(t); t = setTimeout(() => { if (TAB === 'mine' && e.kind !== 'ask') return; load() }, 250) } });
+  if (Q.get('frame')) document.body.style.background = 'transparent';
+})();
+</script></body></html>

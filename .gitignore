@@ -6,3 +6,4 @@ saves/
 datasets/eval/
 orders/*/samples/sht/
 *.onnx.tmp
+.venv-tuntun/

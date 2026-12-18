@@ -1,0 +1,31 @@
+{
+ "persona_test": {
+  "accuracy": 1.0,
+  "confusion": {
+   "yuanqi": {
+    "yuanqi": 20,
+    "wenrou": 0,
+    "kuku": 0
+   },
+   "wenrou": {
+    "yuanqi": 0,
+    "wenrou": 20,
+    "kuku": 0
+   },
+   "kuku": {
+    "yuanqi": 0,
+    "wenrou": 0,
+    "kuku": 20
+   }
+  }
+ },
+ "live_consistency": {
+  "n": 165,
+  "ok": 165
+ },
+ "diaries": 18,
+ "diary_sentences": 192,
+ "diary_verified": 192,
+ "_secs": 0.0,
+ "_when": "2026-12-18 18:04"
+}

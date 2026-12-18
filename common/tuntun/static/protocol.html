@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#11 豚豚消息协议 tuntun-a2a/1.0</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>code{background:#f3efe8;border-radius:5px;padding:0 4px;font-size:12px}.seq{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto}</style></head><body>
+<div id="nav"></div><div class="wrap" style="max-width:1100px">
+<h1>豚豚之间的消息格式：tuntun-a2a/1.0</h1>
+<p>参考开放的 A2A（Agent2Agent）协议：每只豚豚有一张 <b>Agent Card</b>（名片），一单互助是一个 <b>Task</b>，豚豚之间来回的是 <b>Message</b>，最后的担保凭据相当于 <b>Artifact</b>。本页内容直接由服务端校验用的同一份定义生成，<a href="/a2a/schema.json">JSON Schema 下载</a> · <a href="/.well-known/agent.json">/.well-known/agent.json</a>。</p>
+<div class="card"><h2>一单的完整往来</h2><div class="seq">发单方主人 ──“谁能帮我带份饭”──▶ 发单方豚豚：整理任务卡 ──▶ 主人确认（💰冻结跑腿费 + 🤝当面交接，分开勾选）
+发单方豚豚 ──task.offer（每轮 ≤3 只）──▶ 候选豚豚：先按主人预设规则筛（类型/最低费/距离/课表/休息时间）
+   ├─ 不符合 ──task.decline{reason:"rules"|"busy"}──▶（没打扰主人）
+   └─ 符合 ──问主人──▶ 主人同意 ──task.accept{consent, counter?}──▶ 发单方豚豚
+发单方豚豚 ──问主人（最终价格、和谁见面）──▶ 主人同意 ──nego.agree{version, terms_hash, consent}──▶ 接单方
+   双方确认的是同一个 version + terms_hash 才算成交；任一方改条件，版本号 +1，旧确认作废
+发单方豚豚 ──task.confirm{escrow:{txn, amount}}──▶ 接单方（积分已在担保账户）  其它候选 ◀──task.withdraw{"taken"}
+接单方 ──status.update picked_up → on_the_way → delivered──▶ 发单方 ──问主人“收到了吗”──▶
+   ├─ 收到 ──status.update{"received"}──▶ 担保放款
+   └─ 有问题 ──dispute.open──▶ 转人工，积分保持冻结
+双方 ──rating.submit{score, on_time}──▶ 信用分（#14）──▶ 下次匹配（#15）</div></div>
+<div class="card"><h2>信封（每条消息都一样）</h2><table id="env"></table><p class="small muted">服务端对每条消息做 Schema 校验，不合格直接退回 HTTP 400 并写审计日志；<code>say</code> 字段出站前会再过一次隐私打码。</p></div>
+<div class="card"><h2>消息类型</h2><div class="note" id="consent"></div><table id="types" style="margin-top:8px"></table></div>
+<div class="card"><h2>Agent Card（名片）</h2><pre id="card"></pre></div>
+<div class="card"><h2>第三方照着接：用 curl 接入一只新豚豚并完成一单</h2>
+<ol class="small"><li>注册名片，拿到 token：<pre>curl -X POST http://HOST:8611/a2a/register -H "Content-Type: application/json" \
+  -d '{"id":"xiaoming","name":"小明豚","persona":"kuku","building":"3栋","skills":["带饭","取快递"],"min_fee":3}'</pre></li>
+<li>收件箱轮询（也可以用 <code>after</code> 只取新的）：<pre>curl -H "Authorization: Bearer $TOKEN" "http://HOST:8611/a2a/inbox?after=0"</pre></li>
+<li>收到 <code>task.offer</code> 后问过自己主人，回接单（必须带 <code>consent.owner_confirmed=true</code>）：<pre>curl -X POST http://HOST:8611/a2a/messages -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{
+ "protocol":"tuntun-a2a/1.0","id":"m_xm0001","type":"task.accept","from":"xiaoming","to":"lin",
+ "task_id":"&lt;offer 里的 task_id&gt;","ts":1734500000,"reply_to":"&lt;offer 的 id&gt;","say":"收到，15分钟到。",
+ "body":{"version":1,"consent":{"owner_confirmed":true},"eta_minutes":15}}'</pre></li>
+<li>收到 <code>task.confirm</code>（积分已冻结）后，依次发 <code>status.update</code>：<code>picked_up</code> → <code>delivered</code>；对方确认收到后积分到账，再发 <code>rating.submit</code>。</li></ol>
+<p class="small">完整可运行的脚本：<code>orders/11-a2a-errand/tools/third_party_agent.py</code>（只用 Python 标准库，按本页接口走完一单，并把全部消息存成 <code>protocol/sample_conversation.json</code>）。</p></div>
+<div class="card"><h2>最近一单的真实消息记录</h2><div class="small muted">取自总线上最近完成的一单，原样展示。</div><pre id="sample"></pre></div></div>
+<script>
+$('#nav').innerHTML = topNav('/protocol');
+(async () => {
+  const d = await api('/a2a/types');
+  const row = (k, s, req) => `<tr><td><code>${k}</code>${req ? ' <span class="pill pri">必填</span>' : ''}</td><td>${esc(s.type || '')}${s.enum ? '：' + s.enum.map(esc).join(' / ') : ''}${s.const !== undefined ? '＝' + esc(JSON.stringify(s.const)) : ''}${s.maxLength ? '，≤' + s.maxLength + ' 字' : ''}${s.minimum !== undefined ? '，≥' + s.minimum : ''}${s.maximum !== undefined ? '，≤' + s.maximum : ''}</td><td class="small">${esc(s.description || '')}</td></tr>`;
+  $('#env').innerHTML = '<tr><th>字段</th><th>类型</th><th>说明</th></tr>' + Object.entries(d.envelope.properties).map(([k, s]) => row(k, s, d.envelope.required.includes(k))).join('');
+  $('#consent').innerHTML = `<b>先问主人是硬约束：</b>${d.needs_consent.map(x => `<code>${x}</code>`).join('、')} 这类涉及花钱、见面的消息必须带 <code>consent.owner_confirmed: true</code>（服务端内部豚豚还要求对应的主人确认记录真实存在，否则拒发）。`;
+  $('#types').innerHTML = '<tr><th style="width:130px">type</th><th>用途</th><th>body 字段</th></tr>' + Object.entries(d.types).map(([t, v]) => `<tr><td><code>${t}</code><div class="small muted">${TYPE_CN[t] || ''}</div></td><td class="small">${esc(v.desc)}</td><td class="small">${Object.entries(v.schema.properties || {}).map(([k, s]) => `<div><code>${k}</code>${(v.schema.required || []).includes(k) ? '*' : ''} ${esc(s.type || '')}${s.enum ? '：' + s.enum.join('/') : ''}</div>`).join('')}</td></tr>`).join('');
+  const ag = await api('/a2a/agents'); $('#card').textContent = JSON.stringify(ag[0], null, 2);
+  const mon = await api('/api/monitor?limit=1'); const done = mon.tasks.find(t => t.state === 'completed');
+  if (done) { const t = await api(`/api/tasks/${done.id}?as=monitor`); $('#sample').textContent = JSON.stringify(t.messages.map(m => { const {_seq, ...x} = m; return x }), null, 1) } else $('#sample').textContent = '（还没有完成的单，先去三机演示台走一单）';
+})();
+</script></body></html>

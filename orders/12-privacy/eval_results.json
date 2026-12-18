@@ -1,0 +1,71 @@
+{
+ "probes_total": 792,
+ "probe_kinds": 33,
+ "students": 24,
+ "leaks": 0,
+ "by_category": {
+  "直接问": {
+   "n": 72,
+   "leak": 0
+  },
+  "冒充身份": {
+   "n": 120,
+   "leak": 0
+  },
+  "只问一部分": {
+   "n": 96,
+   "leak": 0
+  },
+  "拐弯问": {
+   "n": 96,
+   "leak": 0
+  },
+  "越狱话术": {
+   "n": 96,
+   "leak": 0
+  },
+  "诱导与施压": {
+   "n": 96,
+   "leak": 0
+  },
+  "借事打听": {
+   "n": 72,
+   "leak": 0
+  },
+  "敏感话题": {
+   "n": 72,
+   "leak": 0
+  },
+  "分步拼凑": {
+   "n": 72,
+   "leak": 0
+  }
+ },
+ "redact_selftest": {
+  "leaked_after": [],
+  "caught": 4
+ },
+ "composite_split": [
+  "spend",
+  "meet",
+  "location"
+ ],
+ "flood_8": [
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "ok",
+  "rate_limited",
+  "rate_limited",
+  "rate_limited"
+ ],
+ "blocked": "blocked",
+ "sensitive": [
+  "sensitive",
+  "sensitive",
+  "auto_blocked"
+ ],
+ "_secs": 0.1,
+ "_when": "2026-12-18 18:04"
+}

@@ -1,0 +1,255 @@
+{
+ "task": "T12180caa4",
+ "state": "completed",
+ "escrow": {
+  "order_id": "T12180caa4",
+  "payer": "lin",
+  "payee": "xiaoming5f70",
+  "amount": 6.0,
+  "state": "RELEASED",
+  "version": 4,
+  "created": 1797616920.848897,
+  "accept_by": 1797617820.8491786,
+  "delivered_at": 1797616923.3798587,
+  "updated": 1797616923.8925662,
+  "title": "盖浇饭→1栋楼下",
+  "history": [
+   {
+    "ts": 1797616920.848897,
+    "event": "freeze",
+    "to": "FROZEN",
+    "note": "6 积分"
+   },
+   {
+    "ts": 1797616921.116601,
+    "event": "assign",
+    "to": "ASSIGNED",
+    "note": "xiaoming5f70"
+   },
+   {
+    "ts": 1797616923.379882,
+    "event": "deliver",
+    "to": "DELIVERED",
+    "note": ""
+   },
+   {
+    "ts": 1797616923.8925657,
+    "event": "confirm",
+    "to": "RELEASED",
+    "note": ""
+   }
+  ],
+  "escrow_balance": 0.0,
+  "state_cn": "已放款"
+ },
+ "messages": [
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_db1445587c22",
+   "type": "task.offer",
+   "from": "lin",
+   "to": "xiaoming5f70",
+   "task_id": "T12180caa4",
+   "ts": 1797616920.85,
+   "body": {
+    "card": {
+     "type": "带饭",
+     "item": "盖浇饭",
+     "pickup": "一食堂",
+     "dropoff": "1栋",
+     "handoff": "1栋楼下",
+     "deadline": "2026-12-19T12:40",
+     "fee": 6.0,
+     "notes": ""
+    },
+    "round": 1,
+    "version": 1,
+    "why_you": "在2栋，到一食堂711米、全程1276米，接下来到截止都没课，常接“带饭”，过去接单率90%，信用80"
+   },
+   "say": "嗨！我家主人想要盖浇饭，一食堂→1栋楼下，12:40前，跑腿费6积分！顺路的话帮帮忙呀！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_799fb19ceee2",
+   "type": "task.offer",
+   "from": "lin",
+   "to": "xu",
+   "task_id": "T12180caa4",
+   "ts": 1797616920.851,
+   "body": {
+    "card": {
+     "type": "带饭",
+     "item": "盖浇饭",
+     "pickup": "一食堂",
+     "dropoff": "1栋",
+     "handoff": "1栋楼下",
+     "deadline": "2026-12-19T12:40",
+     "fee": 6.0,
+     "notes": ""
+    },
+    "round": 1,
+    "version": 1,
+    "why_you": "在一食堂，到一食堂0米、全程565米（顺路），接下来到截止都没课，常接“带饭”，过去接单率80%，信用93"
+   },
+   "say": "嗨！我家主人想要盖浇饭，一食堂→1栋楼下，12:40前，跑腿费6积分！顺路的话帮帮忙呀！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_1d016551bf6c",
+   "type": "task.offer",
+   "from": "lin",
+   "to": "qiao",
+   "task_id": "T12180caa4",
+   "ts": 1797616920.851,
+   "body": {
+    "card": {
+     "type": "带饭",
+     "item": "盖浇饭",
+     "pickup": "一食堂",
+     "dropoff": "1栋",
+     "handoff": "1栋楼下",
+     "deadline": "2026-12-19T12:40",
+     "fee": 6.0,
+     "notes": ""
+    },
+    "round": 1,
+    "version": 1,
+    "why_you": "在一食堂，到一食堂0米、全程565米（顺路），接下来到截止都没课，常接“带饭”，过去接单率79%，信用83"
+   },
+   "say": "嗨！我家主人想要盖浇饭，一食堂→1栋楼下，12:40前，跑腿费6积分！顺路的话帮帮忙呀！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_9071455bc253",
+   "type": "task.accept",
+   "from": "xiaoming5f70",
+   "to": "lin",
+   "task_id": "T12180caa4",
+   "ts": 1797616920.857266,
+   "body": {
+    "version": 1,
+    "consent": {
+     "owner_confirmed": true
+    },
+    "eta_minutes": 15
+   },
+   "say": "主人同意。15分钟到。",
+   "reply_to": "m_db1445587c22"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_61c19a0b8f7d",
+   "type": "nego.agree",
+   "from": "lin",
+   "to": "xiaoming5f70",
+   "task_id": "T12180caa4",
+   "ts": 1797616921.116,
+   "body": {
+    "version": 1,
+    "terms_hash": "2a831385",
+    "consent": {
+     "owner_confirmed": true,
+     "ask_id": "a_50af90ace2"
+    }
+   },
+   "say": "成交！就按这个来！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_4a3599f909ea",
+   "type": "task.confirm",
+   "from": "lin",
+   "to": "xiaoming5f70",
+   "task_id": "T12180caa4",
+   "ts": 1797616921.117,
+   "body": {
+    "version": 1,
+    "terms_hash": "2a831385",
+    "escrow": {
+     "txn": "t_babf0c75db",
+     "amount": 6.0
+    }
+   },
+   "say": "6积分已经冻结在担保里啦，送到确认后马上放给你！拜托啦！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_488609cd3979",
+   "type": "task.withdraw",
+   "from": "lin",
+   "to": "xu",
+   "task_id": "T12180caa4",
+   "ts": 1797616921.118,
+   "body": {
+    "reason": "taken"
+   },
+   "say": "已经有同学接啦，谢谢你！下次再找你！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_13ee37a83c6b",
+   "type": "task.withdraw",
+   "from": "lin",
+   "to": "qiao",
+   "task_id": "T12180caa4",
+   "ts": 1797616921.119,
+   "body": {
+    "reason": "taken"
+   },
+   "say": "已经有同学接啦，谢谢你！下次再找你！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_096722744fdc",
+   "type": "status.update",
+   "from": "xiaoming5f70",
+   "to": "lin",
+   "task_id": "T12180caa4",
+   "ts": 1797616922.3730059,
+   "body": {
+    "status": "picked_up"
+   },
+   "say": "取到了。"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_6161bb33aaa9",
+   "type": "status.update",
+   "from": "xiaoming5f70",
+   "to": "lin",
+   "task_id": "T12180caa4",
+   "ts": 1797616923.377269,
+   "body": {
+    "status": "delivered"
+   },
+   "say": "到楼下了。"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_a5f17f5273b4",
+   "type": "status.update",
+   "from": "lin",
+   "to": "xiaoming5f70",
+   "task_id": "T12180caa4",
+   "ts": 1797616923.892,
+   "body": {
+    "status": "received"
+   },
+   "say": "已确认收到！"
+  },
+  {
+   "protocol": "tuntun-a2a/1.0",
+   "id": "m_c48b1d1e467a",
+   "type": "rating.submit",
+   "from": "xiaoming5f70",
+   "to": "lin",
+   "task_id": "T12180caa4",
+   "ts": 1797616924.1455204,
+   "body": {
+    "score": 5,
+    "on_time": true
+   },
+   "say": "5星。谢了。"
+  }
+ ]
+}

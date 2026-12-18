@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#15 需求匹配</title><link rel="stylesheet" href="/static/tt.css"><script src="/static/tt.js"></script>
+<style>.sl{display:grid;grid-template-columns:70px 1fr 48px;gap:8px;align-items:center;margin:4px 0}.sl input{width:100%}
+#rank tr.ch td{background:#fff3ea}#rank tr.no td{color:#aaa}.rd{display:inline-block;border-radius:8px;padding:2px 8px;margin:2px;font-size:12px;background:#f3efe8}.rd.acc{background:#e3f5ea;color:var(--ok);font-weight:700}
+.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:#fff}textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px}</style></head><body>
+<div id="nav"></div><div class="wrap">
+<h1>#15 需求匹配：先派给最合适的几个豚豚</h1>
+<p class="small muted">一条求助不群发。豚豚先按每位同学主人设的规则硬性筛掉不合适的（在上课、不接这类单、跑腿费太低、太远、手上单满……），再按 <b>距离（校园路网步行）/ 空闲 / 意愿 / 信用</b> 加权排序；每轮最多问 3 个，第 1 轮只问取货点 700 米内的，没人接再扩大到 1400 米、全校。</p>
+<div class="grid g2">
+<div class="card"><h2>导师现场发求助</h2>
+<div class="row"><select id="as"></select><input id="hm" type="time" value="11:40"><span class="small muted">模拟时间</span></div>
+<textarea id="text" rows="2" style="margin-top:6px">中午12点半前帮我从二食堂带一份热干面到楼下，跑腿费8元</textarea>
+<div class="row" style="margin-top:6px"><button class="btn pri" id="go">看豚豚会怎么派</button><span class="small muted">只预览排序，不真的发单</span></div>
+<div id="cardv" style="margin-top:8px"></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">排序权重</h2><span class="sp"></span><button class="btn sm" id="saveW">保存（运营后台）</button></div>
+<div id="w"></div><div class="small muted">四项会自动归一化到合计 1。保存后真实派单和下面的测试都用新权重；此刻在线的同学另加 8 分（能马上回复）。</div>
+<h3 style="margin-top:10px">校园地图（按路网算距离，不是直线）</h3><div id="map"></div></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">候选人排序</h2><span class="small muted">橙色 = 被选中的轮次；灰色 = 被硬性规则筛掉（原因见右列）</span></div><div class="scroll" style="max-height:520px"><table id="rank"></table></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">一键 10 条导师式求助</h2><span class="sp"></span><button class="btn sm" id="editB">编辑这 10 条</button><button class="btn pri" id="bench">跑 10 条 + 200 条随机对比</button></div>
+<div id="editor" style="display:none;margin-top:8px"><div class="small muted">每行一条：同学id,时间,求助原话</div><textarea id="items" rows="10"></textarea></div>
+<div class="grid g4" id="bk" style="margin-top:10px"></div><div id="bres"></div></div>
+</div>
+<script>
+$('#nav').innerHTML = topNav('/match');
+const LAB = {distance: '距离', free: '空闲', willing: '意愿', credit: '信用'};
+let ST = [], MAP = null, NM = {};
+const DEFAULT_ITEMS = [['lin', '11:40', '帮我从二食堂带一份热干面到1栋楼下，12点半前，给8积分'], ['qiao', '11:50', '谁能帮我带份饭，半小时内'], ['chen', '12:10', '帮我去快递站取个快递送到3栋，一小时内，5积分'], ['zhou', '13:20', '下午两点前帮我打印两份简历送到图书馆，给4积分'], ['su', '15:50', '帮我买杯奶茶送到5栋，四十分钟内，给六块'], ['jiang', '17:40', '晚饭帮我从三食堂带份盖浇饭回6栋，给7积分'], ['ye', '18:05', '能帮我取个包裹吗，快递站到7栋，8点前，6积分'], ['xu', '20:50', '帮我从超市带两瓶水到8栋，半小时内，3积分'], ['tang', '12:20', '教学楼A附近谁能帮我从一食堂带个煎饼，20分钟内，给5积分'], ['shen', '21:10', '帮我打印一份实验报告送到2栋楼下，九点半前，给4积分']];
+let CUSTOM = null;
+function wUI(w) { $('#w').innerHTML = Object.keys(LAB).map(k => `<div class="sl"><span>${LAB[k]}</span><input type="range" min="0" max="100" value="${Math.round(w[k] * 100)}" data-k="${k}"><b id="wv_${k}">${Math.round(w[k] * 100)}%</b></div>`).join(''); $$('#w input').forEach(i => i.oninput = () => $('#wv_' + i.dataset.k).textContent = i.value + '%') }
+function drawMap(card, ranked, chosen) {
+  const N = MAP.nodes, W = 520, H = 470, sx = x => 20 + x * 0.5, sy = y => 20 + y * 0.48;
+  const locs = {}; for (const e of ranked.filter(e => chosen.includes(e.id))) (locs[e.loc] ||= []).push(e.tuntun);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#fbfaf6;border-radius:10px;border:1px solid var(--line)">`;
+  s += `<ellipse cx="${sx(560)}" cy="${sy(470)}" rx="55" ry="38" fill="#cfe6f7"/><text x="${sx(560)}" y="${sy(470) + 4}" text-anchor="middle" font-size="11" fill="#4a7ea0">南湖（不能穿过）</text>`;
+  for (const [a, b] of MAP.roads) s += `<line x1="${sx(N[a][0])}" y1="${sy(N[a][1])}" x2="${sx(N[b][0])}" y2="${sy(N[b][1])}" stroke="#d9d3c6" stroke-width="5" stroke-linecap="round"/>`;
+  if (card) { const [a, b] = [N[card.pickup], N[card.dropoff]]; if (a && b) s += `<line x1="${sx(a[0])}" y1="${sy(a[1])}" x2="${sx(b[0])}" y2="${sy(b[1])}" stroke="#bbb" stroke-dasharray="4 4"/><text x="${(sx(a[0]) + sx(b[0])) / 2}" y="${(sy(a[1]) + sy(b[1])) / 2 - 4}" font-size="10" fill="#999" text-anchor="middle">直线（豚豚不用）</text>` }
+  for (const [n, [x, y]] of Object.entries(N)) {
+    if (n === '南湖') continue;
+    const pk = card && n === card.pickup, dp = card && n === card.dropoff;
+    s += `<circle cx="${sx(x)}" cy="${sy(y)}" r="${pk || dp ? 8 : 5}" fill="${pk ? '#ff7a45' : dp ? '#1f9d55' : '#fff'}" stroke="#888"/><text x="${sx(x)}" y="${sy(y) - 9}" font-size="11" text-anchor="middle" fill="#333">${n}${pk ? '·取' : dp ? '·送' : ''}</text>`;
+    if (locs[n]) s += `<text x="${sx(x)}" y="${sy(y) + 18}" font-size="10" text-anchor="middle" fill="#b2431a">🐷${locs[n].join('、')}</text>`;
+  }
+  $('#map').innerHTML = s + `</svg><div class="small muted">橙=取货点 绿=送达点 🐷=第 1 轮被选中的同学此刻位置。${card ? `这单按路网 ${card.distance_m} 米。` : ''}</div>`;
+}
+async function preview() {
+  const r = await api('/api/match/preview', {as: $('#as').value, hm: $('#hm').value, text: $('#text').value});
+  const c = r.card;
+  $('#cardv').innerHTML = `<div class="note small">任务卡：<b>${esc(c.type)}</b> · ${esc(c.item)} · ${esc(c.pickup)}→${esc(c.handoff)} · ${c.deadline.slice(11, 16)} 前 · ${c.fee} 积分 · 路网 ${c.distance_m} 米${c.assumed.length ? ` <span class="pill warn">猜测：${c.assumed.join('/')}</span>` : ''}</div>
+   <div style="margin-top:6px">${r.rounds.map(rd => `<div class="small">第 ${rd.round} 轮（取货点 ${rd.radius > 9000 ? '全校' : rd.radius + ' 米内'}）：${rd.chosen.length ? rd.chosen.map(id => `<span class="rd">${esc(NM[id] || id)}</span>`).join('') : '<span class="muted">无新人可问</span>'} <span class="muted">${rd.chosen.length}/3 人</span></div>`).join('')}</div>`;
+  const roundOf = {}; r.rounds.forEach(rd => rd.chosen.forEach(id => roundOf[id] = rd.round));
+  $('#rank').innerHTML = `<tr><th>#</th><th>同学</th><th>总分</th>${Object.keys(LAB).map(k => `<th>${LAB[k]}</th>`).join('')}<th>第几轮</th><th>为什么（豚豚的理由）</th></tr>` + r.ranked.map((e, i) => `<tr class="${roundOf[e.id] ? 'ch' : e.why_not ? 'no' : ''}"><td>${i + 1}</td><td>${esc(e.name)}<div class="small muted">${esc(e.tuntun)}</div></td><td><b>${e.score}</b></td>${Object.keys(LAB).map(k => `<td>${e.parts[k]}</td>`).join('')}<td>${roundOf[e.id] ? `<span class="pill pri">第 ${roundOf[e.id]} 轮</span>` : ''}</td><td class="small">${e.why_not ? `<span class="pill">${esc(e.why_not_cn)}</span> ` : ''}${esc(e.reason)}</td></tr>`).join('');
+  drawMap(c, r.ranked, r.rounds[0].chosen);
+}
+async function bench() {
+  $('#bench').disabled = true; $('#bres').innerHTML = '<div class="muted">计算中…</div>';
+  try {
+    const body = {random: 200}; if (CUSTOM) body.items = CUSTOM;
+    const r = await api('/api/match/bench', body); const s = r.summary, g = r.random_set;
+    $('#bk').innerHTML = [[s.avg_rounds, `10 条平均轮数（随机问 3 人：${s.avg_rounds_random}）`], [`${s.within3}/${s.n}`, '3 轮内有人接'], [s.max_per_round, '每轮最多问几人（≤3）'], [g ? `${g.avg_rounds} vs ${g.avg_rounds_random}` : '-', `另 ${g ? g.n : 0} 条随机求助：智能 vs 随机 平均轮数`]].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+    $('#bres').innerHTML = `<div class="small muted">没人接的单按 ${6} 轮计入平均（最多问 5 轮）。接单与否由各虚构同学的“模拟主人”按其偏好（意愿、跑腿费、路程）掷骰决定，与排序打分是两套独立的逻辑。</div>` + r.items.map((it, i) => `<div class="item"><div class="row"><b>${i + 1}.</b> ${esc(it.tuntun)} <span class="muted small">${it.hm}</span> “${esc(it.text)}” <span class="sp"></span>${it.smart.ok ? `<span class="pill ok">第 ${it.smart.rounds} 轮有人接</span>` : '<span class="pill bad">没人接·退回</span>'} <span class="pill">随机：${it.random.ok ? it.random.rounds + ' 轮' : '没人接'}</span></div>
+      <div class="small muted">${esc(it.card.type)} · ${esc(it.card.pickup)}→${esc(it.card.handoff)} · ${it.card.fee} 积分 · ${it.card.deadline.slice(11, 16)} 前</div>
+      ${it.smart.detail.map(d => `<div class="small">第 ${d.round} 轮 ${d.asked.length} 人：${d.asked.map(a => `<span class="rd ${a.id === d.accepted ? 'acc' : ''}" title="${esc(a.reason)}">${esc(a.name)} ${a.score}${a.id === d.accepted ? ' ✔接了' : ''}</span>`).join('')}</div>${d.asked.filter(a => a.id === d.accepted).map(a => `<div class="small muted">　理由：${esc(a.reason)}</div>`).join('')}`).join('')}</div>`).join('');
+  } finally { $('#bench').disabled = false }
+}
+(async () => {
+  [ST, MAP] = await Promise.all([api('/api/students'), api('/api/map')]);
+  ST.forEach(s => NM[s.id] = s.tuntun);
+  $('#as').innerHTML = ST.filter(s => !s.external).map(s => `<option value="${s.id}">${esc(s.name)}（${esc(s.tuntun)}·${esc(s.building)}）</option>`).join('');
+  wUI(await api('/api/match/weights'));
+  $('#items').value = DEFAULT_ITEMS.map(x => x.join(',')).join('\n');
+  $('#go').onclick = preview;
+  $('#saveW').onclick = async () => { const b = {}; $$('#w input').forEach(i => b[i.dataset.k] = +i.value); wUI(await api('/api/match/weights', b)); toast('权重已保存'); preview() };
+  $('#editB').onclick = () => { const e = $('#editor'); e.style.display = e.style.display ? '' : 'none' };
+  $('#items').onchange = () => { const v = $('#items').value.trim().split('\n').map(l => l.split(',')).filter(p => p.length >= 3).map(p => ({as: p[0].trim(), hm: p[1].trim(), text: p.slice(2).join(',').trim()})); CUSTOM = v.length ? v : null; toast(`已更新为 ${v.length} 条`) };
+  $('#bench').onclick = bench;
+  preview();
+})();
+</script></body></html>
