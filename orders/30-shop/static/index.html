@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#30 一句话开店 · 黎黄陂路市集摊主工具</title>
+<link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">摊</span>
+    <div><h1>一句话开店</h1><p>黎黄陂路市集 · 摊主说三句话，店铺页、小助手、二维码一起上线</p></div></div>
+  <nav class="tabs" role="tablist" aria-label="功能">
+    <button role="tab" data-tab="open" aria-selected="true">开店</button>
+    <button role="tab" data-tab="shops" aria-selected="false">我的店铺</button>
+    <button role="tab" data-tab="inbox" aria-selected="false">留言箱 <span class="dot" id="inbox-n" hidden></span></button>
+    <a href="/static/gallery.html" class="tab-link">样例总览</a>
+  </nav>
+  <span class="engine" id="engine">离线引擎</span>
+</header>
+
+<main id="v-open" class="view">
+  <section class="col-left">
+    <div class="timer card" id="timer-card" aria-live="polite">
+      <div><span class="t-label">开店用时</span><strong id="timer">00:00</strong><span class="t-goal">目标 ≤ 10 分钟</span></div>
+      <div class="bar"><i id="bar"></i></div>
+      <p class="t-hint" id="t-hint">从你开始说第一句话时计时，点「一键上线」停止。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>说三句话</h2>
+        <label class="sample">用样例：<select id="sample"><option value="">选择一个虚构摊主…</option></select></label></div>
+      <p class="hint" id="voice-hint">可以打字，也可以点话筒说话（普通话，Chrome / Edge / 安卓浏览器支持）。</p>
+      <div class="s-field">
+        <label for="s1"><b>1</b> 卖什么、多少钱</label>
+        <div class="s-row"><textarea id="s1" rows="3" placeholder="例：我的摊叫「巷口手冲」，手冲咖啡18元一杯，冷萃22，燕麦拿铁24元一杯（不含牛奶）。"></textarea>
+          <button class="mic" data-for="s1" aria-label="语音输入第 1 句"></button></div>
+      </div>
+      <div class="s-field">
+        <label for="s2"><b>2</b> 在哪里、什么时候出摊、怎么联系、怎么付钱</label>
+        <div class="s-row"><textarea id="s2" rows="3" placeholder="例：每周五到周日下午2点到晚上9点在黎黄陂路某某路口出摊，可以微信支付宝，不送外卖，微信号 abc123。"></textarea>
+          <button class="mic" data-for="s2" aria-label="语音输入第 2 句"></button></div>
+      </div>
+      <div class="s-field">
+        <label for="s3"><b>3</b> 你的故事和特色</label>
+        <div class="s-row"><textarea id="s3" rows="3" placeholder="例：我做了六年咖啡师，豆子是云南保山的，每杯现场手冲。"></textarea>
+          <button class="mic" data-for="s3" aria-label="语音输入第 3 句"></button></div>
+      </div>
+      <p class="hint">说得越具体，小助手能回答的越多：配料（含不含奶、辣不辣）、能不能送、能不能预订、下雨出不出摊。</p>
+    </div>
+  </section>
+
+  <section class="col-right">
+    <div class="card" id="confirm">
+      <div class="card-head"><h2>确认店铺信息</h2><span class="muted small" id="parse-ms"></span></div>
+      <p class="empty" id="empty">在左边写下三句话，这里会自动识别出店名、商品、价格、时间、地点。</p>
+      <div id="form" hidden>
+        <div class="grid2">
+          <label>店名<input id="f-name"></label>
+          <label>类目<select id="f-cat"></select></label>
+          <label class="span2">出摊地点<input id="f-loc"></label>
+          <div class="span2 days"><span class="lbl">出摊日</span><div id="f-days" class="daybtns"></div></div>
+          <label>开始<input id="f-ts" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="14:00"></label>
+          <label>收摊<input id="f-te" inputmode="numeric" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="21:00"></label>
+          <label>微信号（示例请用虚构）<input id="f-wx"></label>
+          <div class="pay"><span class="lbl">付款</span><div id="f-pay" class="daybtns"></div></div>
+          <label>外送<select id="f-del"><option value="">没说</option><option value="1">可以送</option><option value="0">不送</option></select></label>
+          <label>预订<select id="f-res"><option value="">没说</option><option value="1">可以预订</option><option value="0">不接受</option></select></label>
+          <label class="span2">店主的话（已去掉夸大用语）<textarea id="f-story" rows="2"></textarea></label>
+        </div>
+        <h3 class="sub">商品卡 <span class="muted small">可直接改名字、价格、单位、备注</span></h3>
+        <div id="f-products" class="pcards"></div>
+        <button class="ghost" id="add-prod" type="button">+ 加一样商品</button>
+
+        <div class="catches" id="catches" hidden>
+          <h3>夸大用语拦截 <span class="cnt" id="catch-n"></span></h3>
+          <p class="small">这些话不会出现在店铺页上（《广告法》禁止绝对化用语、普通商品不能宣称功效）。可以按建议改写成具体事实。</p>
+          <ul id="catch-list"></ul>
+        </div>
+        <div class="missing" id="missing" hidden><b>还可以补充：</b><ul id="miss-list"></ul></div>
+
+        <button class="primary big" id="publish" type="button">一键上线</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main id="v-shops" class="view" hidden>
+  <div class="card wide">
+    <div class="card-head"><h2>我的店铺</h2><span class="muted small">浏览、提问、留言实时统计</span></div>
+    <div id="shop-list" class="shop-list"></div>
+  </div>
+</main>
+
+<main id="v-inbox" class="view" hidden>
+  <div class="card wide">
+    <div class="card-head"><h2>顾客留言</h2></div>
+    <div id="msg-list"></div>
+  </div>
+  <div class="card wide">
+    <div class="card-head"><h2>顾客问了、但你还没写的信息</h2><span class="muted small">小助手如实回答了“没有提供”。补到店铺里，下次就能答上。</span></div>
+    <div id="unk-list"></div>
+  </div>
+</main>
+
+<div class="modal" id="done" role="dialog" aria-modal="true" aria-labelledby="done-title" hidden>
+  <div class="modal-box wide-box">
+    <h2 id="done-title">店铺已上线</h2>
+    <p class="took" id="took"></p>
+    <div class="done-grid">
+      <div class="done-left">
+        <img id="done-qr" alt="店铺二维码">
+        <p class="lbl">店铺链接（手机和电脑连同一个 Wi-Fi 即可扫码打开）</p>
+        <p class="link"><a id="done-link" target="_blank" rel="noopener"></a></p>
+        <div class="btns">
+          <a class="btn primary" id="done-open" target="_blank" rel="noopener">打开店铺页</a>
+          <a class="btn" id="done-poster" download>下载二维码海报</a>
+          <a class="btn" id="done-zip" download>导出静态网页（zip）</a>
+        </div>
+        <p class="small muted">海报可打印贴在摊位上；静态网页可上传到 GitHub Pages 等任何网站空间，小助手在网页里离线运行。</p>
+        <div class="catch-mini" id="done-catch"></div>
+      </div>
+      <figure class="done-poster"><img id="done-poster-img" alt="自动生成的二维码海报"><figcaption class="small muted">自动生成的摊位海报（1080×1560）</figcaption></figure>
+    </div>
+    <div class="row-end"><button id="done-again" class="ghost">再开一家</button><button id="done-close" class="primary">好的</button></div>
+  </div>
+</div>
+
+<div class="modal" id="poster" role="dialog" aria-modal="true" aria-label="二维码海报" hidden>
+  <div class="modal-box poster-box"><img id="poster-img" alt="二维码海报"><div class="row-end"><a class="btn" id="poster-dl" download>下载</a><button class="primary" data-close>关闭</button></div></div>
+</div>
+
+<script src="/static/art.js"></script>
+<script src="/static/studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样例店铺总览 · 一句话开店</title>
+<link rel="stylesheet" href="/static/studio.css">
+<style>
+.wrap{max-width:1440px;margin:0 auto;padding:16px 24px 30px}
+.phones{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.phone{width:262px;flex:none;text-align:center}
+.phone .frame{width:262px;height:540px;border-radius:34px;background:#1f1712;padding:9px;box-shadow:0 14px 30px rgba(40,20,5,.25);position:relative}
+.phone .screen{width:244px;height:522px;border-radius:26px;overflow:hidden;background:#fff;position:relative}
+.phone iframe{width:390px;height:835px;border:0;transform:scale(.6256);transform-origin:0 0}
+.phone .notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:84px;height:16px;background:#1f1712;border-radius:0 0 12px 12px;z-index:2}
+.phone p{margin:8px 0 0;font-size:13px}
+.phone p b{display:block;font-size:14px}
+.big .phone{width:340px}.big .frame{width:340px;height:704px;border-radius:42px;padding:11px}
+.big .screen{width:318px;height:682px;border-radius:32px}.big iframe{width:390px;height:836px;transform:scale(.8154)}
+.showcase{display:grid;grid-template-columns:auto auto 1fr;gap:26px;align-items:start}
+.flow{display:flex;flex-direction:column;gap:12px}
+.flow .s{background:#fff;border-radius:14px;padding:10px 14px;border-left:4px solid var(--main);font-size:14px}
+.flow .s b{display:block;font-size:12px;color:var(--mute)}
+.arrow{font-size:13px;color:var(--mute);text-align:center}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:13px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+h2.sec{font-size:17px;margin:22px 0 10px}
+.ctab s{color:#a12d1c}
+.ctab td{vertical-align:top}
+.ok{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">摊</span>
+    <div><h1 id="title">样例店铺总览</h1><p>5 位虚构摊主，每家都是把三句话跑一遍真实流水线生成的</p></div></div>
+  <nav class="tabs"><a class="tab-link" href="/">返回摊主工具</a></nav>
+  <span class="engine">离线引擎 · 无需联网</span>
+</header>
+<div class="wrap" id="root"></div>
+<script src="/static/art.js"></script>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const params = new URLSearchParams(location.search);
+const phone = (id, hash = '', cap = '') => `<div class="phone"><div class="frame"><div class="notch"></div><div class="screen">
+  <iframe title="店铺页预览" src="/s/${id}?noview=1${params.get('at') ? '&at=' + params.get('at') : ''}${hash}" loading="eager"></iframe></div></div>${cap}</div>`;
+(async () => {
+  const shops = (await (await fetch('/api/shops')).json()).filter(s => s.sample);
+  const focus = params.get('shop');
+  if (params.get('chat')) {
+    const ids = params.get('chat').split(',');
+    const ev = await (await fetch('/api/eval')).json();
+    document.querySelector('#title').textContent = '店铺小助手：只按店主给的信息回答';
+    const pct = x => (x * 100).toFixed(1) + '%';
+    document.querySelector('#root').innerHTML = `<div class="showcase big" style="grid-template-columns:auto auto 1fr">
+      ${ids.map(id => phone(id, '', `<p>${esc((shops.find(s => s.id === id) || {}).name || id)}</p>`)).join('')}
+      <div class="flow">
+        <div class="card" style="margin:0"><h2 style="font-size:16px;margin:0 0 8px">评测结果（evaluate.py 实测）</h2>
+          <div class="stats" style="grid-template-columns:1fr 1fr">
+            <div><b>${ev.qa_correct}/${ev.qa_total}</b><span>顾客问题答对 · ${pct(ev.qa_accuracy)}</span></div>
+            <div><b>${ev.unanswerable_honest}/${ev.unanswerable_total}</b><span>店主没写的如实说“没有提供”</span></div>
+            <div><b>${ev.parse_all_fields_correct}/${ev.parse_total}</b><span>三句话解析全字段正确</span></div>
+            <div><b>${ev.js_python_same_answer === null ? '—' : pct(ev.js_python_same_answer)}</b><span>网页内离线版与服务器答案一致</span></div>
+          </div></div>
+        <div class="card" style="margin:0;font-size:13px"><h2 style="font-size:16px;margin:0 0 6px">怎么做到不乱说</h2>
+          <ol style="margin:0;padding-left:18px">
+            <li>先判断问的是什么：价格、比价、配料、出摊时间、地点、付款、外送、预订、优惠、联系方式…</li>
+            <li>再从这家店自己的数据里找：商品名模糊匹配（“戒指”→手打银戒指），比价按真实价格排序。</li>
+            <li>店主原话里有的，原样引用并标出“依据”。</li>
+            <li>店主没写的，回答“店主没有提供这项信息”，并给出「留言给店主」按钮；留言进店主的留言箱。</li>
+            <li>被拦下的夸大说法（如“能治疗失眠”）不进店铺数据，小助手也不会说。</li>
+          </ol></div>
+      </div></div>`;
+    return;
+  }
+  if (focus) {
+    const s = shops.find(x => x.id === focus) || (await (await fetch('/api/shops/' + focus)).json());
+    document.querySelector('#title').textContent = `三句话 → 店铺页：${s.name}`;
+    const pay = Object.entries(s.payment || {}).map(([k, v]) => (v ? k : '不收' + k)).join('、');
+    document.querySelector('#root').innerHTML = `<div class="showcase big">
+      ${phone(s.id, '', '<p>手机打开：头图、出摊状态、出摊信息</p>')}
+      ${phone(s.id, '#h-prod', '<p>商品卡：程序绘制示意图 + 价格 + 如实描述</p>')}
+      <div class="flow">
+        <div class="card" style="margin:0"><h2 style="font-size:16px;margin:0 0 8px">摊主说的三句话</h2>
+          ${(s.sentences || []).map((t, i) => `<div class="s" style="margin-bottom:8px"><b>第 ${i + 1} 句</b>${esc(t)}</div>`).join('')}</div>
+        <div class="arrow">自动识别 ${(s.build_seconds * 1000).toFixed(0)} 毫秒 · 拦截夸大用语 ${(s.ad_catches || []).length} 处</div>
+        <div class="card" style="margin:0"><dl class="kv">
+          <dt>店名</dt><dd>${esc(s.name)}</dd><dt>类目配色</dt><dd>${esc(s.category_label)}</dd>
+          <dt>商品</dt><dd>${s.products.map(p => `${esc(p.name)} ¥${p.price}${p.price_max ? '–' + p.price_max : ''}/${esc(p.unit)}`).join('，')}</dd>
+          <dt>出摊</dt><dd>${esc(s.days_text)} ${esc(s.time_start)}–${esc(s.time_end)}</dd><dt>地点</dt><dd>${esc(s.location)}</dd>
+          <dt>付款</dt><dd>${esc(pay)}</dd><dt>微信</dt><dd>${esc(s.wechat)}（虚构）</dd>
+          <dt>没上页面</dt><dd style="color:#a12d1c">${(s.ad_catches || []).map(c => '「' + esc(c.sentence) + '」').join(' ')}</dd></dl></div>
+      </div></div>`;
+    return;
+  }
+  document.querySelector('#root').innerHTML = `<div class="phones">${shops.map(s => phone(s.id, '',
+    `<p><b>${esc(s.name)}</b><span class="muted small">${esc(s.category_label)} · ${s.products.length} 样商品 · 拦截 ${(s.ad_catches || []).length} 处</span></p>`)).join('')}</div>
+    <h2 class="sec">夸大用语拦截记录（摊主原话 → 店铺页上不出现）</h2>
+    <div class="card" style="padding:6px 14px"><table class="ctab"><thead><tr><th style="width:130px">店铺</th><th>被拦下的原话</th><th>拦截词</th><th>原因</th><th>店铺页上实际写的</th></tr></thead><tbody>
+    ${shops.map(s => (s.ad_catches || []).map((c, i) => `<tr>${i === 0 ? `<td rowspan="${s.ad_catches.length}"><b>${esc(s.name)}</b></td>` : ''}
+      <td><s>${esc(c.sentence)}</s></td><td><b>${c.terms.map(esc).join('、')}</b></td><td class="small">${esc(c.why)}</td>
+      ${i === 0 ? `<td rowspan="${s.ad_catches.length}" class="small">${esc(s.story)} <span class="ok">✓ 无夸大用语</span></td>` : ''}</tr>`).join('')).join('')}
+    </tbody></table></div>`;
+})();
+</script>
+</body>
+</html>

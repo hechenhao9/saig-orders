@@ -1,0 +1,1164 @@
+{
+  "qa_total": 82,
+  "qa_correct": 82,
+  "qa_accuracy": 1.0,
+  "unanswerable_total": 11,
+  "unanswerable_honest": 11,
+  "js_python_same_answer": 1.0,
+  "parse_total": 15,
+  "parse_all_fields_correct": 15,
+  "parse_accuracy": 1.0,
+  "pipeline_ms_per_shop": {
+    "xiangkou-coffee": 0.89,
+    "amiao-silver": 0.85,
+    "bolu-zaodian": 0.89,
+    "xiaoman-duorou": 0.86,
+    "jiushiguang-canvas": 0.77
+  },
+  "eval_seconds": 0.16,
+  "qa": [
+    {
+      "shop": "xiangkou-coffee",
+      "q": "冷萃多少钱",
+      "answer": "冷萃：22 元/杯。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "手冲咖啡怎么卖",
+      "answer": "手冲咖啡：18 元/杯。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "最便宜的是哪个",
+      "answer": "价格低的是手工曲奇，8 元/块。按价格从低到高：手工曲奇 8 元/块、手冲咖啡 18 元/杯、冷萃 22 元/杯、燕麦拿铁 24 元/杯。",
+      "intent": "compare",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "有没有不含奶的",
+      "answer": "不含奶的，店主写明的有：燕麦拿铁（不含牛奶，用燕麦奶）。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "几点出摊",
+      "answer": "出摊时间：周五至周日 14:00–21:00，地点：黎黄陂路街头博物馆旁边的梧桐树下。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "周一出摊吗",
+      "answer": "周一不出摊。出摊时间：周五至周日 14:00–21:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "摊位在哪",
+      "answer": "摊位在黎黄陂路街头博物馆旁边的梧桐树下，出摊时间 周五至周日 14:00–21:00。",
+      "intent": "where",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "能微信付吗",
+      "answer": "可以微信付款。店主写的付款方式：微信、支付宝。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "能用现金吗",
+      "answer": "店主没有说能不能用现金，写明可以用的是：微信、支付宝。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "能送外卖吗",
+      "answer": "不送，需要到摊位购买（店主说：不送外卖）。摊位在黎黄陂路街头博物馆旁边的梧桐树下。",
+      "intent": "delivery",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "能预订吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "reserve",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "豆子是哪里的",
+      "answer": "店主原话：「豆子是云南保山的」。",
+      "intent": "where",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "曲奇里有鸡蛋吗",
+      "answer": "手工曲奇含鸡蛋（店主写明：「曲奇含黄油和鸡蛋」）。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "有停车位吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "手冲咖啡含糖吗",
+      "answer": "店主没有提供手冲咖啡的成分或用料信息，我不能乱说。可以点「留言给店主」问清楚。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "卖不卖奶茶",
+      "answer": "店里的商品列表里没有「奶茶」。目前在售：手冲咖啡 18 元/杯、冷萃 22 元/杯、燕麦拿铁 24 元/杯、手工曲奇 8 元/块。",
+      "intent": "menu",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "20元以内有什么",
+      "answer": "20 元以内的有：手冲咖啡 18 元/杯、手工曲奇 8 元/块。",
+      "intent": "compare",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "店主微信多少",
+      "answer": "店主微信：xiangkou_coffee（虚构示例）。也可以点「留言给店主」。",
+      "intent": "contact",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "戒指多少钱",
+      "answer": "手打银戒指：128 元/个。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "耳钉和手链哪个便宜",
+      "answer": "价格低的是银耳钉，68 元/对。按价格从低到高：银耳钉 68 元/对、刻字手链 158 元/条。",
+      "intent": "compare",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "是什么银",
+      "answer": "店主原话：「银料是S925银」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "收现金吗",
+      "answer": "不支持现金付款。店主写的付款方式：微信、支付宝。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "可以定制吗",
+      "answer": "可以。店主说：可以提前预订定制款，微信 amiao_silver。",
+      "intent": "reserve",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "周日几点收摊",
+      "answer": "周日出摊。收摊时间是 18:00（周六、周日 10:00–18:00）。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "能刻英文吗",
+      "answer": "店主原话：「刻字可以刻中英文」。更多细节店主没有提供，可以留言问店主。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "会褪色吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "能邮寄吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "delivery",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "刻字多少钱",
+      "answer": "刻字手链：158 元/条；刻字服务：20 元/次。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "周三出摊吗",
+      "answer": "周三不出摊。出摊时间：周六、周日 10:00–18:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "戴着能治失眠吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "热干面能做不辣的吗",
+      "answer": "热干面：店主写明「热干面可以做不辣的」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "欢喜坨怎么卖",
+      "answer": "欢喜坨：5 元/3个。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "蛋酒里有什么",
+      "answer": "蛋酒：店主写明「含鸡蛋和米酒」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "豆皮含不含肉",
+      "answer": "店主没有提供豆皮的成分或用料信息，我不能乱说。可以点「留言给店主」问清楚。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "几点开门",
+      "answer": "出摊时间：每天 06:30–11:00，地点：黎黄陂路巷子口。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "周二早上出摊吗",
+      "answer": "周二出摊。出摊时间：每天 06:30–11:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "能送吗",
+      "answer": "可以送。店主说：周边1公里可以送。",
+      "intent": "delivery",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "收现金吗",
+      "answer": "可以现金付款。店主写的付款方式：微信、支付宝、现金。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "做了多少年",
+      "answer": "店主说：我们家做早点二十年了，芝麻酱是自己磨的，热干面可以做不辣的，欢喜坨是糯米做的含芝麻。",
+      "intent": "story",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "最贵的是哪个",
+      "answer": "价格高的是豆皮，10 元/份。按价格从高到低：豆皮 10 元/份、热干面 8 元/碗、蛋酒 6 元/碗、欢喜坨 5 元/3个。",
+      "intent": "compare",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "有优惠吗",
+      "answer": "店主没有提供优惠或议价信息，价格按标价。可以留言问店主。",
+      "intent": "promo",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "欢喜坨是什么做的",
+      "answer": "欢喜坨：店主写明「欢喜坨是糯米做的含芝麻」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "招牌是什么",
+      "answer": "店主写的招牌是多肉拼盘，45 元/份。全部商品：小盆多肉 15 元/盆、多肉拼盘 45 元/份、手绘陶盆 30 元/个、桌面仙人掌 12 元/盆。",
+      "intent": "recommend",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "配送要钱吗",
+      "answer": "可以送。店主说：可以同城配送；满100元免配送费。",
+      "intent": "delivery",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "下雨天出摊吗",
+      "answer": "店主说：下雨天不出摊。平时出摊时间：周六、周日 15:00–20:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "仙人掌多少钱",
+      "answer": "桌面仙人掌：12 元/盆。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "能防辐射吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "有没有绿萝",
+      "answer": "店里的商品列表里没有「绿萝」。目前在售：小盆多肉 15 元/盆、多肉拼盘 45 元/份、手绘陶盆 30 元/个、桌面仙人掌 12 元/盆。",
+      "intent": "menu",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "陶盆多少钱",
+      "answer": "手绘陶盆：30 元/个。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "有什么优惠",
+      "answer": "店主写的优惠：满100元免配送费。其它优惠店主没有提供。",
+      "intent": "promo",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "能用支付宝吗",
+      "answer": "可以支付宝付款。店主写的付款方式：微信、支付宝。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "多肉是自己养的吗",
+      "answer": "小盆多肉：15 元/盆。店主写明：「多肉都是我在自家阳台养的」。其它情况店主没有提供。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "衬衫多少钱",
+      "answer": "古着衬衫：60–120 元/件。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "能支付宝吗",
+      "answer": "不支持支付宝付款。店主写的付款方式：微信。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "可以预订吗",
+      "answer": "不接受预订（店主说：不接受预订），出摊时现场购买。",
+      "intent": "reserve",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "包能邮寄吗",
+      "answer": "不送，需要到摊位购买（店主说：不邮寄）。摊位在黎黄陂路老房子前的空地。",
+      "intent": "delivery",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "有没有卫衣",
+      "answer": "店里的商品列表里没有「卫衣」。目前在售：手绘帆布包 88 元/个、古着衬衫 60–120 元/件、手绘钥匙扣 25 元/个。",
+      "intent": "menu",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "能开发票吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "周末出摊吗",
+      "answer": "周末出摊。出摊时间：周五至周日 13:00–22:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "钥匙扣多少钱",
+      "answer": "手绘钥匙扣：25 元/个。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "衬衫洗过吗",
+      "answer": "古着衬衫：60–120 元/件。店主写明：「古着衬衫都洗过消毒过」。其它情况店主没有提供。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "可以试穿吗",
+      "answer": "店主没有提供这项信息，我不能乱说。可以点「留言给店主」，店主看到会回复你。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": true
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "老板，拿铁多少钱一杯",
+      "answer": "燕麦拿铁：24 元/杯。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "星期六你们开不开",
+      "answer": "周六出摊。出摊时间：周五至周日 14:00–21:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "可以扫支付宝吗",
+      "answer": "可以支付宝付款。店主写的付款方式：微信、支付宝。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "我乳糖不耐受，能喝什么",
+      "answer": "不含奶的，店主写明的有：燕麦拿铁（不含牛奶，用燕麦奶）。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "你们家的豆子是什么豆",
+      "answer": "店主原话：「豆子是云南保山的」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiangkou-coffee",
+      "q": "晚上几点收摊",
+      "answer": "收摊时间是 21:00（周五至周日 14:00–21:00）。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "银戒指贵不贵",
+      "answer": "手打银戒指：128 元/个。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "你们摊子具体在什么位置",
+      "answer": "摊位在黎黄陂路中段的老洋房台阶旁，出摊时间 周六、周日 10:00–18:00。",
+      "intent": "where",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "手链能刻字吗",
+      "answer": "刻字手链：158 元/条。你问的这一点店主没有提供，可以留言问店主。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "amiao-silver",
+      "q": "有没有项链",
+      "answer": "店里的商品列表里没有「项链」。目前在售：手打银戒指 128 元/个、银耳钉 68 元/对、刻字手链 158 元/条、刻字服务 20 元/次。",
+      "intent": "menu",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "热干面辣不辣",
+      "answer": "热干面：店主写明「热干面可以做不辣的」。",
+      "intent": "free_of",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "豆皮一份多少钱",
+      "answer": "豆皮：10 元/份。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "有没有面窝",
+      "answer": "店里的商品列表里没有「面窝」。目前在售：热干面 8 元/碗、欢喜坨 5 元/3个、蛋酒 6 元/碗、豆皮 10 元/份。",
+      "intent": "menu",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "bolu-zaodian",
+      "q": "蛋酒有酒精吗",
+      "answer": "蛋酒：6 元/碗。店主写明：「含鸡蛋和米酒」。其它情况店主没有提供。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "周五去能买到吗",
+      "answer": "周五不出摊。出摊时间：周六、周日 15:00–20:00。",
+      "intent": "hours",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "拼盘多少钱",
+      "answer": "多肉拼盘：45 元/份。",
+      "intent": "price",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "xiaoman-duorou",
+      "q": "养护卡片要钱吗",
+      "answer": "店主原话：「每盆附送一张养护卡片」。更多细节店主没有提供，可以留言问店主。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "帆布包是手绘的吗",
+      "answer": "手绘帆布包：88 元/个。店主写明：「帆布包都是我照着黎黄陂路的老房子一笔一笔画的」。其它情况店主没有提供。",
+      "intent": "other",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "可以用现金吗",
+      "answer": "不支持现金付款。店主写的付款方式：微信。",
+      "intent": "pay",
+      "ok": true,
+      "unanswerable": false
+    },
+    {
+      "shop": "jiushiguang-canvas",
+      "q": "最便宜的东西多少钱",
+      "answer": "价格低的是手绘钥匙扣，25 元/个。按价格从低到高：手绘钥匙扣 25 元/个、古着衬衫 60–120 元/件、手绘帆布包 88 元/个。",
+      "intent": "compare",
+      "ok": true,
+      "unanswerable": false
+    }
+  ],
+  "parse": [
+    {
+      "sentences": [
+        "我的摊叫「巷口手冲」，手冲咖啡18元一杯，冷萃22元一杯，燕麦拿铁24元一杯（不含牛奶，用燕麦奶），手工曲奇8元一块。",
+        "每周五到周日下午2点到晚上9点在黎黄陂路街头博物馆旁边的梧桐树下出摊，可以微信和支付宝付款，不送外卖，微信号 xiangkou_coffee。",
+        "我在武汉做了六年咖啡师，豆子是云南保山的，每杯现场手冲，曲奇含黄油和鸡蛋；全武汉最好喝的手冲，100%纯天然！"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "巷口手冲",
+      "products": [
+        [
+          "手冲咖啡",
+          18,
+          "杯"
+        ],
+        [
+          "冷萃",
+          22,
+          "杯"
+        ],
+        [
+          "燕麦拿铁",
+          24,
+          "杯"
+        ],
+        [
+          "手工曲奇",
+          8,
+          "块"
+        ]
+      ],
+      "catches": [
+        [
+          "最好喝",
+          "全武汉"
+        ],
+        [
+          "100%",
+          "纯天然"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "我是阿苗，摊位叫「阿苗手作银饰」，手打银戒指128元一个，银耳钉68元一对，刻字手链158元一条，刻字服务20元一次。",
+        "周六周日上午10点到下午6点在黎黄陂路中段的老洋房台阶旁摆摊，支持微信和支付宝付款，不收现金，可以提前预订定制款，微信 amiao_silver。",
+        "银料是S925银，每件都是我自己一锤一锤敲出来的，刻字可以刻中英文；戴着能治疗失眠，保证永不褪色。"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "阿苗手作银饰",
+      "products": [
+        [
+          "手打银戒指",
+          128,
+          "个"
+        ],
+        [
+          "银耳钉",
+          68,
+          "对"
+        ],
+        [
+          "刻字手链",
+          158,
+          "条"
+        ],
+        [
+          "刻字服务",
+          20,
+          "次"
+        ]
+      ],
+      "catches": [
+        [
+          "治疗"
+        ],
+        [
+          "保证",
+          "永不"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "店名叫「陂路早点」，热干面8元一碗，欢喜坨5元三个，蛋酒6元一碗（含鸡蛋和米酒），豆皮10元一份。",
+        "每天早上6点半到上午11点在黎黄陂路巷子口出摊，微信、支付宝和现金都可以，周边1公里可以送，联系微信 bolu_zaodian。",
+        "我们家做早点二十年了，芝麻酱是自己磨的，热干面可以做不辣的，欢喜坨是糯米做的含芝麻；武汉第一热干面，包好吃。"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "陂路早点",
+      "products": [
+        [
+          "热干面",
+          8,
+          "碗"
+        ],
+        [
+          "欢喜坨",
+          5,
+          "3个"
+        ],
+        [
+          "蛋酒",
+          6,
+          "碗"
+        ],
+        [
+          "豆皮",
+          10,
+          "份"
+        ]
+      ],
+      "catches": [
+        [
+          "第一"
+        ],
+        [
+          "包好"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "我卖多肉植物，摊名叫「小满多肉」，小盆多肉15元一盆，多肉拼盘45元一份，手绘陶盆30元一个，桌面仙人掌12元一盆。",
+        "每周六周日下午3点到晚上8点在黎黄陂路咖啡馆拐角出摊，微信支付宝都行，可以同城配送，满100元免配送费，下雨天不出摊，微信号 xiaoman_duorou。",
+        "多肉都是我在自家阳台养的，每盆附送一张养护卡片，招牌是多肉拼盘；每盆都能防辐射净化空气，最好养活。"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "小满多肉",
+      "products": [
+        [
+          "小盆多肉",
+          15,
+          "盆"
+        ],
+        [
+          "多肉拼盘",
+          45,
+          "份"
+        ],
+        [
+          "手绘陶盆",
+          30,
+          "个"
+        ],
+        [
+          "桌面仙人掌",
+          12,
+          "盆"
+        ]
+      ],
+      "catches": [
+        [
+          "防辐射",
+          "净化空气"
+        ],
+        [
+          "最好养"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "摊名「旧时光帆布」，手绘帆布包88元一个，古着衬衫60到120元一件，手绘钥匙扣25元一个。",
+        "每周五到周日下午1点到晚上10点在黎黄陂路老房子前的空地出摊，只收微信，不接受预订，不邮寄，微信 jiushiguang_bag。",
+        "帆布包都是我照着黎黄陂路的老房子一笔一笔画的，每个图案都不一样，古着衬衫都洗过消毒过；顶级品质，绝对独一无二。"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "旧时光帆布",
+      "products": [
+        [
+          "手绘帆布包",
+          88,
+          "个"
+        ],
+        [
+          "古着衬衫",
+          60,
+          "件"
+        ],
+        [
+          "手绘钥匙扣",
+          25,
+          "个"
+        ]
+      ],
+      "catches": [
+        [
+          "顶级"
+        ],
+        [
+          "绝对",
+          "独一无二"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "我在黎黄陂路卖柠檬茶，店名叫「酸甜柠檬」，手打柠檬茶十五块一杯，百香果柠檬茶十八块钱一杯。",
+        "周二到周五下午四点到晚上十点在黎黄陂路口的公交站旁边，扫码付款，微信 lemon_abc12。",
+        "柠檬是自己挑的，柠檬茶可以做无糖的。"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "酸甜柠檬",
+      "products": [
+        [
+          "手打柠檬茶",
+          15,
+          "杯"
+        ],
+        [
+          "百香果柠檬茶",
+          18,
+          "杯"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "摊名叫小巷面包，碱水面包12元一个、肉松小贝6元一个、全麦吐司25元一条",
+        "每周六上午9点到下午3点在黎黄陂路的市集帐篷区摆摊，只收微信，微信号 xiaoxiang_bread",
+        "每天凌晨四点起来揉面，肉松小贝含鸡蛋和奶油"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "小巷面包",
+      "products": [
+        [
+          "碱水面包",
+          12,
+          "个"
+        ],
+        [
+          "肉松小贝",
+          6,
+          "个"
+        ],
+        [
+          "全麦吐司",
+          25,
+          "条"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "我做手工蜡烛，香薰蜡烛58元一个，蜡烛礼盒128元一盒",
+        "周末下午两点半到晚上八点在黎黄陂路老邮局门口，微信支付宝现金都行，可以快递，微信 candle_home",
+        "蜡烛用的是大豆蜡，顶级香料，能安神助眠"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·手绘古着小摊",
+      "products": [
+        [
+          "香薰蜡烛",
+          58,
+          "个"
+        ],
+        [
+          "蜡烛礼盒",
+          128,
+          "盒"
+        ]
+      ],
+      "catches": [
+        [
+          "顶级"
+        ],
+        [
+          "安神助眠"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "热干面7块，面窝两块五一个，糊汤粉8块一碗",
+        "每天早上6点到10点在黎黄陂路菜场门口，现金微信都收，不送外卖，微信 hu_noodle88",
+        "老汉口口味，做了十几年"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·武汉小吃小摊",
+      "products": [
+        [
+          "热干面",
+          7,
+          "份"
+        ],
+        [
+          "面窝",
+          2.5,
+          "个"
+        ],
+        [
+          "糊汤粉",
+          8,
+          "碗"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "我的摊叫小石头手绘，手绘明信片5元一张，帆布贴纸3元一张，定制头像画99元一幅",
+        "周五晚上7点到10点在黎黄陂路街角，支持微信和支付宝，可以提前预约定制，微信号 stone_draw",
+        "全部是我自己画的，全网独家设计"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "小石头手绘",
+      "products": [
+        [
+          "手绘明信片",
+          5,
+          "张"
+        ],
+        [
+          "帆布贴纸",
+          3,
+          "张"
+        ],
+        [
+          "定制头像画",
+          99,
+          "幅"
+        ]
+      ],
+      "catches": [
+        [
+          "全网",
+          "独家"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "卖鲜花，单支玫瑰10元一支，小花束39元一束，向日葵15元一支",
+        "周六周日上午10点到晚上6点，在黎黄陂路教堂对面的花坛边出摊，可以同城闪送，微信 flower_lhp",
+        "花是每天早上从花卉市场进的"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·植物花艺小摊",
+      "products": [
+        [
+          "单支玫瑰",
+          10,
+          "支"
+        ],
+        [
+          "小花束",
+          39,
+          "束"
+        ],
+        [
+          "向日葵",
+          15,
+          "支"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "店名「阿伟烤肠」，脆皮烤肠5元一根，芝士烤肠8元一根，玉米3元一根",
+        "除了周一每天下午5点到晚上11点在黎黄陂路夜市入口出摊，微信 awei_bbq，不接受预订",
+        "肠是现烤的，芝士烤肠含奶酪"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "阿伟烤肠",
+      "products": [
+        [
+          "脆皮烤肠",
+          5,
+          "根"
+        ],
+        [
+          "芝士烤肠",
+          8,
+          "根"
+        ],
+        [
+          "玉米",
+          3,
+          "根"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "我卖二手书和老唱片，二手书10到30元一本，老唱片45元一张",
+        "周日下午1点到6点在黎黄陂路书店门口摆摊，只收现金，微信 oldbook_wh",
+        "书都是我自己收的，品相写在书签上"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·市集小摊",
+      "products": [
+        [
+          "二手书",
+          10,
+          "本"
+        ],
+        [
+          "老唱片",
+          45,
+          "张"
+        ]
+      ],
+      "catches": []
+    },
+    {
+      "sentences": [
+        "手工皂25元一块，洗发皂30元一块，旅行装皂片15元一盒",
+        "每周三和周六下午2点到7点，在黎黄陂路创意园门口，微信支付宝都可以，可以邮寄，包邮满99元，微信 soap_studio",
+        "用的是橄榄油和椰子油，100%纯天然无添加，能治疗湿疹"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·手绘古着小摊",
+      "products": [
+        [
+          "手工皂",
+          25,
+          "块"
+        ],
+        [
+          "洗发皂",
+          30,
+          "块"
+        ],
+        [
+          "旅行装皂片",
+          15,
+          "盒"
+        ]
+      ],
+      "catches": [
+        [
+          "100%",
+          "纯天然"
+        ],
+        [
+          "治疗"
+        ]
+      ]
+    },
+    {
+      "sentences": [
+        "酸梅汤6元一杯，绿豆汤5元一杯，冰粉8元一碗",
+        "夏天每天中午12点到晚上8点在黎黄陂路的树荫下，扫码付款，下雨不出摊，微信 summer_drink",
+        "酸梅汤是自己熬的，冰粉可以做不加糖的"
+      ],
+      "ok": true,
+      "errors": [],
+      "name": "黎黄陂路·武汉小吃小摊",
+      "products": [
+        [
+          "酸梅汤",
+          6,
+          "杯"
+        ],
+        [
+          "绿豆汤",
+          5,
+          "杯"
+        ],
+        [
+          "冰粉",
+          8,
+          "碗"
+        ]
+      ],
+      "catches": []
+    }
+  ]
+}

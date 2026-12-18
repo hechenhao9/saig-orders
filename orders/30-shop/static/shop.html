@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>市集小摊</title>
+<link rel="stylesheet" href="/static/shop.css">
+</head>
+<body>
+<div class="page" id="page">
+  <header class="hero" id="hero">
+    <div class="banner" id="banner"></div>
+    <div class="hero-text">
+      <p class="eyebrow">黎黄陂路市集 · <span id="cat"></span></p>
+      <h1 id="name">加载中…</h1>
+      <p class="tagline" id="tagline"></p>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card info" aria-labelledby="h-info">
+      <h2 id="h-info" class="sr">出摊信息</h2>
+      <ul class="info-list" id="info"></ul>
+      <div class="chips" id="features" aria-label="店铺特色"></div>
+    </section>
+
+    <section aria-labelledby="h-prod">
+      <h2 id="h-prod" class="sec-title">在售商品 <span class="muted" id="pcount"></span></h2>
+      <div class="products" id="products"></div>
+      <p class="fine">商品图为程序按类目绘制的示意图，不是实物照片，也不是 AI 生成图；价格与实物以出摊现场为准。</p>
+    </section>
+
+    <section class="card story" id="story-card" aria-labelledby="h-story" hidden>
+      <h2 id="h-story">店主说</h2>
+      <blockquote id="story"></blockquote>
+      <p class="owner" id="owner"></p>
+    </section>
+
+    <footer class="foot">
+      <p><span id="shield"></span> 商品描述由店主三句话按模板生成，已过广告法用语检查（不写“最”“第一”“纯天然”“治疗”等）。</p>
+      <p>虚构示例店铺 · 由「一句话开店」生成 · 浏览 <span id="views">–</span> 次</p>
+    </footer>
+  </main>
+
+  <nav class="dock" aria-label="店铺操作">
+    <button class="dock-ask" id="b-ask"><span id="i-bot"></span> 问问店主小助手</button>
+    <button class="dock-share" id="b-share" aria-label="扫码分享"><span id="i-share"></span> 分享</button>
+  </nav>
+</div>
+
+<div class="sheet" id="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" hidden>
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <div><strong id="chat-title">店主小助手</strong><span class="badge" id="engine">离线引擎</span>
+        <p class="muted small">只根据店主填写的信息回答；没写的会如实告诉你。</p></div>
+      <button class="x" data-close aria-label="关闭">×</button>
+    </div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="quick" id="quick"></div>
+    <form class="ask" id="ask-form">
+      <label for="q" class="sr">输入问题</label>
+      <input id="q" autocomplete="off" placeholder="例如：冷萃多少钱？几点出摊？" maxlength="120">
+      <button type="submit">发送</button>
+    </form>
+  </div>
+</div>
+
+<div class="sheet" id="share" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
+  <div class="sheet-box share-box">
+    <div class="sheet-head"><strong id="share-title">扫码进店</strong><button class="x" data-close aria-label="关闭">×</button></div>
+    <div class="qr" id="qr"></div>
+    <p class="url" id="url"></p>
+    <div class="row">
+      <button id="b-copy">复制链接</button>
+      <a id="b-poster" class="btn" download>下载海报</a>
+    </div>
+  </div>
+</div>
+<script src="/static/agent.js"></script>
+<script src="/static/art.js"></script>
+<script src="/static/shop.js"></script>
+<!--SCRIPTS-->
+</body>
+</html>
