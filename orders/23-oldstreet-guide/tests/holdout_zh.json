@@ -1,0 +1,14 @@
+[
+  {"q": "巴公房子一共有几层？", "expect": ["bagong.style"]},
+  {"q": "八七会议会址在哪条街上？", "expect": ["bayi.address"]},
+  {"q": "八七会议纪念馆周五开门吗？", "expect": ["bayi.hours"]},
+  {"q": "这座教堂是什么时候盖的？", "context": "orthodox", "expect": ["orthodox.built"]},
+  {"q": "詹天佑故居占地多大？", "expect": ["zhan.size"]},
+  {"q": "大智门车站是全国重点文物吗？", "expect": ["dazhimen.protection"]},
+  {"q": "平和打包厂现在变成什么了？", "expect": ["pinghe.current"]},
+  {"q": "新四军军部后来搬到哪里去了？", "expect": ["n4a.moved"]},
+  {"q": "景明大楼是谁设计的？", "expect": "refuse"},
+  {"q": "毛泽东在巴公房子住过吗？", "expect": "refuse"},
+  {"q": "黄鹤楼有多少年历史？", "expect": "refuse"},
+  {"q": "美国海军青年会旧址当年是干什么用的？", "expect": "refuse"}
+]

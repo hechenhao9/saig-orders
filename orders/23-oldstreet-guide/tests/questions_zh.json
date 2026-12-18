@@ -1,0 +1,22 @@
+[
+  {"q": "巴公房子是哪一年建成的？", "expect": ["bagong.built"]},
+  {"q": "巴公大楼当初是谁出钱盖的？", "expect": ["bagong.builder"]},
+  {"q": "这里发生过什么重要的事？", "context": "bayi", "expect": ["bayi.event", "bayi.content", "bayi.result"]},
+  {"q": "八七会议选出了以谁为首的临时政治局？", "expect": ["bayi.result"]},
+  {"q": "汉口东正教堂是什么建筑风格？", "expect": ["orthodox.style", "orthodox.structure"]},
+  {"q": "东正教堂现在用来做什么？", "expect": ["orthodox.current"]},
+  {"q": "宋庆龄什么时候在汉口旧居住过？", "expect": ["russochinese.soong"]},
+  {"q": "华俄道胜银行旧址最早是做什么的？", "expect": ["russochinese.use"]},
+  {"q": "新四军军部是哪天在汉口成立的？", "expect": ["n4a.event", "n4a.founded"]},
+  {"q": "这栋楼是谁设计的？", "context": "zhan", "expect": ["zhan.designer"]},
+  {"q": "大智门火车站哪年停用的？", "expect": ["dazhimen.closed"]},
+  {"q": "平和打包厂原来是干什么的？", "expect": ["pinghe.use"]},
+  {"q": "景明大楼是哪一级文物保护单位？", "expect": ["jingming.protection"]},
+  {"q": "美国海军青年会旧址的地址在哪里？", "expect": ["ymca.address"]},
+  {"q": "巴公房子是谁设计的？", "expect": "refuse", "why": "资料只写了建造/出资者，没有设计者"},
+  {"q": "1850年谁住在这栋楼里？", "context": "bagong", "expect": "refuse", "why": "1850年巴公房子尚未始建，资料无此记载"},
+  {"q": "詹天佑和他夫人在这里有什么感情故事？", "context": "zhan", "expect": "refuse", "why": "人物私生活，资料无记载，不得编造"},
+  {"q": "孙中山在八七会议会址开过会吗？", "expect": "refuse", "why": "资料未提及孙中山"},
+  {"q": "江汉关大楼是哪年建的？", "expect": "refuse", "why": "不在10栋覆盖范围"},
+  {"q": "汉口东正教堂的门票多少钱？", "expect": "refuse", "why": "资料无票价"}
+]

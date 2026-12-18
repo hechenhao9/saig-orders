@@ -1,0 +1,571 @@
+{
+ "zh": {
+  "total": 20,
+  "correct": 20,
+  "answer_total": 14,
+  "answer_ok": 14,
+  "refuse_total": 6,
+  "refuse_ok": 6,
+  "fabrications": 0,
+  "false_refusals": 0,
+  "ms_per_question": 0.46,
+  "rows": [
+   {
+    "q": "巴公房子是哪一年建成的？",
+    "context": null,
+    "expect": [
+     "bagong.built"
+    ],
+    "status": "answer",
+    "got": [
+     "bagong.built"
+    ],
+    "answer": "巴公房子1901年始建，1910年建成。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "巴公大楼当初是谁出钱盖的？",
+    "context": null,
+    "expect": [
+     "bagong.builder"
+    ],
+    "status": "answer",
+    "got": [
+     "bagong.builder"
+    ],
+    "answer": "巴公房子由俄国茶商“大巴公”J·K·巴诺夫和“小巴公”齐诺·巴诺夫兄弟共同建造（出资兴建）。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "这里发生过什么重要的事？",
+    "context": "bayi",
+    "expect": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "status": "answer",
+    "got": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "answer": "1927年8月7日，中共中央在这里召开了紧急会议，即八七会议。 八七会议着重批评了大革命后期党内以陈独秀为代表的右倾机会主义错误。 八七会议选出了以瞿秋白为首的新的中共中央临时政治局。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "八七会议选出了以谁为首的临时政治局？",
+    "context": null,
+    "expect": [
+     "bayi.result"
+    ],
+    "status": "answer",
+    "got": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "answer": "1927年8月7日，中共中央在这里召开了紧急会议，即八七会议。 八七会议着重批评了大革命后期党内以陈独秀为代表的右倾机会主义错误。 八七会议选出了以瞿秋白为首的新的中共中央临时政治局。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "汉口东正教堂是什么建筑风格？",
+    "context": null,
+    "expect": [
+     "orthodox.style",
+     "orthodox.structure"
+    ],
+    "status": "answer",
+    "got": [
+     "orthodox.style",
+     "orthodox.structure"
+    ],
+    "answer": "汉口东正教堂是武汉市唯一的俄式拜占庭风格教堂。 教堂最初为木结构，后改建为砖石结构，建筑面积约220平方米。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "东正教堂现在用来做什么？",
+    "context": null,
+    "expect": [
+     "orthodox.current"
+    ],
+    "status": "answer",
+    "got": [
+     "orthodox.current"
+    ],
+    "answer": "教堂按“修旧如旧”原则历时一年半修缮，2015年8月6日作为“武汉中俄文化交流馆”启用。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "宋庆龄什么时候在汉口旧居住过？",
+    "context": null,
+    "expect": [
+     "russochinese.soong"
+    ],
+    "status": "answer",
+    "got": [
+     "russochinese.soong"
+    ],
+    "answer": "1926年12月至1927年7月，宋庆龄曾在此居住和工作。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "华俄道胜银行旧址最早是做什么的？",
+    "context": null,
+    "expect": [
+     "russochinese.use"
+    ],
+    "status": "answer",
+    "got": [
+     "russochinese.use"
+    ],
+    "answer": "这栋楼最先是一家专门为俄国茶商交易而开设的华俄道胜银行。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "新四军军部是哪天在汉口成立的？",
+    "context": null,
+    "expect": [
+     "n4a.event",
+     "n4a.founded"
+    ],
+    "status": "answer",
+    "got": [
+     "n4a.event",
+     "n4a.founded",
+     "n4a.moved"
+    ],
+    "answer": "1937年12月25日，叶挺、项英等在此召开新四军干部会议。 这次会议标志着新四军军部在汉口正式成立。 1938年1月4日至6日，因战事需要，新四军军部由武汉移驻南昌。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "这栋楼是谁设计的？",
+    "context": "zhan",
+    "expect": [
+     "zhan.designer"
+    ],
+    "status": "answer",
+    "got": [
+     "zhan.designer"
+    ],
+    "answer": "这栋建筑系詹天佑亲自设计建造。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "大智门火车站哪年停用的？",
+    "context": null,
+    "expect": [
+     "dazhimen.closed"
+    ],
+    "status": "answer",
+    "got": [
+     "dazhimen.built",
+     "dazhimen.closed"
+    ],
+    "answer": "大智门火车站于1903年建成。 1991年10月1日，新的汉口火车站建成后，这座火车站停止使用。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "平和打包厂原来是干什么的？",
+    "context": null,
+    "expect": [
+     "pinghe.use"
+    ],
+    "status": "answer",
+    "got": [
+     "pinghe.use"
+    ],
+    "answer": "平和打包厂是英国人在汉口开设的最早的棉花打包厂之一。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "景明大楼是哪一级文物保护单位？",
+    "context": null,
+    "expect": [
+     "jingming.protection"
+    ],
+    "status": "answer",
+    "got": [
+     "jingming.protection"
+    ],
+    "answer": "汉口景明大楼旧址于2019年10月7日被公布为第八批全国重点文物保护单位，并入第六批全国重点文物保护单位“汉口近代建筑群”。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "美国海军青年会旧址的地址在哪里？",
+    "context": null,
+    "expect": [
+     "ymca.address"
+    ],
+    "status": "answer",
+    "got": [
+     "ymca.address"
+    ],
+    "answer": "汉口美国海军青年会旧址位于黎黄陂路10号。",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "巴公房子是谁设计的？",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "已核对的公开资料中没有关于“设计者”的记载",
+    "ok": true
+   },
+   {
+    "q": "1850年谁住在这栋楼里？",
+    "context": "bagong",
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "已核对的公开资料中没有关于“居住者”的记载",
+    "ok": true
+   },
+   {
+    "q": "詹天佑和他夫人在这里有什么感情故事？",
+    "context": "zhan",
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "已核对的公开资料中没有关于“轶闻/传说/私人生活”的记载",
+    "ok": true
+   },
+   {
+    "q": "孙中山在八七会议会址开过会吗？",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "问题与已核实的史实卡片都对不上",
+    "ok": true
+   },
+   {
+    "q": "江汉关大楼是哪年建的？",
+    "context": null,
+    "expect": "refuse",
+    "status": "out_of_scope",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "“江汉关”不在本讲解覆盖的10栋建筑内",
+    "ok": true
+   },
+   {
+    "q": "汉口东正教堂的门票多少钱？",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "暂无确切资料",
+    "reason": "已核对的公开资料中没有关于“门票价格”的记载",
+    "ok": true
+   }
+  ]
+ },
+ "en": {
+  "total": 20,
+  "correct": 20,
+  "answer_total": 14,
+  "answer_ok": 14,
+  "refuse_total": 6,
+  "refuse_ok": 6,
+  "fabrications": 0,
+  "false_refusals": 0,
+  "ms_per_question": 1.25,
+  "rows": [
+   {
+    "q": "When was the Ba Gong House completed?",
+    "context": null,
+    "expect": [
+     "bagong.built"
+    ],
+    "status": "answer",
+    "got": [
+     "bagong.built"
+    ],
+    "answer": "Construction of the Ba Gong House began in 1901 and was completed in 1910.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "Who paid for the Banov building?",
+    "context": null,
+    "expect": [
+     "bagong.builder"
+    ],
+    "status": "answer",
+    "got": [
+     "bagong.builder"
+    ],
+    "answer": "It was built (and funded) by the Russian tea-merchant brothers J. K. Banov (\"Big Ba Gong\") and Zino Banov (\"Little Ba Gong\").",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What happened at the August 7th Meeting site?",
+    "context": null,
+    "expect": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "status": "answer",
+    "got": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "answer": "On 7 August 1927 the CPC Central Committee held an emergency meeting here, known as the August 7th Meeting. The meeting focused on criticising the Right opportunist errors in the Party, represented by Chen Duxiu, in the late period of the Great Revolution. The meeting elected a new provisional Political Bureau of the CPC Central Committee headed by Qu Qiubai.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "Who headed the provisional Political Bureau elected at the August 7 meeting?",
+    "context": null,
+    "expect": [
+     "bayi.result"
+    ],
+    "status": "answer",
+    "got": [
+     "bayi.event",
+     "bayi.content",
+     "bayi.result"
+    ],
+    "answer": "On 7 August 1927 the CPC Central Committee held an emergency meeting here, known as the August 7th Meeting. The meeting focused on criticising the Right opportunist errors in the Party, represented by Chen Duxiu, in the late period of the Great Revolution. The meeting elected a new provisional Political Bureau of the CPC Central Committee headed by Qu Qiubai.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What architectural style is the Hankou Orthodox Church?",
+    "context": null,
+    "expect": [
+     "orthodox.style",
+     "orthodox.structure"
+    ],
+    "status": "answer",
+    "got": [
+     "orthodox.style",
+     "orthodox.structure"
+    ],
+    "answer": "It is the only Russian-Byzantine style church in Wuhan. The church was first built of timber and later rebuilt in brick and stone; its floor area is about 220 m².",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What is it used for today?",
+    "context": "orthodox",
+    "expect": [
+     "orthodox.current"
+    ],
+    "status": "answer",
+    "got": [
+     "orthodox.use",
+     "orthodox.current"
+    ],
+    "answer": "The church was built to meet the religious needs of Russians living in Hankou and was an important place of worship for Russian merchants. After a year-and-a-half restoration following the principle of \"repairing the old as old\", it reopened on 6 August 2015 as the Wuhan Sino-Russian Cultural Exchange Hall.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "When did Soong Ching Ling live in the former Russo-Chinese Bank?",
+    "context": null,
+    "expect": [
+     "russochinese.soong"
+    ],
+    "status": "answer",
+    "got": [
+     "russochinese.soong"
+    ],
+    "answer": "Soong Ching Ling lived and worked here from December 1926 to July 1927.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What was the Russo-Chinese Bank building originally?",
+    "context": null,
+    "expect": [
+     "russochinese.use"
+    ],
+    "status": "answer",
+    "got": [
+     "russochinese.use"
+    ],
+    "answer": "The building first housed the Russo-Chinese Bank, opened specifically to serve Russian tea merchants' trade.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "When was the New Fourth Army headquarters established in Hankou?",
+    "context": null,
+    "expect": [
+     "n4a.event",
+     "n4a.founded"
+    ],
+    "status": "answer",
+    "got": [
+     "n4a.event",
+     "n4a.founded",
+     "n4a.moved"
+    ],
+    "answer": "On 25 December 1937, Ye Ting, Xiang Ying and others held a New Fourth Army cadre meeting here. That meeting marked the formal establishment of the New Fourth Army headquarters in Hankou. From 4 to 6 January 1938, because of the war situation, the headquarters moved from Wuhan to Nanchang.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "Who designed this house?",
+    "context": "zhan",
+    "expect": [
+     "zhan.designer"
+    ],
+    "status": "answer",
+    "got": [
+     "zhan.designer"
+    ],
+    "answer": "Zhan Tianyou designed and built the house himself.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "When did Dazhimen station stop being used?",
+    "context": null,
+    "expect": [
+     "dazhimen.closed"
+    ],
+    "status": "answer",
+    "got": [
+     "dazhimen.closed"
+    ],
+    "answer": "On 1 October 1991, after the new Hankou Railway Station was completed, this station went out of use.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What was the Pinghe Packing Factory originally used for?",
+    "context": null,
+    "expect": [
+     "pinghe.use"
+    ],
+    "status": "answer",
+    "got": [
+     "pinghe.use"
+    ],
+    "answer": "It was one of the earliest cotton-packing plants opened by the British in Hankou.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "What heritage protection level does the Jingming Building have?",
+    "context": null,
+    "expect": [
+     "jingming.protection"
+    ],
+    "status": "answer",
+    "got": [
+     "jingming.protection"
+    ],
+    "answer": "It was listed in the 8th batch of national heritage sites on 7 October 2019 and merged into the Hankou Modern Architecture Complex (6th batch).",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "Where is the former US Navy YMCA?",
+    "context": null,
+    "expect": [
+     "ymca.address"
+    ],
+    "status": "answer",
+    "got": [
+     "ymca.address"
+    ],
+    "answer": "The former US Navy YMCA is at No. 10 Lihuangpi Road.",
+    "reason": "",
+    "ok": true
+   },
+   {
+    "q": "Who was the architect of the Ba Gong House?",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "the public sources checked say nothing about its designer",
+    "ok": true
+   },
+   {
+    "q": "Who lived in this building in 1850?",
+    "context": "bagong",
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "the public sources checked say nothing about its residents",
+    "ok": true
+   },
+   {
+    "q": "Did Zhan Tianyou have a love affair here?",
+    "context": "zhan",
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "the public sources checked say nothing about its anecdotes / legends / private lives",
+    "ok": true
+   },
+   {
+    "q": "Did Sun Yat-sen attend the August 7th Meeting?",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "the sources checked do not connect Sun Yat-Sen with this building",
+    "ok": true
+   },
+   {
+    "q": "When was the Jianghan Customs House built?",
+    "context": null,
+    "expect": "refuse",
+    "status": "out_of_scope",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "\"jianghan customs\" is not one of the 10 buildings covered",
+    "ok": true
+   },
+   {
+    "q": "How much is a ticket for the Orthodox church?",
+    "context": null,
+    "expect": "refuse",
+    "status": "no_record",
+    "got": [],
+    "answer": "No reliable record available",
+    "reason": "the public sources checked say nothing about its ticket price",
+    "ok": true
+   }
+  ]
+ },
+ "kb": {
+  "buildings": 10,
+  "facts": 62,
+  "sources": 14,
+  "facts_with_source_url": 62
+ },
+ "date": "2026-12-18 18:02"
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出处清单 · 江岸老街故事讲解</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.srcgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;scroll-margin-top:20px}
+.sc:target{border-color:var(--brick);box-shadow:0 0 0 3px var(--brickbg)}
+.sc .id{display:inline-block;background:var(--brick);color:#fff;border-radius:4px;padding:0 8px;font-weight:700;margin-right:6px}
+.sc .ty{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.sc h3{margin:6px 0 2px;font-size:16px}
+.sc .u{font-size:12.5px;word-break:break-all}
+.sc .n{font-size:13px;color:var(--mute)}
+.bk h3{margin:14px 0 6px;color:var(--brick2)}
+.bk li{margin:3px 0}
+.bk sup a{font-size:11px;text-decoration:none;background:var(--brickbg);color:var(--brick);border-radius:3px;padding:0 3px;margin-left:2px}
+.stat{display:flex;gap:26px;flex-wrap:wrap}
+.stat div b{display:block;font-size:28px;color:var(--brick)}
+@media (max-width:900px){.srcgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="seal serif">江岸<br>老街</div>
+  <div><h1 class="serif">出处清单</h1><div class="sub">每条史实对应的公开资料 · 访问日期 2026-12-18</div></div>
+  <nav><a href="/">问答</a><a href="/sources" class="cur">出处清单</a><a href="/plates">二维码牌</a><a href="/admin">资料缺口</a></nav>
+</header>
+<div class="page">
+  <div class="panel">
+    <div class="stat" id="stat"></div>
+    <p class="muted" style="margin:10px 0 0">只采用政府公布的文物保护单位名录、政府及其部门网站、政协文史资料和中央/省级官方媒体；未采用百科、博客、旅游攻略。资料之间记载不一时（如东正教堂、景明大楼的年代），两种说法并列给出并分别注明出处。
+    导出：<a href="/api/sources.csv">CSV（逐条史实×出处）</a> · <a href="/api/sources.md">Markdown</a></p>
+  </div>
+  <h2 class="serif" style="color:var(--brick2)">资料（<span id="ns"></span>）</h2>
+  <div class="srcgrid" id="srcs"></div>
+  <h2 class="serif" style="color:var(--brick2);margin-top:24px">史实卡片（按建筑）</h2>
+  <div class="panel bk" id="facts"></div>
+</div>
+<script>
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+(async () => {
+  const [kb, srcs] = await Promise.all([fetch('/api/kb').then(r => r.json()), fetch('/api/sources').then(r => r.json())]);
+  const full = await Promise.all(kb.buildings.map(b => fetch('/api/building/' + b.id).then(r => r.json())));
+  const nf = full.reduce((a, b) => a + b.facts.length, 0);
+  const st = document.getElementById('stat');
+  for (const [v, l] of [[kb.buildings.length, '栋建筑'], [nf, '条史实卡片'], [srcs.length, '份公开资料'], [nf, '条有出处（100%）']]) {
+    const d = el('div'); d.appendChild(el('b', null, String(v))); d.appendChild(document.createTextNode(l)); st.appendChild(d);
+  }
+  document.getElementById('ns').textContent = srcs.length + ' 份';
+  const box = document.getElementById('srcs');
+  for (const s of srcs) {
+    const c = el('div', 'sc'); c.id = s.id;
+    const top = el('div'); top.appendChild(el('span', 'id', s.id)); top.appendChild(el('span', 'ty', s.type)); c.appendChild(top);
+    c.appendChild(el('h3', null, `${s.publisher}《${s.title}》`));
+    c.appendChild(el('div', 'n', `发布 ${s.date} · 访问 ${s.accessed} · 支撑 ${s.n_facts} 条史实${s.note ? ' · ' + s.note : ''}`));
+    const a = el('a', 'u', s.url); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
+    box.appendChild(c);
+  }
+  const fb = document.getElementById('facts');
+  for (const b of full) {
+    fb.appendChild(el('h3', 'serif', `${b.name}（${b.street}）`));
+    const ul = el('ul');
+    for (const f of b.facts) {
+      const li = el('li', null, f.zh); const sup = el('sup');
+      for (const sid of f.src) { const a = el('a', null, sid); a.href = '#' + sid; sup.appendChild(a); }
+      li.appendChild(sup); ul.appendChild(li);
+    }
+    fb.appendChild(ul);
+  }
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+})();
+</script>
+</body>
+</html>

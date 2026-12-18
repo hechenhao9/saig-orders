@@ -1,0 +1,14 @@
+[
+  {"q": "How many floors does the Ba Gong House have?", "expect": ["bagong.style"]},
+  {"q": "What is the address of the August 7th Meeting site?", "expect": ["bayi.address"]},
+  {"q": "Is the August 7 memorial hall open on Fridays?", "expect": ["bayi.hours"]},
+  {"q": "When was this church built?", "context": "orthodox", "expect": ["orthodox.built"]},
+  {"q": "How big is Zhan Tianyou's former residence?", "expect": ["zhan.size"]},
+  {"q": "Is Dazhimen station a national heritage site?", "expect": ["dazhimen.protection"]},
+  {"q": "What is the Pinghe Packing Factory now?", "expect": ["pinghe.current"]},
+  {"q": "Where did the New Fourth Army headquarters move to?", "expect": ["n4a.moved"]},
+  {"q": "Who designed the Jingming Building?", "expect": "refuse"},
+  {"q": "Did Mao Zedong live in the Ba Gong House?", "expect": "refuse"},
+  {"q": "How old is the Yellow Crane Tower?", "expect": "refuse"},
+  {"q": "What was the US Navy YMCA building originally used for?", "expect": "refuse"}
+]

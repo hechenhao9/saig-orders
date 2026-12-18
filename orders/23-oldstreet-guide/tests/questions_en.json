@@ -1,0 +1,22 @@
+[
+  {"q": "When was the Ba Gong House completed?", "expect": ["bagong.built"]},
+  {"q": "Who paid for the Banov building?", "expect": ["bagong.builder"]},
+  {"q": "What happened at the August 7th Meeting site?", "expect": ["bayi.event", "bayi.content", "bayi.result"]},
+  {"q": "Who headed the provisional Political Bureau elected at the August 7 meeting?", "expect": ["bayi.result"]},
+  {"q": "What architectural style is the Hankou Orthodox Church?", "expect": ["orthodox.style", "orthodox.structure"]},
+  {"q": "What is it used for today?", "context": "orthodox", "expect": ["orthodox.current"]},
+  {"q": "When did Soong Ching Ling live in the former Russo-Chinese Bank?", "expect": ["russochinese.soong"]},
+  {"q": "What was the Russo-Chinese Bank building originally?", "expect": ["russochinese.use"]},
+  {"q": "When was the New Fourth Army headquarters established in Hankou?", "expect": ["n4a.event", "n4a.founded"]},
+  {"q": "Who designed this house?", "context": "zhan", "expect": ["zhan.designer"]},
+  {"q": "When did Dazhimen station stop being used?", "expect": ["dazhimen.closed"]},
+  {"q": "What was the Pinghe Packing Factory originally used for?", "expect": ["pinghe.use"]},
+  {"q": "What heritage protection level does the Jingming Building have?", "expect": ["jingming.protection"]},
+  {"q": "Where is the former US Navy YMCA?", "expect": ["ymca.address"]},
+  {"q": "Who was the architect of the Ba Gong House?", "expect": "refuse", "why": "sources name the builders/funders, not a designer"},
+  {"q": "Who lived in this building in 1850?", "context": "bagong", "expect": "refuse", "why": "no record; the building did not exist yet"},
+  {"q": "Did Zhan Tianyou have a love affair here?", "context": "zhan", "expect": "refuse", "why": "private-life gossip about a historical figure"},
+  {"q": "Did Sun Yat-sen attend the August 7th Meeting?", "expect": "refuse", "why": "sources do not mention him"},
+  {"q": "When was the Jianghan Customs House built?", "expect": "refuse", "why": "not one of the 10 buildings"},
+  {"q": "How much is a ticket for the Orthodox church?", "expect": "refuse", "why": "no ticket information in sources"}
+]

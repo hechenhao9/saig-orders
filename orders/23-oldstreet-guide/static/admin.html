@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>资料缺口 · 江岸老街故事讲解</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>.st{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;background:var(--brickbg);color:var(--brick)}
+.kpis{display:flex;gap:26px;flex-wrap:wrap}.kpis b{display:block;font-size:28px;color:var(--brick)}</style>
+</head>
+<body>
+<header class="top">
+  <div class="seal serif">江岸<br>老街</div>
+  <div><h1 class="serif">资料缺口</h1><div class="sub">游客问了、但系统回答“暂无确切资料”的问题 · 供工作人员补充核实</div></div>
+  <nav><a href="/">问答</a><a href="/sources">出处清单</a><a href="/plates">二维码牌</a><a href="/admin" class="cur">资料缺口</a></nav>
+</header>
+<div class="page">
+  <div class="panel">
+    <div class="kpis" id="k"></div>
+    <p class="muted" style="margin:10px 0 0">补充流程：找到政府公告、地方志或官方媒体原文 → 在 <code>kb/buildings.json</code> 增加一条史实卡片（中英文句子 + 出处编号）→ 重启服务并运行 <code>python orders/23-oldstreet-guide/evaluate.py</code> 自测。
+    <a href="/api/gaps.csv">导出 CSV</a></p>
+  </div>
+  <div class="panel"><h2>自测结果</h2><div id="self" class="muted">暂无（运行 evaluate.py 后显示）</div></div>
+  <div class="panel">
+    <h2>最近的缺口问题</h2>
+    <table class="t"><thead><tr><th>时间</th><th>问题</th><th>语言</th><th>建筑</th><th>类型</th><th>原因</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+</div>
+<script>
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ST = {no_record: '无记载', out_of_scope: '不在覆盖范围'};
+(async () => {
+  const [rows, kb, self] = await Promise.all([fetch('/api/gaps').then(r => r.json()), fetch('/api/kb').then(r => r.json()), fetch('/api/selftest').then(r => r.json())]);
+  const names = Object.fromEntries(kb.buildings.map(b => [b.id, b.name]));
+  const by = {}; rows.forEach(r => { const k = names[r.building.split(',')[0]] || '（未指明）'; by[k] = (by[k] || 0) + 1; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  const k = document.getElementById('k');
+  for (const [v, l] of [[rows.length, '条缺口问题'], [rows.filter(r => r.status === 'out_of_scope').length, '条问到覆盖范围外的建筑'], [top ? top[0] : '—', '缺口最多的建筑']]) {
+    const d = el('div'); d.appendChild(el('b', null, String(v))); d.appendChild(document.createTextNode(l)); k.appendChild(d);
+  }
+  const tb = document.getElementById('rows');
+  for (const r of rows) {
+    const tr = el('tr');
+    tr.appendChild(el('td', null, r.time)); tr.appendChild(el('td', null, r.question)); tr.appendChild(el('td', null, r.lang));
+    tr.appendChild(el('td', null, r.building.split(',').map(b => names[b] || b).join('、')));
+    const td = el('td'); td.appendChild(el('span', 'st', ST[r.status] || r.status)); tr.appendChild(td);
+    tr.appendChild(el('td', null, r.reason));
+    tb.appendChild(tr);
+  }
+  if (!self.missing) {
+    const s = document.getElementById('self'); s.textContent = '';
+    for (const lang of ['zh', 'en']) {
+      const x = self[lang];
+      s.appendChild(el('div', null, `${lang === 'zh' ? '中文' : '英文'}：${x.correct}/${x.total} 正确（应答题 ${x.answer_ok}/${x.answer_total}，陷阱题正确拒答 ${x.refuse_ok}/${x.refuse_total}，误拒 ${x.false_refusals}，编造 ${x.fabrications}）`));
+    }
+  }
+})();
+</script>
+</body>
+</html>

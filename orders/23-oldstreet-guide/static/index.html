@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>江岸老街故事讲解</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="seal serif">江岸<br>老街</div>
+  <div>
+    <h1 class="serif" id="t-title">江岸老街故事讲解</h1>
+    <div class="sub" id="t-sub">十栋老建筑 · 每句史实标出处 · 没把握就说“暂无确切资料”</div>
+  </div>
+  <nav>
+    <a href="/" class="cur" id="n-ask">问答</a>
+    <a href="/sources" id="n-src">出处清单</a>
+    <a href="/plates" id="n-plate">二维码牌</a>
+    <a href="/admin" id="n-gap">资料缺口</a>
+    <span class="lang"><button data-l="zh" class="on">中文</button><button data-l="en">EN</button></span>
+  </nav>
+</header>
+<div class="wrap">
+  <aside class="side">
+    <h2 id="t-pick">选择建筑（或扫楼前二维码）</h2>
+    <div class="blist" id="blist"></div>
+  </aside>
+  <main>
+    <section class="hero" id="hero">
+      <h2 class="serif" id="h-name">请先选择一栋建筑</h2>
+      <div class="en" id="h-en"></div>
+      <div class="meta" id="h-meta"></div>
+      <div class="acts">
+        <button class="btn primary" id="b-tour">▶ 到点讲解（朗读）</button>
+        <button class="btn" id="b-stop">停止朗读</button>
+      </div>
+    </section>
+    <section class="chat" id="chat"></section>
+    <section class="ask">
+      <div class="chips" id="chips"></div>
+      <div class="bar">
+        <button class="mic" id="mic" title="语音提问"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></button>
+        <input id="q" autocomplete="off" placeholder="例如：这栋楼哪年建成的？">
+        <button class="btn primary go" id="go">提问</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </section>
+  </main>
+</div>
+<div class="overlay" id="ov" hidden>
+  <div class="box">
+    <h3 class="serif" id="ov-name"></h3>
+    <p id="ov-tip">已到达。点下面按钮，开始收听经过核实的简短讲解。</p>
+    <button class="btn primary" id="ov-go">▶ 开始讲解</button>
+  </div>
+</div>
+<footer id="foot">史实均摘自政府公布名录、政府网站、地方文史资料和官方媒体，出处见每句右上角编号；系统不生成、不推测史实。</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
