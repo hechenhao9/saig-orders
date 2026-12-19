@@ -23,7 +23,10 @@ svg#map .pulse{animation:pl 1.6s ease-out infinite;transform-box:fill-box;transf
 .feed em{font-style:normal;color:#7fa3cf;margin-right:8px;font-variant-numeric:tabular-nums}.feed .s{float:right;font-size:12px;border-radius:999px;padding:1px 8px}
 .s0{background:#7f1d1d;color:#fecaca}.s1{background:#7c2d12;color:#fed7aa}.s2{background:#374151;color:#d1d5db}.s3{background:#14532d;color:#bbf7d0}
 .foot{font-size:12px;color:#55739c;margin-top:8px}.rate{font-size:30px;color:#4ade80}
-</style><script src="/common/theme.js"></script></head><body>
+/* 大屏固定深色（挂墙看的），所以这一页不放明暗切换按钮；窄屏改成单列、可上下滑 */
+@media (max-width:900px){body{height:auto;overflow:auto}.top{flex-wrap:wrap;gap:2px 12px;padding:12px 16px}.top h1{font-size:20px;letter-spacing:1px}.top .sub{order:3;flex-basis:100%;margin-left:0}.top .clock{font-size:16px}
+  .g{grid-template-columns:minmax(0,1fr);height:auto;padding:12px 16px}}
+</style></head><body>
 <div class="top"><h1>公共安全预警态势</h1><span class="sub">大屏模式 · 不显示截图 · 只作辅助提示，均经人工复核</span><span class="clock" id="clock"></span></div>
 <div class="g">
   <div class="p"><h2>今日概况（近 24 小时）</h2><div class="k" id="k"></div>
