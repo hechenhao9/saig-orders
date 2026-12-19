@@ -89,9 +89,10 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/04-fight/` 共 1 次提交（12-19 05:30 至 12-19 05:30，UTC 时间），完整记录 `git log -- orders/04-fight`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/04-fight/` 共 2 次提交（12-19 05:30 至 12-19 05:31，UTC 时间），完整记录 `git log -- orders/04-fight`。
 - **最近提交**：
 
+  - `1d06340` 12-19 05:31　docs(04): 技术说明、启动日志；模型与数据来源改为现用数据（不含 RWF-2000）
   - `ac7453d` 12-19 05:30　feat(04): 打架斗殴（激烈肢体冲突）识别——单张判别 + 连续抓拍确认
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
@@ -108,9 +109,11 @@ orders/04-fight/
 │   └── train_still.py  # Train and cross-validate the #04 still-image conflict model 
 ├── frontend/
 │   └── index.html
+├── logs/
+│   └── 启动日志.log
 ├── samples/  （82 个文件）
 ├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
+├── screenshots/  （6 个文件）
 ├── tests/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_04.py  # #04: per-still contract, series logic (2 consecutive, one pr
@@ -123,8 +126,8 @@ orders/04-fight/
 
 **1. 用到的 AI 模型与用途**
 
-- 本机模型：Ultralytics YOLO11（人体检测），在本机 CPU 推理，不上传数据
-- 本机模型：OpenAI CLIP ViT-B/32，在本机 CPU 推理，不上传数据
+- 本机模型：Ultralytics YOLO11n（人体检测）/ YOLO11s-pose（头部定位），在本机 CPU 推理，不上传数据
+- 本机模型：OpenAI CLIP ViT-B/32（画面与人物互动区域向量）+ 本仓库训练的线性分类器，在本机 CPU 推理，不上传数据
 
 **2. 技术来源、数据与许可**
 

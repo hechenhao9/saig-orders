@@ -187,7 +187,7 @@ LOCAL_AI = {
     1: ["Ultralytics YOLO11s（人体检测）", "DM-Count（人群密度回归，INT8 ONNX）"],
     2: ["Ultralytics YOLO11m（车辆、非机动车、行人检测）"],
     3: ["Ultralytics YOLO11s-pose（人体关键点）", "OpenAI CLIP ViT-B/32（外观向量，INT8 ONNX）+ 本仓库训练的线性分类头"],
-    4: ["Ultralytics YOLO11（人体检测）", "OpenAI CLIP ViT-B/32"],
+    4: ["Ultralytics YOLO11n（人体检测）/ YOLO11s-pose（头部定位）", "OpenAI CLIP ViT-B/32（画面与人物互动区域向量）+ 本仓库训练的线性分类器"],
     5: ["Ultralytics YOLO11s（人体检测）"],
     6: ["Ultralytics YOLO11s-pose / YOLO11m", "OpenAI CLIP ViT-B/32 + 本仓库训练的线性分类器（`blade_model.json`）"],
     7: ["Ultralytics YOLO11m（人和物检测）", "优图 ReID 基线（OpenCV Zoo，行人外观向量，FP16 ONNX）", "OpenAI CLIP ViT-B/32（物品外观向量，INT8 ONNX）"],

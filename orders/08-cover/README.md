@@ -86,9 +86,10 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/08-cover/` 共 1 次提交（12-19 05:27 至 12-19 05:27，UTC 时间），完整记录 `git log -- orders/08-cover`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/08-cover/` 共 2 次提交（12-19 05:27 至 12-19 05:29，UTC 时间），完整记录 `git log -- orders/08-cover`。
 - **最近提交**：
 
+  - `150e9dd` 12-19 05:29　#08 补技术说明、AI 使用与引用声明、启动日志、后台界面截图、一页说明 PDF；验收索引重出
   - `207b48c` 12-19 05:27　feat(08): 特殊装束与遮面提示——全脸遮挡/超大件包裹两类提示
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
@@ -117,7 +118,8 @@ orders/08-cover/
 │   └── test_08.py  # #08: default-off switch, periods across midnight, two-frame 
 ├── README.md
 ├── cover_model.json
-└── eval_results.json
+├── eval_results.json
+└── 一页说明.pdf
 ```
 
 ## AI 使用与引用声明
