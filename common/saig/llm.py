@@ -232,7 +232,8 @@ def _floors(c: dict, purpose: str, max_tokens: int, timeout: float) -> tuple[int
     if c["provider"] != "saig":
         return max_tokens, timeout
     writing = any(w in purpose for w in WRITE_PURPOSES)
-    return max(max_tokens, 4000 if writing else 2000), max(timeout, 60 if writing else 45)
+    # 即时问答 20 秒没回就换备用模型（实测正常 1–9 秒），不让顾客干等；写作给 60 秒
+    return max(max_tokens, 4000 if writing else 2000), (max(timeout, 60) if writing else 20)
 
 
 def _one(body: dict, timeout: float) -> tuple[str, str]:
