@@ -16,7 +16,7 @@ jobs:
           cache: pip
       - name: 安装依赖（无 PyTorch）
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei   # 与 Dockerfile 一致，ReportLab 需要 TrueType 中文字体
           grep -vE '^(ultralytics|torch|torchvision)' requirements.txt > /tmp/req-light.txt
           pip install -r /tmp/req-light.txt
       - name: 测试 #11–#34
