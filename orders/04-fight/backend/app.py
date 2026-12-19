@@ -7,7 +7,6 @@ ledger (data/saig.db) for the #10 board. Nothing is decided automatically.
 import json
 import os
 import sys
-import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +18,7 @@ sys.path.insert(0, str(HERE / "backend"))
 from fastapi import HTTPException  # noqa: E402
 from saig import db, vision  # noqa: E402
 from saig.io import load_image  # noqa: E402
-from saig.server import add_ops_routes, make_app, run  # noqa: E402
+from saig.server import add_ops_routes, add_warmup, make_app, run  # noqa: E402
 
 import engine  # noqa: E402
 
@@ -94,11 +93,7 @@ def sequence(body: dict):
     return {"steps": steps, "alerts": alerts, "camera": camera}
 
 
-def _warm():
-    threading.Thread(target=engine.warmup, daemon=True).start()
-
-
-app.router.on_startup.append(_warm)  # FastAPI 启动钩子（后台预热，服务先就绪）
+add_warmup(app, engine.warmup)  # 启动时后台预热模型，/api/warm 报告进度
 
 
 if __name__ == "__main__":

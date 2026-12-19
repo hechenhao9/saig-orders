@@ -44,6 +44,7 @@
 </aside>
 </main>
 <script src="/common/guide.js"></script>
+<script src="/common/warm.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let M = null, TH = 0.5;
@@ -67,19 +68,23 @@ function timeline(r) {
   $('banner').className = 'banner ' + (r.alerts.length ? 'hit' : 'ok');
   $('bm').textContent = r.alerts.length ? `连续抓拍中发现疑似冲突 ${r.alerts.length} 次` : '连续抓拍：未提示';
 }
-async function runSeq(items, label) { $('sstat').textContent = `${label}：识别中…`; const r = await post('/api/sequence', {items, cfg: cfg(), camera: $('cam').value, interval_s: +$('iv').value}); $('sstat').textContent = label; timeline(r); }
+async function runSeq(items, label) { const stop = SAIGBusy($('sstat'), `${label}：共 ${items.length} 张，识别中`); try { const r = await post('/api/sequence', {items, cfg: cfg(), camera: $('cam').value, interval_s: +$('iv').value}); stop(); $('sstat').textContent = label; timeline(r); } finally { stop(); } }
 const rd = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
 $('file').onchange = async () => { const f = $('file').files[0]; if (f) run1({image: await rd(f)}); };
 $('files2').onchange = async () => { const fs = [...$('files2').files].sort((a, b) => a.name.localeCompare(b.name)); runSeq(await Promise.all(fs.map(async (f) => ({image: await rd(f)}))), `上传 ${fs.length} 张`); };
 $('th').oninput = () => { TH = +$('th').value; $('thv').textContent = TH.toFixed(2); };
+// 批量：每 2 张发一次请求，做完一批就把结果行和进度显示出来
+async function batch(items) {
+  await SAIGChunks(items, 2, (part) => post('/api/batch', {items: part, cfg: cfg()}), (all, k, n) => { table(all); if (k < n) $('bstat').innerHTML = `已完成 ${k}/${n} 张… ` + $('bstat').innerHTML; });
+}
 function table(r) {
   const rows = r.rows, pos = rows.filter((x) => x.truth === '打架'), neg = rows.filter((x) => x.truth && x.truth !== '打架');
   $('bstat').innerHTML = `共 ${rows.length} 张，用时 ${r.s} 秒` + (pos.length ? `；冲突召回 <b>${pos.filter((x) => x.conflict).length}/${pos.length}</b>，打闹拥抱表演等误报 <b>${neg.filter((x) => x.conflict).length}/${neg.length}</b>` : '');
   $('tbl').innerHTML = '<tr><th>图片</th><th>类别</th><th>结果</th><th>可能性</th><th>依据</th><th>毫秒</th></tr>' + rows.map((x) => `<tr><td>${(x.name || '').split('/').pop()}</td><td>${x.truth || '—'}</td>
     <td class="${x.conflict ? 'y' : 'n'}">${x.conflict ? '疑似冲突' : '不提示'}</td><td>${(x.p * 100).toFixed(0)}%</td><td class="note">${x.why}</td><td>${x.ms}</td></tr>`).join('');
 }
-$('runAll').onclick = async () => { $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file})), cfg: cfg()})); };
-$('files').onchange = async () => { const fs = [...$('files').files]; $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: await Promise.all(fs.map(async (f) => ({image: await rd(f), name: f.name}))), cfg: cfg()})); };
+$('runAll').onclick = async () => { $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file}))); };
+$('files').onchange = async () => { const fs = [...$('files').files]; $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(await Promise.all(fs.map(async (f) => ({image: await rd(f), name: f.name})))); };
 async function init() {
   M = await (await fetch('/api/manifest')).json(); TH = M.defaults.threshold; $('th').value = TH; $('thv').textContent = TH;
   $('thumbs').innerHTML = M.images.map((x, i) => `<figure><img src="/samples/${x.file}" data-i="${i}" title="${x.truth}｜${x.source}"><figcaption>${x.truth}</figcaption></figure>`).join('');

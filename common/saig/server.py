@@ -85,6 +85,35 @@ def run(app: FastAPI, port: int, open_browser: bool = True):
     uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
+def add_warmup(app: FastAPI, warmup) -> None:
+    """Load the models in the background at start-up and report progress at GET /api/warm.
+
+    The server answers at once; the page shows "模型预热中" until `ready` so nobody waits on a silent first click.
+    """
+    import threading
+    import time
+
+    state = {"ready": False, "seconds": None, "error": None, "t0": time.time()}
+
+    def work():
+        try:
+            warmup()
+        except Exception as e:  # a failed warm-up must not block the page: the first request loads what is missing
+            state["error"] = f"{type(e).__name__}: {e}"
+        state["seconds"] = round(time.time() - state["t0"], 1)
+        state["ready"] = True
+
+    def start():
+        state["t0"] = time.time()
+        threading.Thread(target=work, daemon=True).start()
+
+    app.router.on_startup.append(start)
+
+    @app.get("/api/warm")
+    def warm():
+        return {**state, "elapsed": round(time.time() - state["t0"], 1)}
+
+
 def add_ops_routes(app: FastAPI, order_no: str) -> None:
     """Routes every public-safety app shares: /health, alert ledger (+CSV), review and snapshots."""
     import csv
