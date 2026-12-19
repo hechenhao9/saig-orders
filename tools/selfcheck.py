@@ -27,6 +27,9 @@ groups = {
     "小店 #17–#21": ["sherpa_onnx", "soundfile", "pypinyin", "pikepdf", "httpx"],
     "文创/蜂鸟 #22–#29": ["openpyxl", "reportlab", "pypdf", "pypdfium2", "rapidocr_onnxruntime"],
 }
+POLICE = any((ROOT / "orders").glob("0[1-9]-*"))
+if not POLICE:
+    groups.pop("公安 #01–#10")
 for g, mods in groups.items():
     miss = []
     for m in mods:
@@ -38,10 +41,14 @@ for g, mods in groups.items():
 
 print("3. 模型文件")
 try:
+    if not POLICE:
+        raise StopIteration
     sys.path.insert(0, str(ROOT / "tools"))
     from check_models import check
     bad = check()
     line(not bad, "公安题模型（SHA-256 校验）", "；".join(bad[:3]) if bad else "全部一致")
+except StopIteration:
+    line(True, "公安题模型", "轻量版不含公安题 #01–#10，跳过")
 except Exception as e:
     line(False, "公安题模型", str(e))
 asr = ROOT / "models" / "asr-paraformer-zh" / "model.int8.onnx"

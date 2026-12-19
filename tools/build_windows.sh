@@ -21,10 +21,13 @@ build() {  # $1=名称 $2=requirements 文件
   [ -d "$ROOT/models/asr-paraformer-zh" ] && cp -r "$ROOT/models/asr-paraformer-zh" "$dir/models/"
   [ -d "$ROOT/data/models/review-roberta" ] && mkdir -p "$dir/data/models" && cp -r "$ROOT/data/models/review-roberta" "$dir/data/models/"
   cp "$ROOT/tools/WINDOWS-README.txt" "$dir/使用说明.txt"
+  if [ "${LITE:-0}" = 1 ]; then  # 轻量版只放 #11–#34：去掉公安题代码、模型和数据集
+    rm -rf "$dir"/orders/0[1-9]-* "$dir"/orders/10-* "$dir"/datasets "$dir"/models/yolo* "$dir"/models/density "$dir"/models/clip "$dir"/models/asr-paraformer-zh-small "$dir"/models/SHA256SUMS
+  fi
   (cd "$WORK/$1" && sha256sum -b SAIG-orders/runtime/python.exe > /dev/null && rm -f "$OUT/SAIG-orders-Windows-x64-$1.zip" && zip -qr -9 "$OUT/SAIG-orders-Windows-x64-$1.zip" SAIG-orders)
 }
 build 完整版 "$ROOT/requirements.txt"
 grep -vE '^(ultralytics|torch|torchvision)' "$ROOT/requirements.txt" > "$WORK/req-lite.txt"
-build 轻量版 "$WORK/req-lite.txt"
-rm -rf "$WORK/轻量版/SAIG-orders"
+LITE=1 build 轻量版 "$WORK/req-lite.txt"
+rm -rf "$WORK/完整版" "$WORK/轻量版"
 cd "$OUT" && sha256sum SAIG-orders-Windows-x64-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -la
