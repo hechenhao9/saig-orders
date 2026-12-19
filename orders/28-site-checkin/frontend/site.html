@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/fn/fn.css">
 <style>
 .grid28{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px}
-@media (max-width:1100px){.grid28{grid-template-columns:1fr}}
+@media (max-width:1100px){.grid28{grid-template-columns:minmax(0,1fr)}}
 .kpis{grid-template-columns:repeat(5,1fr)}
 .kpi .v small{font-size:14px;color:var(--mute);font-weight:400}
 .st-已完成{--c:#16a34a}.st-待确认{--c:#d97706}.st-不符待整改{--c:#dc2626}.st-未开始{--c:#94a3b8}.st-缺项{--c:#7f1d1d}

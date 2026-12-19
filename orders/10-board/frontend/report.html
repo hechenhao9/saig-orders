@@ -12,6 +12,8 @@ h2{font-size:16px;border-left:4px solid #2563eb;padding-left:8px;margin:22px 0 8
 .tools{max-width:860px;margin:16px auto 0;display:flex;gap:8px;align-items:center}
 .ok{color:#15803d}.bad{color:#b91c1c}
 @media print{.tools{display:none}body{background:#fff}.page{box-shadow:none;margin:0;padding:0}}
+/* 手机上：工具条换行、说明单独一行；正文留白收窄；五个指标排成两列 */
+@media (max-width:640px){.tools{flex-wrap:wrap;padding:0 10px}.tools .note{flex-basis:100%}.page{margin:12px 8px;padding:18px 14px}.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><script src="/common/theme.js"></script></head><body>
 <div class="tools"><input type="date" id="d" style="width:auto"><button class="primary" onclick="print()">打印 / 存为 PDF</button>
   <a class="btn" id="xlsx">导出 Excel</a><a class="btn" id="csv">导出 CSV 明细</a><a class="btn" id="md">导出 Markdown</a><span class="note">日报每 10 分钟自动生成一次，同时保存在 data/reports/</span></div>

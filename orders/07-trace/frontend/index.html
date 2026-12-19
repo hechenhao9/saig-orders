@@ -2,13 +2,14 @@
 <title>#07 人与物跨摄像头轨迹溯源</title><link rel="stylesheet" href="/common/saig.css">
 <style>
 main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);max-width:1700px}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}  /* 本页重设了两栏，窄屏要自己收回单栏 */
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:#111827;color:#fff;border-color:#111827}
 .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.strip img{height:72px;border-radius:6px;cursor:pointer;border:2px solid transparent}
 .strip img.on{border-color:#2563eb}
 .view{position:relative;background:#111;border-radius:10px;overflow:hidden}.view img{width:100%;display:block}
 .view .t{position:absolute;border:2px solid #22c55e;border-radius:3px;cursor:pointer}.view .t:hover{border-color:#facc15;background:#facc1522}
 .view .t.q{border:3px solid #ef4444}.view .t span{position:absolute;top:-18px;left:-2px;background:#22c55e;color:#fff;font-size:11px;padding:0 4px;border-radius:3px;white-space:nowrap}
-.qcard{display:flex;gap:12px;align-items:flex-start}.qcard img{height:150px;border-radius:6px;border:3px solid #ef4444}
+.qcard{display:flex;gap:12px;align-items:flex-start}@media (max-width:640px){.qcard{flex-wrap:wrap}.qcard>div{min-width:0;max-width:100%}}.qcard img{height:150px;border-radius:6px;border:3px solid #ef4444}
 #plan{width:100%;height:auto;border:1px solid #e3e6ec;border-radius:8px;background:#f6f8fb;user-select:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .col h4{margin:0 0 6px;font-size:13px}.cand{border:1px solid #e3e6ec;border-radius:8px;padding:5px;margin-bottom:6px;background:#fff;font-size:12px}
