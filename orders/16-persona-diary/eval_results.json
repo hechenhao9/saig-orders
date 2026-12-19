@@ -20,12 +20,12 @@
   }
  },
  "live_consistency": {
-  "n": 163,
-  "ok": 163
+  "n": 185,
+  "ok": 185
  },
  "diaries": 20,
- "diary_sentences": 220,
- "diary_verified": 220,
+ "diary_sentences": 229,
+ "diary_verified": 229,
  "_secs": 0.0,
- "_when": "2026-12-19 04:42"
+ "_when": "2026-12-19 05:05"
 }

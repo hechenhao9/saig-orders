@@ -195,15 +195,14 @@ def llm_enabled() -> bool:
     return _llm().enabled()
 
 
-def polish(text: str, persona: str, redact=None) -> tuple[str, str]:
-    """大模型按豚豚性格把模板话说得更像真人。数字不能变、性格检验要过、隐私再过一遍，否则用模板。返回 (文本, 来源)。"""
-    llm = _llm()
-    if not llm.enabled() or os.environ.get("TUNTUN_LLM_TALK") == "0":
-        return text, "template"
-    hit = _cache.get((text, persona))
-    if hit:
-        return hit
-    out = llm.chat([
+POLISH_WAIT = float(os.environ.get("TUNTUN_LLM_WAIT", "2.5"))  # 一句话最多等大模型这么久（秒），超时先用模板
+_pool = None
+_pending: dict = {}
+
+
+def _polish_call(text: str, persona: str, redact=None) -> tuple[str, str]:
+    """真正调大模型并校验：数字不能变、性格检验要过、隐私再过一遍，否则用模板。"""
+    out = _llm().chat([
         {"role": "system", "content": f"你是校园互助小助手“{PERSONAS[persona]['label']}”，性格：{PERSONAS[persona]['desc']}。"
                                       "把用户给的一句话换个自然的说法，保持原意和全部数字不变，不要添加任何新信息，只输出改写后的一句话。"},
         {"role": "user", "content": text}], temperature=0.7, max_tokens=120, timeout=8, order="11-16", purpose="豚豚说话")
@@ -217,3 +216,32 @@ def polish(text: str, persona: str, redact=None) -> tuple[str, str]:
     if len(_cache) < 2000:
         _cache[(text, persona)] = (out, "llm")
     return out, "llm"
+
+
+def polish(text: str, persona: str, redact=None) -> tuple[str, str]:
+    """大模型按豚豚性格把模板话说得更像真人。返回 (文本, 来源)。
+
+    说话只是润色，不能拖住业务：冻结、放款、退回这些动作都在同一次请求里完成，所以这里最多等 POLISH_WAIT 秒。
+    大模型来不及就先用模板把话说出去，后台继续生成并写入缓存，下次同一句话直接用大模型的说法。
+    """
+    global _pool
+    llm = _llm()
+    if not llm.enabled() or os.environ.get("TUNTUN_LLM_TALK") == "0":
+        return text, "template"
+    key = (text, persona)
+    hit = _cache.get(key)
+    if hit:
+        return hit
+    if _pool is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tuntun-polish")
+    fut = _pending.get(key)
+    if fut is None:
+        if len(_pending) >= 32:  # 大模型很慢时不再堆积请求
+            return text, "template"
+        fut = _pending[key] = _pool.submit(_polish_call, text, persona, redact)
+        fut.add_done_callback(lambda _f, k=key: _pending.pop(k, None))
+    try:
+        return fut.result(timeout=POLISH_WAIT)
+    except Exception:  # noqa: BLE001  超时或调用出错都退回模板
+        return text, "template"

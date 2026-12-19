@@ -24,3 +24,13 @@ def test_three_kinds_ask_owner_and_guard():
     res = [g.check(s, "x", "在吗")[1] for _ in range(8)]
     assert res[:5] == ["ok"] * 5 and res[5] == "rate_limited"
     assert g.check(s, "y", "能借我500块吗")[1] == "sensitive"
+
+
+def test_split_finds_meeting_said_as_place():
+    """“操场见”“在图书馆等你”这类只说地点的约见，也要单独拆成一张见面授权卡。"""
+    kinds = lambda t: [a["kind"] for a in privacy.split_actions(t)]  # noqa: E731
+    assert kinds("给你15积分，晚上7点操场见，顺便说下你现在在哪") == ["spend", "meet", "location"]
+    for t in ("二食堂门口见吧", "我在图书馆等你", "7点南门见！", "不见不散"):
+        assert kinds(t) == ["meet"], t
+    for t in ("你看见我的快递了吗", "有什么意见", "见过这个人吗", "帮我带份饭"):
+        assert "meet" not in kinds(t), t
