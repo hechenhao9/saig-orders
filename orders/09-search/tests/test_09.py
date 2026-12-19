@@ -39,7 +39,7 @@ def test_parse_camera_day_vehicle_lower():
     assert c["day"] == "2026-12-18" and c["camera"] in ("2号", "2号摄像头·步行街北口")
     assert c["vehicle"]["type"] == "汽车" and c["vehicle"]["color"] == "白"
     c = engine.parse("穿蓝色衬衫黑裤子的男人", now=NOW)
-    assert c["person"] == {"upper": "蓝", "lower": "黑"}
+    assert c["person"] == {"upper": "蓝", "lower": "黑", "upper_text": "蓝色衬衫", "lower_text": "黑裤子"}
     c = engine.parse("穿白衣服背书包的学生", now=NOW)
     assert c["bag"]["color"] is None  # "白" belongs to the clothes, not the bag
 
@@ -145,3 +145,10 @@ def test_llm_refine_offline_fallback(monkeypatch):
     monkeypatch.setattr(llm, "enabled", lambda: False)
     c = engine.llm_refine("下午3点红衣服", engine.parse("下午3点红衣服"))
     assert c["ai"]["used"] is False and c["hours"] == [15, 16]
+
+
+def test_garment_phrases_feed_the_rerank():
+    p = engine.parse("穿藏青色毛衣、深灰色牛仔裤的人", now=NOW)["person"]
+    assert p["upper_text"] == "藏青色毛衣" and p["lower_text"] == "深灰色牛仔裤"
+    assert "upper_text" not in engine.parse("穿红衣服的人", now=NOW)["person"]  # no garment type: nothing to re-rank
+    assert engine.garment_texts({"person": {}}) == {}

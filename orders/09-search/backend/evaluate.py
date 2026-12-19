@@ -79,6 +79,9 @@ BOTT = {"sweatpants": "运动裤", "leggings": "紧身裤", "denim jeans": "牛�
 ACC = {"a brown leather handbag": "拿棕色手提包", "a black backpack": "背黑色双肩包", "a colorful umbrella": "拿彩色雨伞"}
 
 
+FRESH_SEEDS = (7, 2026)
+
+
 def make_queries(rows, n=40, seed=19):
     """Duty-officer sentences from Pedestrian-1K attributes; answer = every image whose attributes all match."""
     import random
@@ -130,6 +133,7 @@ def part_b() -> dict:
         im.save(b, "JPEG", quality=90)
         G.add(b.getvalue(), r["image"], f"{k % 6 + 1}号摄像头", day0 + k * 40, "评测")
     index_s = time.perf_counter() - t0
+    G.backfill_garments()  # no-op for pictures imported by this version
     name_of = {int(i): G.row(int(i))["name"] for i in G.ids}
     out = {}
     for mode in ("fused", "clip_only"):
@@ -149,6 +153,14 @@ def part_b() -> dict:
         out[mode] = {"top1": f"{hit1}/{len(qs)}", "top5_hit": f"{hit5}/{len(qs)}",
                      "top5_hit_colour_only": f"{hit5_loose}/{len(qs)}", "top5_precision": round(float(np.mean(prec)), 3),
                      "query_s_max": max(x["s"] for x in rows_out), "rows": rows_out if mode == "fused" else None}
+    # the rerank weight was chosen on the 40 sentences above, so two fresh sets (other random seeds) are reported too
+    fresh = {}
+    for seed in FRESH_SEEDS:
+        qf = make_queries(rows, seed=seed)
+        got = [[name_of[x["id"]] for x in G.search(q["q"], 5)["results"]] for q in qf]
+        fresh[f"seed_{seed}"] = {"top1": f"{sum(g[0] in set(q['answers']) for g, q in zip(got, qf))}/{len(qf)}",
+                                 "top5_hit": f"{sum(any(x in set(q['answers']) for x in g) for g, q in zip(got, qf))}/{len(qf)}"}
+    out["fresh_queries"] = fresh
     return {"name": "值班式描述：Pedestrian-1K 合成 CCTV 图库（前 100 人、约 500 张），40 句按属性生成的中文描述，答案按标注属性自动判定",
             "gallery": len(rows), "queries": len(qs), "index_s_per_image": round(index_s / len(rows), 2), **out}
 

@@ -96,7 +96,7 @@ async function go() {
     const b = x.box ? `<div class="bx" style="left:${x.box[0] * 100 / x.w}%;top:${x.box[1] * 100 / x.h}%;width:${(x.box[2] - x.box[0]) * 100 / x.w}%;height:${(x.box[3] - x.box[1]) * 100 / x.h}%"></div>` : '';
     return `<div class="res" data-id="${x.id}"><div class="pic" style="aspect-ratio:${x.w}/${x.h}"><img loading="lazy" src="/img/${x.id}?thumb=1">${b}<span class="rk">${k + 1}</span><input type="checkbox" class="ck"></div>
       <div class="meta"><b>${fmt(x.time)}</b> · ${x.camera}<br>匹配 <b class="m-${x.match}">${x.match}</b> ${x.score.toFixed(2)}（语义 ${x.clip.toFixed(3)}${x.attr ? ' · 条件 ' + x.attr.toFixed(2) : ''}）
-      <div class="why">${x.why.map((w) => `<span>${w}</span>`).join('')}</div></div></div>`;
+      <div class="why">${x.why.map((w) => `<span>${w}</span>`).join('')}${Object.entries(x.garment || {}).map(([k, v]) => v == null ? '' : `<span title="上半身/下半身局部与问句里服装原话的相似度">${k}款式 ${v.toFixed(2)}</span>`).join('')}</div></div></div>`;
   }).join('');
   document.querySelectorAll('.res').forEach((el) => {
     const id = +el.dataset.id, ck = el.querySelector('.ck');

@@ -100,6 +100,29 @@ def person_regions(box) -> tuple[list[float], list[float]]:
             [x1 + 0.25 * w, y1 + 0.58 * h, x2 - 0.25 * w, y1 + 0.88 * h])
 
 
+def garment_embeddings(img: Image.Image, box) -> np.ndarray:
+    """Chinese-CLIP vectors of the upper half and the lower half of one person: row 0 上身, row 1 下身.
+
+    Whole-picture and whole-person vectors mostly carry the scene and the colours; the two halves are what tell a
+    毛衣 from a 羽绒服 or 短裤 from 西裤 (search re-ranks its best candidates with them).
+    """
+    x1, y1, x2, y2 = box
+    h = y2 - y1
+    crops = [img.crop([int(v) for v in (x1, y1, x2, y1 + 0.55 * h)]), img.crop([int(v) for v in (x1, y1 + 0.45 * h, x2, y2)])]
+    return cnclip.embed_images(crops).astype(np.float32)
+
+
+def garment_texts(cond: dict) -> dict[int, np.ndarray]:
+    """Text vectors for the garment phrases of a parsed query, keyed by garment_embeddings() row."""
+    p = cond.get("person") or {}
+    want = [(0, f"穿{p['upper_text']}的上半身")] if p.get("upper_text") else []
+    want += [(1, f"穿{p['lower_text']}的下半身")] if p.get("lower_text") else []
+    if not want:
+        return {}
+    T = cnclip.embed_texts([t for _, t in want])
+    return {k: T[j] for j, (k, _) in enumerate(want)}
+
+
 def recolor(img: Image.Image, objs: list[dict]) -> list[dict]:
     """Recompute every colour histogram from stored boxes (after the colour rules change; no detector, no CLIP)."""
     for o in objs:
@@ -288,12 +311,22 @@ def parse(q: str, cameras: list[str] | None = None, now: datetime | None = None)
     elif f:  # 骑自行车的人: a person condition plus the vehicle must be present
         i, w, v = f
         cond["vehicle"] = {"type": v, "color": color_before(i), "word": w, "ridden": True}
+    def phrase(noun_pos: int, noun: str) -> str:
+        """The garment as the officer wrote it, colour included: "藏青色毛衣"; used for the garment re-ranking."""
+        seg = re.split(r"[背拿提拉拎挎穿戴推骑撑打、，,。 和与及着]", rest[max(0, noun_pos - 6):noun_pos])[-1]
+        for g in UPPER + LOWER:  # "蓝色衬衫黑裤子": the trousers' phrase starts after the shirt
+            if g in seg:
+                seg = seg[seg.rfind(g) + len(g):]
+        return seg + noun
+
     for w in UPPER:
         i = rest.find(w)
         if i >= 0:
             c = color_before(i)
             if c:
                 cond["person"]["upper"] = c
+            if w not in ("衣服", "衣"):
+                cond["person"]["upper_text"] = phrase(i, w)
             if w in ("连衣裙", "裙子"):
                 cond["person"]["dress"] = True
             break
@@ -303,6 +336,8 @@ def parse(q: str, cameras: list[str] | None = None, now: datetime | None = None)
             c = color_before(i)
             if c:
                 cond["person"]["lower"] = c
+            if len(phrase(i, w)) > len(w) or w not in ("裤子", "裤"):
+                cond["person"]["lower_text"] = phrase(i, w)
             break
     if not cond["person"].get("upper"):
         m = re.search(r"穿\s*(?:着)?\s*(" + "|".join(w for ws in COLOR_WORDS.values() for w in ws) + r")", rest)

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).resolve().parents[1] / "orders" / "04-fight" / "screenshots"
 OUT.mkdir(exist_ok=True)
-for old in OUT.glob("*.png"):
+for old in OUT.glob("[1-5]_*.png"):  # keep 6_后台接口文档.png (tools/shot_backend.js)
     old.unlink()
 URL = "http://127.0.0.1:8004/"
 CHROME = sys.argv[1] if len(sys.argv) > 1 else None

@@ -21,6 +21,10 @@ import engine
 ROOT_DIR = DATA / "search09"
 _lock = threading.RLock()
 
+RERANK = 30           # candidates re-ranked by garment type
+GARMENT_WEIGHT = 0.5  # weight of each garment z-score (stable between 0.3 and 1.2 in the self-test)
+GARMENT_PEOPLE = 4    # people per picture whose garment vectors are computed at import time
+
 
 class Gallery:
     def __init__(self, root: Path = ROOT_DIR):
@@ -30,6 +34,7 @@ class Gallery:
         self.c.row_factory = sqlite3.Row
         self.c.execute("""CREATE TABLE IF NOT EXISTS images(id INTEGER PRIMARY KEY, sha TEXT UNIQUE, file TEXT, name TEXT,
             camera TEXT, ts REAL, w INT, h INT, objects TEXT, emb BLOB, source TEXT, added REAL)""")
+        self.c.execute("CREATE TABLE IF NOT EXISTS garments(image INT, box TEXT, emb BLOB, PRIMARY KEY(image, box))")
         self.c.commit()
         self._load()
 
@@ -49,7 +54,8 @@ class Gallery:
 
     def add(self, data: bytes, name: str, camera: str, ts: float | None = None, source: str = "导入") -> dict:
         sha = hashlib.sha256(data).hexdigest()[:20]
-        r = self.c.execute("SELECT id FROM images WHERE sha=?", (sha,)).fetchone()
+        with _lock:  # one SQLite connection is shared by the request threads and the import worker
+            r = self.c.execute("SELECT id FROM images WHERE sha=?", (sha,)).fetchone()
         if r:
             return {"id": r["id"], "dup": True}
         img = Image.open(io.BytesIO(data))
@@ -74,10 +80,61 @@ class Gallery:
             self.embs[i] = a["emb"].astype(np.float32)
             self.ids = np.append(self.ids, i)
             self.full = np.vstack([self.full, a["emb"][:1]])
+        people = sorted((o for o in objs if o["kind"] == "人"), key=lambda o: o["box"][1] - o["box"][3])[:GARMENT_PEOPLE]
+        for o in people:  # garment vectors of the tallest people now, so that queries stay fast
+            self.garment(i, o["box"], img)
         return {"id": i, "dup": False, "ms": a["ms"], "objects": len(objs)}
 
+    def garment(self, i: int, box, img: Image.Image | None = None) -> np.ndarray:
+        """Upper/lower garment vectors of the person at `box` in image i (computed once, kept in the garments table)."""
+        key = json.dumps([round(v) for v in box])
+        with _lock:
+            r = self.c.execute("SELECT emb FROM garments WHERE image=? AND box=?", (i, key)).fetchone()
+        if r:
+            return np.frombuffer(r["emb"], np.float32).reshape(2, -1)
+        e = engine.garment_embeddings(img or Image.open(self.path(i)).convert("RGB"), box)
+        with _lock:
+            self.c.execute("INSERT OR REPLACE INTO garments VALUES(?,?,?)", (i, key, e.tobytes()))
+            self.c.commit()
+        return e
+
+    def backfill_garments(self) -> int:
+        """Garment vectors for pictures imported before this table existed (run once; search also fills them lazily)."""
+        n = 0
+        for i in [int(x) for x in self.ids]:
+            objs = self.meta[i]["objects"]
+            for o in sorted((o for o in objs if o["kind"] == "人"), key=lambda o: o["box"][1] - o["box"][3])[:GARMENT_PEOPLE]:
+                self.garment(i, o["box"])
+                n += 1
+        return n
+
+    def _rerank_garments(self, res: list[dict], cond: dict) -> None:
+        """Second stage: among the best RERANK candidates, prefer the people whose garment *type* matches the words."""
+        T = engine.garment_texts(cond)
+        head = res[:RERANK]
+        if not T or len(head) < 3:
+            return
+        sims = {k: [] for k in T}
+        for r in head:
+            objs = self.meta[r["id"]]["objects"]
+            box = r["box"] if r["box"] and any(o["box"] == r["box"] and o["kind"] == "人" for o in objs) else max(
+                (o["box"] for o in objs if o["kind"] == "人"), key=lambda b: b[3] - b[1], default=None)
+            e = self.garment(r["id"], box) if box else None
+            for k in T:
+                sims[k].append(float(e[k] @ T[k]) if e is not None else np.nan)
+        for k, v in sims.items():
+            a = np.array(v)
+            if np.isnan(a).all():
+                continue
+            z = np.nan_to_num((a - np.nanmean(a)) / (np.nanstd(a) + 1e-6), nan=-1.0)
+            for r, zi, si in zip(head, z, a):
+                r["score"] = round(r["score"] + GARMENT_WEIGHT * float(zi), 3)
+                r.setdefault("garment", {})["上身" if k == 0 else "下身"] = None if np.isnan(si) else round(float(si), 3)
+        res[:RERANK] = sorted(head, key=lambda r: -r["score"])
+
     def row(self, i: int) -> dict | None:
-        r = self.c.execute("SELECT id,file,name,camera,ts,w,h,source FROM images WHERE id=?", (i,)).fetchone()
+        with _lock:
+            r = self.c.execute("SELECT id,file,name,camera,ts,w,h,source FROM images WHERE id=?", (i,)).fetchone()
         return dict(r) if r else None
 
     def path(self, i: int) -> Path | None:
@@ -88,6 +145,7 @@ class Gallery:
         with _lock:
             p = self.path(i)
             self.c.execute("DELETE FROM images WHERE id=?", (i,))
+            self.c.execute("DELETE FROM garments WHERE image=?", (i,))
             self.c.commit()
             if p and p.exists():
                 p.unlink()
@@ -98,6 +156,7 @@ class Gallery:
             for r in self.c.execute("SELECT file FROM images" + (" WHERE source=?" if source else ""), (source,) if source else ()):
                 (self.root / "images" / r["file"]).unlink(missing_ok=True)
             self.c.execute("DELETE FROM images" + (" WHERE source=?" if source else ""), (source,) if source else ())
+            self.c.execute("DELETE FROM garments WHERE image NOT IN (SELECT id FROM images)")
             self.c.commit()
             self._load()
 
@@ -169,6 +228,8 @@ class Gallery:
                         "why": why, "box": objs[oi]["box"] if oi is not None else None,
                         "camera": self.meta[i]["camera"], "ts": self.meta[i]["ts"]})
         res.sort(key=lambda r: -r["score"])
+        if use_parse:
+            self._rerank_garments(res, cond)
         top_res = res[:top]
         for r in top_res:
             r["match"] = "高" if r["score"] > 2.2 else ("中" if r["score"] > 1.2 else "低")
