@@ -58,3 +58,93 @@
 - 测试图以 AI 生成图为主，真实现场的光线、角度、遮挡会更复杂；上线前应用自拍道具图（本人同意）批量上传重新统计。
 - 戴全盔的骑手、医护防护面罩等合理的全脸遮挡也可能被判为候选，因此必须连续出现才确认，并由人工判断。
 - “超大包裹”按画面中相对人体的大小判断，远处的小人或俯拍角度会影响判断。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/08-cover/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/08-cover/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`make_samples.py`、`probe.py`、`train_probe.py`；7 个 REST 接口，接口文档 `http://127.0.0.1:8008/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 08` → `http://127.0.0.1:8008/`；Docker：`docker compose up -d cover08` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 08` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
+| 测试 | `python -m pytest orders/08-cover/tests`（7 个用例）；`python orders/08-cover/backend/evaluate.py` 按验收标准自测 |
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `08`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 08`、macOS/Linux `./start.sh 08`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 08`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build cover08`，安全组放行 `8008` 端口后访问 `http://<服务器IP>:8008/`；日志 `docker compose logs -f cover08`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/08-cover/` 共 1 次提交（12-19 05:27 至 12-19 05:27，UTC 时间），完整记录 `git log -- orders/08-cover`。
+- **最近提交**：
+
+  - `207b48c` 12-19 05:27　feat(08): 特殊装束与遮面提示——全脸遮挡/超大件包裹两类提示
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 7 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/08-cover/
+├── backend/
+│   ├── app.py  # #08 特殊装束与遮面提示 — http://127.0.0.1:8008/
+│   ├── engine.py  # #08 特殊装束与遮面提示 — engine.
+│   ├── evaluate.py  # #08 self-test on samples/manifest.json: leave-one-out.
+│   ├── make_samples.py  # Build #08 samples/manifest.json.
+│   ├── probe.py  # Few-shot linear probe on Chinese-CLIP features for #08 (ridg
+│   └── train_probe.py  # Train the #08 linear probes on samples/manifest.json and wri
+├── frontend/
+│   └── index.html
+├── logs/
+│   └── 启动日志.log
+├── samples/  （57 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （6 个文件）
+├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
+│   └── test_08.py  # #08: default-off switch, periods across midnight, two-frame 
+├── README.md
+├── cover_model.json
+└── eval_results.json
+```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：Ultralytics YOLO11s-pose / YOLO11m（人体姿态与携带物检测），在本机 CPU 推理，不上传数据
+- 本机模型：Chinese-CLIP ViT-B/16（中文图文比对，INT8 ONNX）+ 本仓库训练的两个线性探针（`cover_model.json`），在本机 CPU 推理，不上传数据
+- 本机模型：Stability AI SD-Turbo（只用于生成带 AI 生成标识的测试图，日常运行不需要），在本机 CPU 推理，不上传数据
+
+**2. 技术来源、数据与许可**
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人体姿态（头部位置）与携带物检测
+- [Chinese-CLIP ViT-B/16](https://github.com/OFA-Sys/Chinese-CLIP)（OFA-Sys，MIT；[HF 权重](https://huggingface.co/OFA-Sys/chinese-clip-vit-base-patch16)）：中文图文向量，转 INT8 ONNX（`tools/export_cnclip.py`）
+- [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo)（Stability AI 非商业研究许可）：生成测试图，每张标“AI生成”
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：戴帽子/墨镜/头盔的真实照片（负样本）
+- [Simuletic Pedestrian-1K](https://huggingface.co/datasets/Simuletic/CCTV-Pedestrian-1K-Person-Attribute-Dataset)（CC BY-NC 4.0，合成 CCTV）：普通行人负样本
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. Yang A. et al. Chinese CLIP: Contrastive Vision-Language Pretraining in Chinese. arXiv:2211.01335, 2022.
+2. Sauer A. et al. Adversarial Diffusion Distillation. 2023（SD-Turbo）.
+3. GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》.
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
+
+<!-- tech:end -->
