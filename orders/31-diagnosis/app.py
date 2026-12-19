@@ -151,6 +151,8 @@ def session_answer(sid: str, body: dict):
         for v in engine.parse_answer(key, text, ans):
             if v not in values:
                 values.append(v)
+        if not values:  # 规则对不上，交给大模型理解原话
+            values = engine.ai_parse_answer(key, text, ans)
     if not values:
         return {"clarify": "这个回答我没能对上选项。请点选最接近的一项，或换个说法（例如：" +
                            "、".join(o["label"] for o in q["options"][:3]) + "）。", "question": q, "elapsed": time.time() - s["started"]}

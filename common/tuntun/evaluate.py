@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 os.environ.setdefault("TUNTUN_SIM_SPEED", "20")
+os.environ.setdefault("TUNTUN_LLM_TALK", "0")  # 批量自测不调大模型改写（每条协议消息都调会很慢），只测规则与协议
 
 from . import credit as creditmod  # noqa: E402
 from . import matching, parse, persona, privacy, protocol  # noqa: E402

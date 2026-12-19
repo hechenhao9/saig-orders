@@ -266,7 +266,7 @@ def stats() -> dict:
             "oldest_open_bad_min": round(max((now - (r["imported_ts"] or r["created_ts"])) / 60 for r in open_bad))
             if open_bad else None,
             "complaint_aspects": sorted(asp.items(), key=lambda kv: -kv[1])[:8],
-            "model": M.state(), "llm": R.llm_available()}
+            "model": M.state(), "llm": R.llm_available(), "llm_model": R._llm().status()["model"]}
 
 
 @router.get("/api/admin/reviews", dependencies=OWN)
@@ -360,7 +360,7 @@ def make_draft(rid: int, body: dict):
         raise HTTPException(404)
     tone = body.get("tone") or "亲切"
     d = None
-    if body.get("use_llm") and R.llm_available():
+    if body.get("use_llm", True) and R.llm_available():  # 配置了大模型就默认由大模型写草稿
         tmpl = R.draft(r["text"], r["label"], tone)["text"]
         facts = "；".join(f"{m['name']}{db.yuan(m['price'])}元：{m['descr']}" for m in db.menu()[:8])
         d = R.llm_draft(r, r["label"], tone, facts, tmpl)

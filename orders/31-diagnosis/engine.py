@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import math
+import json
 import re
 import time
 
@@ -717,19 +718,51 @@ def build_report(answers: dict, settings: dict | None = None, meta: dict | None 
     return report
 
 
+def ai_parse_answer(key: str, text: str, ans: dict) -> list[str]:
+    """规则没对上选项时，让大模型把客户的原话归到选项上（只能从给定选项里选）。"""
+    from saig import llm
+    if not llm.enabled() or not text.strip():
+        return []
+    opts = _opts(key, ans.get("industry"))
+    data = llm.chat_json([
+        {"role": "system", "content": "你是企业 AI 转型诊断顾问，正在电话访谈。把客户的回答归到下面的选项上，"
+                                      f"最多选 {MULTI.get(key, 1)} 个，完全对不上就返回空数组。只输出 JSON：{{\"values\": [\"选项值\"]}}\n"
+                                      f"问题：{question_text(key, ans)}\n选项（值: 含义）：\n" + "\n".join(f"{v}: {lab}" for v, lab in opts)},
+        {"role": "user", "content": text[:300]}], temperature=0, max_tokens=120, order="31", purpose="理解回答")
+    vals = data.get("values") if isinstance(data, dict) else None
+    ok = {v for v, _ in opts}
+    return [v for v in (vals or []) if v in ok][:MULTI.get(key, 1)]
+
+
 def polish(report: dict) -> dict:
-    """Optional: let an LLM rewrite the summary paragraph only. Facts and numbers must be preserved."""
+    """大模型写诊断总结和每个推荐方案的「为什么适合您」：只能用报告里已有的事实和数字，收益承诺和极限词由 guard 拦截。"""
     from saig import llm
     if not llm.enabled():
         report["engine"] = "离线引擎"
         return report
-    src = report["summary"]
-    out = llm.chat([{"role": "system", "content": "你是企业咨询顾问。把下面这段诊断总结改写得更自然、专业，不得增加任何新事实、数字或收益承诺，保持 200 字以内。"},
-                    {"role": "user", "content": src}])
-    nums = set(re.findall(r"\d+(?:\.\d+)?", src))
-    if out and not guard.check(out) and set(re.findall(r"\d+(?:\.\d+)?", out)) <= nums:
-        report["summary"] = out
-        report["engine"] = f"大模型：{llm.status()['model']}（仅润色总结）"
-    else:
-        report["engine"] = "离线引擎"
+    facts = {"公司": report.get("company"), "行业": report.get("industry_label"), "规模与现状": report.get("profile"),
+             "成熟度": report.get("maturity", {}).get("level") if isinstance(report.get("maturity"), dict) else None,
+             "原始总结": report["summary"], "访谈记录": [t.get("a") for t in report.get("transcript") or []],
+             "推荐": [{"rank": r["rank"], "name": r["name"], "why": r["why"], "solves": r["solves"], "mvp": r["mvp"]}
+                    for r in report["recs"]]}
+    evidence = json.dumps(facts, ensure_ascii=False) + json.dumps(report.get("pricing", {}), ensure_ascii=False)
+    data = llm.chat_json([
+        {"role": "system", "content": "你是资深企业 AI 转型顾问，为客户写诊断报告。只能使用给定资料里的事实和数字，"
+                                      "不得承诺任何收益、效率提升百分比或成本节省，不用“最”“第一”“保证”等词。输出 JSON："
+                                      "{\"summary\": \"给老板看的诊断总结，200字内，先结论后建议\", "
+                                      "\"fit\": {\"1\": \"第1个推荐为什么适合这家公司，结合访谈原话，60字内\", \"2\": \"…\", \"3\": \"…\"}}"},
+        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}], temperature=0.4, max_tokens=900,
+        order="31", purpose="写诊断报告")
+    used = False
+    if isinstance(data, dict):
+        sm = str(data.get("summary") or "").strip()
+        if sm and not guard.check(sm) and llm.numbers_supported(sm, evidence):
+            report["summary_rule"], report["summary"], used = report["summary"], sm, True
+        fit = data.get("fit") if isinstance(data.get("fit"), dict) else {}
+        for r in report["recs"]:
+            f = str(fit.get(str(r["rank"])) or "").strip()
+            if f and not guard.check(f) and llm.numbers_supported(f, evidence):
+                r["fit_ai"] = f
+                used = True
+    report["engine"] = f"大模型：{llm.status()['model']}（总结与适配说明；评分、方案与报价由规则计算）" if used else "离线引擎"
     return report

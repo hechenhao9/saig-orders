@@ -182,31 +182,40 @@ def classify_style(text: str) -> str:
 
 
 # ---------------------------------------------------------------- 可选：模型改写
+_cache: dict = {}
+
+
+def _llm():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from saig import llm  # noqa: PLC0415
+    return llm
+
+
 def llm_enabled() -> bool:
-    return bool(os.environ.get("TUNTUN_LLM_BASE") and os.environ.get("TUNTUN_LLM_MODEL"))
+    return _llm().enabled()
 
 
 def polish(text: str, persona: str, redact=None) -> tuple[str, str]:
-    """返回 (文本, 来源)。来源为 template 或 llm。"""
-    if not llm_enabled():
+    """大模型按豚豚性格把模板话说得更像真人。数字不能变、性格检验要过、隐私再过一遍，否则用模板。返回 (文本, 来源)。"""
+    llm = _llm()
+    if not llm.enabled() or os.environ.get("TUNTUN_LLM_TALK") == "0":
         return text, "template"
-    try:
-        req = urllib.request.Request(
-            os.environ["TUNTUN_LLM_BASE"].rstrip("/") + "/chat/completions",
-            data=json.dumps({
-                "model": os.environ["TUNTUN_LLM_MODEL"], "temperature": 0.7, "max_tokens": 120,
-                "messages": [
-                    {"role": "system", "content": f"你是校园互助小助手“{PERSONAS[persona]['label']}”，性格：{PERSONAS[persona]['desc']}。"
-                                                  "把用户给的一句话换个自然的说法，保持原意和全部数字不变，不要添加任何新信息，只输出改写后的一句话。"},
-                    {"role": "user", "content": text}],
-            }).encode(),
-            headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("TUNTUN_LLM_KEY", "")})
-        out = json.loads(urllib.request.urlopen(req, timeout=6).read())["choices"][0]["message"]["content"].strip()
-    except Exception:
+    hit = _cache.get((text, persona))
+    if hit:
+        return hit
+    out = llm.chat([
+        {"role": "system", "content": f"你是校园互助小助手“{PERSONAS[persona]['label']}”，性格：{PERSONAS[persona]['desc']}。"
+                                      "把用户给的一句话换个自然的说法，保持原意和全部数字不变，不要添加任何新信息，只输出改写后的一句话。"},
+        {"role": "user", "content": text}], temperature=0.7, max_tokens=120, timeout=8, order="11-16", purpose="豚豚说话")
+    if not out:
         return text, "template"
     nums = re.findall(r"\d+(?:\.\d+)?", text)
     if any(n not in out for n in nums) or len(out) > 200 or classify_style(out) != persona:
         return text, "template"
     if redact:
         out = redact(out)
+    if len(_cache) < 2000:
+        _cache[(text, persona)] = (out, "llm")
     return out, "llm"

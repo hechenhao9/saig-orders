@@ -377,13 +377,16 @@ class Hub:
 
     # ================================================================ #11 一句话 → 任务卡
     def say_to_tuntun(self, sid, text) -> dict:
+        pre = None
+        if not privacy.analyze(text)["topics"]:  # 大模型理解放在锁外，别让其他同学的消息排队等它
+            pre = parse.ai_parse(text, self.students[sid]["building"], self.now())
         with self.lock:
             st = self.students[sid]
             a = privacy.analyze(text)
             if a["topics"]:
                 self.audit("intercept", sid, reason="sensitive_self", topics=a["topics"])
                 return {"reply": persona.say("refuse_topic", st["persona"]), "task": None}
-            card = parse.parse(text, st["building"], self.now())
+            card = pre or parse.parse(text, st["building"], self.now())
             per_txn, _ = self.ledger.limits_for(sid, st["limits"])
             if card["fee"] > per_txn:
                 card["fee"] = per_txn

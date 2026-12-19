@@ -5,7 +5,8 @@
     2. 环境变量 SAIG_LLM_PROVIDER / SAIG_LLM_API_KEY / SAIG_LLM_MODEL / SAIG_LLM_BASE_URL
        / SAIG_LLM_VISION_MODEL / SAIG_LLM_IMAGE_MODEL
 
-支持任何 OpenAI 兼容接口：智谱 GLM、DeepSeek、通义千问、Kimi、硅基流动、豆包、本机 Ollama。
+默认用比赛方统一接口 https://llm.markyin.com/v1（Qwen / DeepSeek / Kimi / GLM / 通义万相）。
+也支持任何 OpenAI 兼容接口：智谱 GLM、DeepSeek、通义千问、Kimi、硅基流动、豆包、本机 Ollama。
 
 设计原则：
     - 大模型负责理解和表达（听懂顾客的话、写回复、讲故事、出方案文字）；
@@ -30,6 +31,9 @@ ENV_FILE = ROOT / "llm.env"
 LOG_FILE = ROOT / "data" / "ai_calls.jsonl"
 
 PROVIDERS: dict[str, dict] = {
+    # 比赛方统一接口（阿里云百炼 Token Plan 团队版）：https://llm.markyin.com/saig/
+    "saig": {"name": "SAIG 比赛接口", "base": "https://llm.markyin.com/v1", "model": "qwen3.8-flash",
+             "vision": "qwen3.8-flash", "image": "qwen-image-2.0", "signup": "https://llm.markyin.com/saig/"},
     "zhipu": {"name": "智谱 GLM", "base": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-flash",
               "vision": "glm-4v-flash", "image": "cogview-3-flash", "signup": "https://open.bigmodel.cn/usercenter/apikeys"},
     "deepseek": {"name": "DeepSeek", "base": "https://api.deepseek.com", "model": "deepseek-chat",
@@ -89,6 +93,8 @@ def config() -> dict:
             vals.setdefault("SAIG_LLM_API_KEY", os.environ.get(pre + "API_KEY") or os.environ.get(pre + "KEY", ""))
             vals.setdefault("SAIG_LLM_MODEL", os.environ.get(pre + "MODEL", ""))
     prov = vals.get("SAIG_LLM_PROVIDER") or _guess_provider(vals.get("SAIG_LLM_BASE_URL", ""))
+    if not prov and vals.get("SAIG_LLM_API_KEY", "").startswith("sk-cnact-"):
+        prov = "saig"
     p = PROVIDERS.get(prov, PROVIDERS["custom"])
     return {
         "provider": prov,
@@ -211,8 +217,10 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
     c = config()
     use = model or _resolved_model.get("chat") or c["model"]
     body = {"model": use, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
-    if json_mode and c["provider"] in ("deepseek", "qwen", "zhipu", "kimi"):
+    if json_mode and c["provider"] in ("deepseek", "qwen", "zhipu", "kimi", "saig"):
         body["response_format"] = {"type": "json_object"}
+    if c["provider"] in ("saig", "qwen") and re.match(r"qwen3", use):
+        body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen3 的思考模式
     t0 = time.time()
     for attempt in range(2):
         try:
@@ -228,8 +236,9 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
                 if alt and alt != body["model"]:
                     _resolved_model["chat"] = body["model"] = alt
                     continue
-            if attempt == 0 and "response_format" in body and "400" in err:
-                body.pop("response_format")
+            if attempt == 0 and ("response_format" in body or "enable_thinking" in body) and "400" in err:
+                body.pop("response_format", None)
+                body.pop("enable_thinking", None)
                 continue
             _log(order, purpose, body["model"], int((time.time() - t0) * 1000), False, err)
             return None
@@ -300,6 +309,8 @@ def image(prompt: str, size: str = "1024x1024", order: str = "", purpose: str = 
     body = {"model": c["image"], "prompt": prompt}
     if c["provider"] == "siliconflow":
         body.update(image_size=size, batch_size=1)
+    elif c["provider"] == "saig":
+        body.update(n=1, stream=False, response_format="url")
     else:
         body["size"] = size
     t0 = time.time()

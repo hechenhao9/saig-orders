@@ -141,3 +141,62 @@ def parse(text: str, home: str, now: datetime) -> dict:
         "deadline": deadline.isoformat(timespec="minutes"), "fee": round(fee, 1),
         "notes": notes, "distance_m": world.walk(pickup, dropoff), "assumed": assumed, "source": t,
     }
+
+
+TYPES = ("带饭", "取快递", "打印", "代买")
+
+
+def ai_parse(text: str, home: str, now: datetime) -> dict:
+    """大模型理解主人的一句话：规则先整理任务卡，规则只能猜（地点、类型、东西）的字段交给大模型从校园地点表里选。
+
+    大模型只能从地点表 / 类型表里选；跑腿费数字必须出现在原话里；其余（距离、截止时间、上限）仍由规则算。
+    """
+    card = parse(text, home, now)
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from saig import llm  # noqa: PLC0415
+
+    if not llm.enabled():
+        return card
+    nodes = list(world.NODES)
+    data = llm.chat_json([
+        {"role": "system", "content": "你是校园互助智能体“豚豚”，把主人的一句话整理成跑腿任务卡。"
+                                      f"校园地点只能从这些里选：{'、'.join(nodes)}（宿舍楼是 1栋…8栋，主人住 {home}）。"
+                                      f"类型只能是：{'、'.join(TYPES)}。原话没说的填 null。只输出 JSON："
+                                      "{\"type\": \"类型\", \"item\": \"要带/买/取的东西，10字内\", \"pickup\": \"取货地点\", "
+                                      "\"dropoff\": \"送达地点（没说就是主人宿舍）\", \"fee\": 原话里给的跑腿费数字或null, \"notes\": \"口味等备注\"}"},
+        {"role": "user", "content": text[:200]}], temperature=0, max_tokens=200, order="11", purpose="理解求助")
+    if not isinstance(data, dict):
+        return card
+    changed = []
+    if data.get("type") in TYPES and data["type"] != card["type"]:
+        card["type"] = data["type"]
+        changed.append("type")
+    for k in ("pickup", "dropoff"):
+        v = data.get(k)
+        if v in world.NODES and v != card[k] and k in card["assumed"]:
+            card[k] = v
+            card["assumed"] = [a for a in card["assumed"] if a != k]
+            changed.append(k)
+    it = str(data.get("item") or "").strip()[:12]
+    if it and it != card["item"] and any(ch in text for ch in it):
+        card["item"] = it
+        changed.append("item")
+    try:
+        fee = float(data.get("fee")) if data.get("fee") is not None else None
+    except (TypeError, ValueError):
+        fee = None
+    if fee and "fee" in card["assumed"] and (f"{fee:g}" in text):
+        card["fee"] = round(fee, 1)
+        card["assumed"].remove("fee")
+        changed.append("fee")
+    nt = str(data.get("notes") or "").strip()[:30]
+    if nt and not card["notes"] and all(w in text for w in re.findall(r"[\u4e00-\u9fa5]{2,}", nt)[:3]):
+        card["notes"] = nt
+    if changed and ("pickup" in changed or "dropoff" in changed):
+        card["handoff"] = f"{card['dropoff']}楼下" if card["dropoff"] in world.DORMS else card["dropoff"]
+        card["distance_m"] = world.walk(card["pickup"], card["dropoff"])
+    card["ai"] = {"model": llm.status()["model"], "changed": changed}
+    return card
