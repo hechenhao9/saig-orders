@@ -33,7 +33,7 @@ body{background:#efe9df}
 .simtag{font-size:11px;color:#8a6d00;background:#fff6dd;border-radius:6px;padding:0 5px}
 </style></head><body>
 <div class="phone"><div class="hd" id="hd"></div><div class="body" id="body"></div>
-<div class="composer" id="composer"><div class="chips" id="chips"></div><form id="f"><input id="say" placeholder="对豚豚说，比如：谁能帮我带份饭" autocomplete="off"><button class="btn pri">发送</button></form></div>
+<div class="composer" id="composer"><div class="chips" id="chips"></div><form id="f"><button type="button" class="btn" id="mic" title="按一下说话，说完自动停" aria-label="语音说出需求" style="display:none">🎤</button><input id="say" placeholder="对豚豚说，比如：谁能帮我带份饭" autocomplete="off"><button class="btn pri">发送</button></form></div>
 <div class="tabs" id="tabs"></div></div>
 <script>
 const Q = new URLSearchParams(location.search); const AS = Q.get('as') || 'lin';
@@ -70,6 +70,23 @@ function rChat() {
   $('#chips').innerHTML = EX.map(e => `<span>${esc(e.slice(0, 16))}…</span>`).join('');
   $$('#chips span').forEach((s, i) => s.onclick = () => { $('#say').value = EX[i]; $('#say').focus() });
 }
+// 语音派单：浏览器自带语音识别（Chrome / Edge / 安卓、iOS Safari），识别结果填进输入框，主人看一眼再发送
+(() => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('#mic');
+  if (!Rec || !mic) return;
+  mic.style.display = '';
+  let r = null;
+  mic.onclick = () => {
+    if (r) { r.stop(); return; }
+    r = new Rec(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 1;
+    const before = $('#say').value;
+    mic.textContent = '⏺'; mic.classList.add('pri'); $('#say').placeholder = '正在听…说完停一下';
+    r.onresult = ev => { $('#say').value = before + [...ev.results].map(x => x[0].transcript).join(''); };
+    r.onerror = ev => { if (ev.error === 'not-allowed') alert('请允许浏览器使用麦克风'); };
+    r.onend = () => { r = null; mic.textContent = '🎤'; mic.classList.remove('pri'); $('#say').placeholder = '对豚豚说，比如：谁能帮我带份饭'; $('#say').focus(); };
+    r.start();
+  };
+})();
 $('#f').onsubmit = async e => {
   e.preventDefault(); const t = $('#say').value.trim(); if (!t) return; $('#say').value = '';
   CHAT.push({me: 1, t}); saveChat(); render();

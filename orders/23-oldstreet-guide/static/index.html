@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
+<script>if(localStorage.night==="1"||(localStorage.night==null&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("night")</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,6 +20,7 @@
     <a href="/plates" id="n-plate">二维码牌</a>
     <a href="/admin" id="n-gap">资料缺口</a>
     <span class="lang"><button data-l="zh" class="on">中文</button><button data-l="en">EN</button></span>
+    <button class="nightbtn" id="nightbtn" title="夜间模式 / Night mode" aria-label="夜间模式">🌙</button>
   </nav>
 </header>
 <div class="wrap">
@@ -57,5 +59,6 @@
 </div>
 <footer id="foot">史实均摘自政府公布名录、政府网站、地方文史资料和官方媒体，出处见每句右上角编号；系统不生成、不推测史实。</footer>
 <script src="/static/app.js"></script>
+<script>document.getElementById("nightbtn").addEventListener("click",()=>{const on=document.documentElement.classList.toggle("night");localStorage.night=on?"1":"0";document.getElementById("nightbtn").textContent=on?"☀️":"🌙"});if(document.documentElement.classList.contains("night"))document.getElementById("nightbtn").textContent="☀️";</script>
 </body>
 </html>

@@ -113,3 +113,13 @@ table.t th{background:var(--paper2);font-weight:600}
 html[lang=en] .serif{letter-spacing:0!important}
 html[lang=en] .hero h2{font-size:25px}
 html[lang=en] header.top h1{font-size:20px}
+/* 夜间模式：晚上在老街户外看屏不刺眼（右上角 🌙 切换，记住选择） */
+html.night{--paper:#1b1714;--paper2:#2a231e;--card:#241e1a;--ink:#efe6d8;--mute:#b3a596;--line:#3d332b;
+--brick:#c9634f;--brick2:#8f3f31;--brickbg:#3a241f;--ok:#7fb08a;--okbg:#20302a;--gold:#d6aa5c}
+html.night body{background:var(--paper)}
+html.night .bcard.sel{background:#2d241f}
+html.night img{filter:brightness(.88)}
+.nightbtn{background:transparent;color:#fff8ee;border:1px solid rgba(255,248,238,.6);border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:14px}
+html.night button.btn:not(.primary),html.night .chips button{background:var(--card);color:var(--ink);border-color:var(--line)}
+html.night .a.refuse{background:var(--paper2);color:var(--ink)}
+html.night .lang button.on{background:#efe6d8;color:#8f3f31}
