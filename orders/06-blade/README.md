@@ -90,9 +90,10 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/06-blade/` 共 5 次提交（12-19 04:08 至 12-19 04:32，UTC 时间），完整记录 `git log -- orders/06-blade`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/06-blade/` 共 6 次提交（12-19 04:08 至 12-19 04:46，UTC 时间），完整记录 `git log -- orders/06-blade`。
 - **最近提交**：
 
+  - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
   - `9154aa1` 12-19 04:32　公安题：启动钩子改用 router.on_startup（日志无弃用警告）；主题按钮统一用 theme.js（Alt+T，与其他题共用记忆）；#10 深色样式；
   - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明

@@ -85,15 +85,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/27-quote-check/`、`common/fengniao/` 共 16 次提交（12-18 15:25 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/27-quote-check common/fengniao`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/27-quote-check/`、`common/fengniao/` 共 17 次提交（12-18 15:25 至 12-19 04:46，UTC 时间），完整记录 `git log -- orders/27-quote-check common/fengniao`。
 - **最近提交**：
 
+  - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
   - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `b0740d4` 12-19 04:13　#34 语音指令没听懂时由大模型从固定操作清单里理解；#27 AI 写整改说明
   - `bdc02af` 12-19 04:09　#26–#29 蜂鸟项目数据改存 SQLite（data/fengniao/fengniao.db，WAL）：projects 表 + project_log 
-  - `fa3783d` 12-19 04:09　#28 看图大模型给现场照片第二意见；#18 记账解析改用统一大模型接口
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 15 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。

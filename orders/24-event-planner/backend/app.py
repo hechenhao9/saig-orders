@@ -346,6 +346,25 @@ def ev_checkin(eid: int, body: dict, x_admin_key: str = Header(None)):
     return STORE.checkin(eid, str(body.get("code", "")))
 
 
+def decode_qr(cv2, img) -> str:
+    """多策略解码：原图 → 灰度二值化 → 放大 2 倍；OpenCV 新版另试 Aruco 版检测器。摄像头画面模糊、光线差时更稳。"""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    big = cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    detectors = [cv2.QRCodeDetector()]
+    if hasattr(cv2, "QRCodeDetectorAruco"):
+        detectors.append(cv2.QRCodeDetectorAruco())
+    for det in detectors:
+        for frame in (img, bw, big):
+            try:
+                txt, _pts, _ = det.detectAndDecode(frame)
+            except cv2.error:
+                continue
+            if txt:
+                return txt
+    return ""
+
+
 @app.post("/api/ev/{eid}/scan")
 async def ev_scan(eid: int, request: Request, x_admin_key: str = Header(None)):
     """签到台摄像头的一帧（JPEG）→ 本机 OpenCV 解二维码 → 签到。不保存图像。"""
@@ -357,7 +376,7 @@ async def ev_scan(eid: int, request: Request, x_admin_key: str = Header(None)):
     img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         return {"ok": False, "found": False}
-    txt, _pts, _ = cv2.QRCodeDetector().detectAndDecode(img)
+    txt = decode_qr(cv2, img)
     if not txt:
         return {"ok": False, "found": False}
     return {"found": True, "raw": txt, **STORE.checkin(eid, txt)}
