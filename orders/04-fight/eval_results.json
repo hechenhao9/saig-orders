@@ -1,0 +1,77 @@
+{
+ "generated": "2026-12-19 05:28",
+ "cv": {
+  "threshold": 0.5,
+  "recall": "112/115 = 97.4%",
+  "hard_negative_fp": "1/260 = 0.4%",
+  "all_negative_fp": "1/590 = 0.2%",
+  "per_category": {
+   "AI生成·打架": "10/12",
+   "AI生成·打闹": "0/4",
+   "AI生成·拥抱": "1/4",
+   "AI生成·正常": "0/4",
+   "AI生成·表演": "0/4",
+   "AI生成·跳舞": "0/4",
+   "COCO 多人照片": "0/250",
+   "HMDB·cartwheel": "0/30",
+   "HMDB·clap": "0/30",
+   "HMDB·fencing": "0/30",
+   "HMDB·hug": "0/30",
+   "HMDB·kiss": "0/30",
+   "HMDB·shake_hands": "0/30",
+   "HMDB·somersault": "0/30",
+   "HMDB·sword_exercise": "0/30",
+   "Pedestrian-1K 行人": "0/80",
+   "Simuletic 打斗姿态": "102/103"
+  },
+  "curve": [
+   {
+    "threshold": 0.3,
+    "recall": "114/115 = 99.1%",
+    "hard_negative_fp": "3/260 = 1.2%",
+    "all_negative_fp": "3/590 = 0.5%"
+   },
+   {
+    "threshold": 0.4,
+    "recall": "114/115 = 99.1%",
+    "hard_negative_fp": "1/260 = 0.4%",
+    "all_negative_fp": "1/590 = 0.2%"
+   },
+   {
+    "threshold": 0.5,
+    "recall": "112/115 = 97.4%",
+    "hard_negative_fp": "1/260 = 0.4%",
+    "all_negative_fp": "1/590 = 0.2%"
+   },
+   {
+    "threshold": 0.6,
+    "recall": "110/115 = 95.7%",
+    "hard_negative_fp": "1/260 = 0.4%",
+    "all_negative_fp": "1/590 = 0.2%"
+   },
+   {
+    "threshold": 0.7,
+    "recall": "109/115 = 94.8%",
+    "hard_negative_fp": "0/260 = 0.0%",
+    "all_negative_fp": "0/590 = 0.0%"
+   }
+  ]
+ },
+ "trained_on": "705 张：正例 115，负例 590（l2=0.2）",
+ "data": "Simuletic CCTV 打斗姿态（CC BY 4.0）、SD-Turbo 生成图（标“AI生成”）、HMDB51 拥抱/亲吻/握手/鼓掌/剑术/击剑/侧手翻/空翻（CC BY 4.0）、COCO val2017 多人照片、Pedestrian-1K 行人；未使用 RWF-2000 等真实监控视频",
+ "cross_domain": {
+  "name": "跨域检验：训练时不放任何 SD-Turbo 生成图，再给这些图打分",
+  "threshold": 0.5,
+  "recall": "4/12 = 33.3%",
+  "hard_negative_fp": "0/20 = 0.0%",
+  "all_negative_fp": "0/20 = 0.0%",
+  "per_category": {
+   "AI生成·打架": "4/12",
+   "AI生成·打闹": "0/4",
+   "AI生成·拥抱": "0/4",
+   "AI生成·正常": "0/4",
+   "AI生成·表演": "0/4",
+   "AI生成·跳舞": "0/4"
+  }
+ }
+}

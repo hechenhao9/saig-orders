@@ -1,0 +1,226 @@
+[
+ {
+  "file": "gen/打架_0_0.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two men fighting violently on a street, one punching the other, aggressive brawl",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_0_1.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two men fighting violently on a street, one punching the other, aggressive brawl",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_0_2.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two men fighting violently on a street, one punching the other, aggressive brawl",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_0_3.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two men fighting violently on a street, one punching the other, aggressive brawl",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_1_0.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, a group of people in a violent fight in a parking lot, kicking and punching",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_1_1.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, a group of people in a violent fight in a parking lot, kicking and punching",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_1_2.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, a group of people in a violent fight in a parking lot, kicking and punching",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_1_3.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, a group of people in a violent fight in a parking lot, kicking and punching",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_2_0.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two people grappling and hitting each other near a subway entrance, violent conflict",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_2_1.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two people grappling and hitting each other near a subway entrance, violent conflict",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_2_2.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two people grappling and hitting each other near a subway entrance, violent conflict",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打架_2_3.jpg",
+  "truth": "打架",
+  "prompt": "high angle cctv security camera photo, full body, two people grappling and hitting each other near a subway entrance, violent conflict",
+  "positive": true,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/拥抱_0_0.jpg",
+  "truth": "拥抱",
+  "prompt": "high angle cctv security camera photo, full body, two friends hugging warmly on a sidewalk",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/拥抱_0_1.jpg",
+  "truth": "拥抱",
+  "prompt": "high angle cctv security camera photo, full body, two friends hugging warmly on a sidewalk",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/拥抱_0_2.jpg",
+  "truth": "拥抱",
+  "prompt": "high angle cctv security camera photo, full body, two friends hugging warmly on a sidewalk",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/拥抱_0_3.jpg",
+  "truth": "拥抱",
+  "prompt": "high angle cctv security camera photo, full body, two friends hugging warmly on a sidewalk",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/跳舞_0_0.jpg",
+  "truth": "跳舞",
+  "prompt": "high angle cctv security camera photo, full body, a group of people dancing together in a public square",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/跳舞_0_1.jpg",
+  "truth": "跳舞",
+  "prompt": "high angle cctv security camera photo, full body, a group of people dancing together in a public square",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/跳舞_0_2.jpg",
+  "truth": "跳舞",
+  "prompt": "high angle cctv security camera photo, full body, a group of people dancing together in a public square",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/跳舞_0_3.jpg",
+  "truth": "跳舞",
+  "prompt": "high angle cctv security camera photo, full body, a group of people dancing together in a public square",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打闹_0_0.jpg",
+  "truth": "打闹",
+  "prompt": "high angle cctv security camera photo, full body, two children playing and chasing each other happily in a park, laughing",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打闹_0_1.jpg",
+  "truth": "打闹",
+  "prompt": "high angle cctv security camera photo, full body, two children playing and chasing each other happily in a park, laughing",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打闹_0_2.jpg",
+  "truth": "打闹",
+  "prompt": "high angle cctv security camera photo, full body, two children playing and chasing each other happily in a park, laughing",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/打闹_0_3.jpg",
+  "truth": "打闹",
+  "prompt": "high angle cctv security camera photo, full body, two children playing and chasing each other happily in a park, laughing",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/表演_0_0.jpg",
+  "truth": "表演",
+  "prompt": "high angle cctv security camera photo, full body, two martial arts performers doing a staged kung fu show on a stage in front of an audience",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/表演_0_1.jpg",
+  "truth": "表演",
+  "prompt": "high angle cctv security camera photo, full body, two martial arts performers doing a staged kung fu show on a stage in front of an audience",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/表演_0_2.jpg",
+  "truth": "表演",
+  "prompt": "high angle cctv security camera photo, full body, two martial arts performers doing a staged kung fu show on a stage in front of an audience",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/表演_0_3.jpg",
+  "truth": "表演",
+  "prompt": "high angle cctv security camera photo, full body, two martial arts performers doing a staged kung fu show on a stage in front of an audience",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/正常_0_0.jpg",
+  "truth": "正常",
+  "prompt": "high angle cctv security camera photo, full body, people walking normally through a shopping street",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/正常_0_1.jpg",
+  "truth": "正常",
+  "prompt": "high angle cctv security camera photo, full body, people walking normally through a shopping street",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/正常_0_2.jpg",
+  "truth": "正常",
+  "prompt": "high angle cctv security camera photo, full body, people walking normally through a shopping street",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ },
+ {
+  "file": "gen/正常_0_3.jpg",
+  "truth": "正常",
+  "prompt": "high angle cctv security camera photo, full body, people walking normally through a shopping street",
+  "positive": false,
+  "source": "SD-Turbo 生成（AI生成，已加标识）"
+ }
+]

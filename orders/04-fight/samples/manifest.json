@@ -1,0 +1,399 @@
+{
+ "images": [
+  {
+   "file": "sim/aggressive_pose_1.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_2.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_3.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_4.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_5.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_6.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_7.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_8.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_9.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_10.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_11.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_12.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_13.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_14.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_15.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "sim/aggressive_pose_16.jpg",
+   "truth": "打架",
+   "source": "Simuletic CCTV 打斗姿态（合成，CC BY 4.0）"
+  },
+  {
+   "file": "gen/打架_0_0.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_0_1.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_0_2.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_0_3.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_1_0.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_1_1.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_1_2.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_1_3.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_2_0.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_2_1.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_2_2.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打架_2_3.jpg",
+   "truth": "打架",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/拥抱_0_0.jpg",
+   "truth": "拥抱",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/拥抱_0_1.jpg",
+   "truth": "拥抱",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/拥抱_0_2.jpg",
+   "truth": "拥抱",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/拥抱_0_3.jpg",
+   "truth": "拥抱",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/跳舞_0_0.jpg",
+   "truth": "跳舞",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/跳舞_0_1.jpg",
+   "truth": "跳舞",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/跳舞_0_2.jpg",
+   "truth": "跳舞",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/跳舞_0_3.jpg",
+   "truth": "跳舞",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打闹_0_0.jpg",
+   "truth": "打闹",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打闹_0_1.jpg",
+   "truth": "打闹",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打闹_0_2.jpg",
+   "truth": "打闹",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/打闹_0_3.jpg",
+   "truth": "打闹",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/表演_0_0.jpg",
+   "truth": "表演",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/表演_0_1.jpg",
+   "truth": "表演",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/表演_0_2.jpg",
+   "truth": "表演",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/表演_0_3.jpg",
+   "truth": "表演",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/正常_0_0.jpg",
+   "truth": "正常",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/正常_0_1.jpg",
+   "truth": "正常",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/正常_0_2.jpg",
+   "truth": "正常",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/正常_0_3.jpg",
+   "truth": "正常",
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "hmdb/hug__Free_Hugs_-_Gratis_umarmung_hug_u_cm_np2_le_med_12.jpg",
+   "truth": "拥抱",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/hug__Free_Hugs_-_Paris_www_calins-gratuits_com_hug_u_cm_np2_ba_med_6.jpg",
+   "truth": "拥抱",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/hug__Awards_Ceremony_hug_u_cm_np2_le_med_0.jpg",
+   "truth": "拥抱",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/kiss__TVs_Best_Kisses_Top_50-_(40_to_31)_kiss_h_cm_np2_le_goo_8.jpg",
+   "truth": "亲吻",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/kiss__Hangingbyamomentfavoritekisses_kiss_u_cm_np2_ri_med_1.jpg",
+   "truth": "亲吻",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/kiss__Best_kisses_kiss_h_cm_np2_le_goo_7.jpg",
+   "truth": "亲吻",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/shake_hands__Jay_Leno_@_David_Letterman_shake_hands_f_cm_np2_le_med_0.jpg",
+   "truth": "握手",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/shake_hands__40_Trofeo_S_A_R__Princesa_Sofia_Price_Giving_Ceremony_shake_hands_u_cm_np2_le_med_1.jpg",
+   "truth": "握手",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/shake_hands__Prize_Giving_Ceremony_1_shake_hands_f_cm_np2_le_med_1.jpg",
+   "truth": "握手",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/fencing__Rapier_and_Rotella_(Shield)_Second_Bout_Nick_vs__Gareth_fencing_f_cm_np2_ri_bad_3.jpg",
+   "truth": "击剑表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/fencing__Stage_Combat_Rapier_and_Dagger_fencing_f_cm_np2_le_bad_1.jpg",
+   "truth": "击剑表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/fencing__Rapier_and_Rotella_(Shield)_Second_Bout_Nick_vs__Gareth_fencing_f_cm_np2_ri_bad_5.jpg",
+   "truth": "击剑表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/sword_exercise__Takeda_Ryu_Iaido_-_Batto_Giri_sword_exercise_f_nm_np1_le_bad_2.jpg",
+   "truth": "剑术表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/sword_exercise__Blade_Of_Fury_-_Scene_1_sword_exercise_f_nm_np1_ri_med_1.jpg",
+   "truth": "剑术表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/sword_exercise__Kuroda_Sensei_Iai_do_sword_exercise_f_cm_np1_le_bad_3.jpg",
+   "truth": "剑术表演",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/cartwheel__Beim_Radschlag_Hose_gerissen_(Nick)_xD_cartwheel_f_cm_np1_ri_med_0.jpg",
+   "truth": "侧手翻",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/cartwheel__Gymnastics_-_How_to_Do_a_Perfect_Cartwheel_cartwheel_f_cm_np1_ri_med_0.jpg",
+   "truth": "侧手翻",
+   "source": "HMDB51（CC BY 4.0）"
+  },
+  {
+   "file": "hmdb/cartwheel__Handstandk_nig_cartwheel_f_cm_np1_le_med_0.jpg",
+   "truth": "侧手翻",
+   "source": "HMDB51（CC BY 4.0）"
+  }
+ ],
+ "sequences": [
+  {
+   "name": "① 地铁通道：正常→冲突→散开",
+   "files": [
+    "ped/ped_193_img2.jpg",
+    "ped/ped_17_img2.jpg",
+    "ped/ped_148_img2.jpg",
+    "ped/ped_25_img2.jpg",
+    "ped/ped_182_img2.jpg",
+    "ped/ped_35_img2.jpg",
+    "sim/aggressive_pose_2.jpg",
+    "sim/aggressive_pose_3.jpg",
+    "sim/aggressive_pose_4.jpg",
+    "sim/aggressive_pose_5.jpg",
+    "ped/ped_126_img2.jpg",
+    "ped/ped_61_img2.jpg",
+    "ped/ped_46_img2.jpg",
+    "ped/ped_84_img2.jpg",
+    "ped/ped_180_img2.jpg",
+    "ped/ped_102_img2.jpg"
+   ]
+  },
+  {
+   "name": "② 停车场：短暂推搡后结束",
+   "files": [
+    "ped/ped_148_img2.jpg",
+    "ped/ped_25_img2.jpg",
+    "ped/ped_182_img2.jpg",
+    "ped/ped_35_img2.jpg",
+    "ped/ped_126_img2.jpg",
+    "ped/ped_61_img2.jpg",
+    "sim/aggressive_pose_6.jpg",
+    "sim/aggressive_pose_7.jpg",
+    "sim/aggressive_pose_8.jpg",
+    "ped/ped_46_img2.jpg",
+    "ped/ped_84_img2.jpg",
+    "ped/ped_180_img2.jpg",
+    "ped/ped_102_img2.jpg",
+    "ped/ped_125_img2.jpg",
+    "ped/ped_37_img2.jpg"
+   ]
+  },
+  {
+   "name": "③ 广场：拥抱、跳舞、打闹（不应提示）",
+   "files": [
+    "ped/ped_193_img2.jpg",
+    "ped/ped_17_img2.jpg",
+    "ped/ped_148_img2.jpg",
+    "gen/拥抱_0_0.jpg",
+    "gen/拥抱_0_1.jpg",
+    "gen/拥抱_0_2.jpg",
+    "gen/拥抱_0_3.jpg",
+    "gen/跳舞_0_0.jpg",
+    "gen/跳舞_0_1.jpg",
+    "gen/跳舞_0_2.jpg",
+    "gen/跳舞_0_3.jpg",
+    "gen/打闹_0_0.jpg",
+    "gen/打闹_0_1.jpg",
+    "ped/ped_25_img2.jpg",
+    "ped/ped_182_img2.jpg",
+    "ped/ped_35_img2.jpg"
+   ]
+  }
+ ],
+ "note": "连续抓拍为不同图片拼接的示意序列；Pedestrian-1K（Simuletic，CC BY-NC 4.0）作正常画面"
+}

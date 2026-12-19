@@ -1,0 +1,103 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#04 打架斗殴识别</title><link rel="stylesheet" href="/common/saig.css">
+<style>
+.banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:12px;padding:12px 18px;margin-bottom:12px;color:#fff;background:#6b7280}
+.banner.hit{background:var(--red)}.banner.ok{background:var(--green)}.banner .big{font-size:22px;font-weight:800}
+.banner .tag2{margin-left:auto;background:rgba(0,0,0,.18);border-radius:999px;padding:4px 12px;font-size:12px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}.view img{max-width:100%;max-height:560px;display:block;margin:auto;border-radius:8px}
+.meter{height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:6px 0}.meter i{display:block;height:100%}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs figure{margin:0;text-align:center;font-size:11px;color:var(--mute)}.thumbs img{height:66px;cursor:pointer}
+.sc{display:grid;grid-template-columns:80px 1fr 40px;gap:6px;align-items:center;font-size:12px;margin:3px 0}.sc b{height:8px;border-radius:4px;background:#93c5fd;display:block}
+.seqs button{margin:3px}.tl{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin:8px 0;position:relative}
+.tl i{flex:1;background:#93c5fd;border-radius:2px 2px 0 0;position:relative}.tl i.h{background:#ef4444}.tl i.a::after{content:"▲";position:absolute;top:-16px;left:50%;transform:translateX(-50%);color:#ef4444;font-size:11px}
+.tl .thr{position:absolute;left:0;right:0;border-top:1px dashed #ef4444}
+.strip img{width:100%;border-radius:8px;margin-top:6px}.y{color:var(--red);font-weight:700}.n{color:var(--green)}
+@media (max-width:640px){.view{grid-template-columns:1fr}.banner .big{font-size:18px;width:100%}.banner .tag2{margin-left:0}}
+</style><script src="/common/theme.js"></script></head><body>
+<header><h1>#04 打架斗殴（激烈肢体冲突）识别</h1><span class="tag">本机离线 · 只看画面动作 · 头部自动打码</span><span class="right">所有提示都要值班人员人工复核</span></header>
+<main>
+<section>
+  <div class="banner" id="banner"><div class="big" id="bm">选一张示例图或上传图片</div><div id="bs" style="font-size:13px"></div><span class="tag2">辅助提示 · 待人工复核</span></div>
+  <div class="card">
+    <div class="row"><label class="btn">上传图片<input id="file" type="file" accept="image/*" hidden></label>
+      <label>提示阈值 <input id="th" type="range" min="0.3" max="0.9" step="0.05" style="width:130px"> <b id="thv"></b></label></div>
+    <div class="view"><div id="pic" class="stage" style="background:#f3f4f6;min-height:280px"></div>
+      <div><div class="card" style="margin:0"><b>冲突可能性</b><div class="meter"><i id="mt" style="width:0"></i></div><div id="why" class="note"></div><div id="scs" style="margin-top:8px"></div><div class="note" id="ms"></div></div></div></div>
+    <div class="row" style="margin-top:8px"><b>示例图片</b><span class="note">打架 + 拥抱、跳舞、打闹、表演、握手等容易混的画面；鼠标停在图上看来源</span></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="card"><h2>连续抓拍（同一机位）<span class="note">连续 2 张超过阈值才提示，同一事件只提示一次，并附前后各 5 张</span></h2>
+    <div class="row seqs" id="seqs"></div>
+    <div class="row"><label class="btn">上传一组抓拍（按文件名排序）<input id="files2" type="file" accept="image/*" multiple hidden></label>
+      <label>间隔 <input id="iv" type="number" value="2" min="0.5" step="0.5" style="width:60px"> 秒</label>
+      <label>机位 <input id="cam" type="text" value="步行街中段" style="width:110px"></label><span id="sstat" class="note"></span></div>
+    <div class="tl" id="tl"></div><div class="note" id="tlx"></div>
+    <div class="strip" id="strip"></div>
+  </div>
+  <div class="card"><h2>批量测试 <span class="note">导师换图时一次传几十张，自动统计</span></h2>
+    <div class="row"><button class="primary" id="runAll">全部示例跑一遍</button><label class="btn">批量上传<input id="files" type="file" accept="image/*" multiple hidden></label><span id="bstat" class="note"></span></div>
+    <table id="tbl"></table></div>
+</section>
+<aside>
+  <div class="card"><h2>自测结果</h2><div id="ev" class="note">加载中…</div></div>
+  <div class="card"><h2>怎么判断</h2><p class="note">先找出画面里离得最近的一组人；整幅画面和这组人的局部各用 CLIP 编码，并与“打斗、拥抱、跳舞/表演、打闹玩耍、正常活动”五种描述比对；再加上人数、贴身程度等几何特征，由训练好的分类器给出冲突可能性。训练时专门放入拥抱、亲吻、握手、剑术和击剑表演、翻跟头、跳舞、孩子打闹等容易混的画面作为反例。连续抓拍时，连续 2 张超过阈值才提示，并截取前后各 5 张作证据。</p></div>
+</aside>
+</main>
+<script src="/common/guide.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let M = null, TH = 0.5;
+const post = async (u, b) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)}); if (!r.ok) throw new Error((await r.json()).detail); return r.json(); };
+const cfg = () => ({threshold: TH});
+function show(r, truth) {
+  $('pic').innerHTML = `<img src="${r.image}">`;
+  const p = r.p_conflict * 100; $('mt').style.width = p + '%'; $('mt').style.background = r.conflict ? '#dc2626' : (p > 30 ? '#f59e0b' : '#16a34a');
+  $('why').textContent = r.why; $('ms').textContent = `本张 ${r.ms} 毫秒`;
+  $('scs').innerHTML = Object.entries(r.scores).map(([k, v]) => `<div class="sc"><span>${k}</span><b style="width:${v * 100}%"></b><span>${(v * 100).toFixed(0)}%</span></div>`).join('');
+  $('banner').className = 'banner ' + (r.conflict ? 'hit' : 'ok');
+  $('bm').textContent = r.conflict ? `疑似激烈肢体冲突 ${p.toFixed(0)}%` : `未发现冲突（${p.toFixed(0)}%）`;
+  $('bs').textContent = truth ? `示例类别：${truth}` : '';
+}
+async function run1(item, truth) { $('bm').textContent = '识别中…'; show(await post('/api/analyze', {...item, cfg: cfg()}), truth); }
+function timeline(r) {
+  $('tl').innerHTML = `<div class="thr" style="bottom:${TH * 90}px"></div>` + r.steps.map((s) => `<i class="${s.p >= TH ? 'h' : ''} ${s.alert ? 'a' : ''}" style="height:${Math.max(2, s.p * 90)}px" title="${s.t} 秒：${(s.p * 100).toFixed(0)}%"></i>`).join('');
+  const avg = r.steps.reduce((a, s) => a + s.ms, 0) / Math.max(1, r.steps.length);
+  $('tlx').textContent = `${r.steps.length} 张，平均每张 ${avg.toFixed(0)} 毫秒；红色 = 超过阈值，▲ = 提示时刻；虚线 = 阈值 ${TH}`;
+  $('strip').innerHTML = r.alerts.length ? r.alerts.map((a) => `<p><b class="y">提示：第 ${a.t} 秒，可能性 ${(a.p * 100).toFixed(0)}%</b>（前 ${a.before} 张、后 ${a.after} 张）${a.alert ? ` · 已写入复核台账 #${a.alert}` : ''}<br><span class="note">${a.why}</span></p><img src="${a.strip}">`).join('') : '<p class="n">整组没有触发提示</p>';
+  $('banner').className = 'banner ' + (r.alerts.length ? 'hit' : 'ok');
+  $('bm').textContent = r.alerts.length ? `连续抓拍中发现疑似冲突 ${r.alerts.length} 次` : '连续抓拍：未提示';
+}
+async function runSeq(items, label) { $('sstat').textContent = `${label}：识别中…`; const r = await post('/api/sequence', {items, cfg: cfg(), camera: $('cam').value, interval_s: +$('iv').value}); $('sstat').textContent = label; timeline(r); }
+const rd = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+$('file').onchange = async () => { const f = $('file').files[0]; if (f) run1({image: await rd(f)}); };
+$('files2').onchange = async () => { const fs = [...$('files2').files].sort((a, b) => a.name.localeCompare(b.name)); runSeq(await Promise.all(fs.map(async (f) => ({image: await rd(f)}))), `上传 ${fs.length} 张`); };
+$('th').oninput = () => { TH = +$('th').value; $('thv').textContent = TH.toFixed(2); };
+function table(r) {
+  const rows = r.rows, pos = rows.filter((x) => x.truth === '打架'), neg = rows.filter((x) => x.truth && x.truth !== '打架');
+  $('bstat').innerHTML = `共 ${rows.length} 张，用时 ${r.s} 秒` + (pos.length ? `；冲突召回 <b>${pos.filter((x) => x.conflict).length}/${pos.length}</b>，打闹拥抱表演等误报 <b>${neg.filter((x) => x.conflict).length}/${neg.length}</b>` : '');
+  $('tbl').innerHTML = '<tr><th>图片</th><th>类别</th><th>结果</th><th>可能性</th><th>依据</th><th>毫秒</th></tr>' + rows.map((x) => `<tr><td>${(x.name || '').split('/').pop()}</td><td>${x.truth || '—'}</td>
+    <td class="${x.conflict ? 'y' : 'n'}">${x.conflict ? '疑似冲突' : '不提示'}</td><td>${(x.p * 100).toFixed(0)}%</td><td class="note">${x.why}</td><td>${x.ms}</td></tr>`).join('');
+}
+$('runAll').onclick = async () => { $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file})), cfg: cfg()})); };
+$('files').onchange = async () => { const fs = [...$('files').files]; $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: await Promise.all(fs.map(async (f) => ({image: await rd(f), name: f.name}))), cfg: cfg()})); };
+async function init() {
+  M = await (await fetch('/api/manifest')).json(); TH = M.defaults.threshold; $('th').value = TH; $('thv').textContent = TH;
+  $('thumbs').innerHTML = M.images.map((x, i) => `<figure><img src="/samples/${x.file}" data-i="${i}" title="${x.truth}｜${x.source}"><figcaption>${x.truth}</figcaption></figure>`).join('');
+  document.querySelectorAll('#thumbs img').forEach((e) => e.onclick = () => run1({sample: M.images[+e.dataset.i].file}, M.images[+e.dataset.i].truth));
+  $('seqs').innerHTML = (M.sequences || []).map((s, i) => `<button data-s="${i}">${s.name}</button>`).join('');
+  document.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { const s = M.sequences[+b.dataset.s]; runSeq(s.files.map((f) => ({sample: f})), s.name); });
+  const ev = M.eval;
+  if (ev && ev.cv) {
+    const c = ev.cv;
+    $('ev').innerHTML = `<p>5 折交叉验证（阈值 ${c.threshold}）：<br><b>冲突召回 ${c.recall}</b><br><b>拥抱/表演/打闹等难例误报 ${c.hard_negative_fp}</b><br>全部反例误报 ${c.all_negative_fp}</p>
+      <table>${Object.entries(c.per_category).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+      ${ev.speed ? `<p>单张平均 ${ev.speed.ms_mean} 毫秒，最长 ${ev.speed.ms_max} 毫秒</p>` : ''}<p>${ev.data}</p>`;
+  }
+  if (M.images.length) run1({sample: M.images[0].file}, M.images[0].truth);
+}
+init().then(() => SAIGGuide('04', [
+  {sel: '#thumbs', title: '① 换图测试', text: '点示例图或上传任意图片：给出冲突可能性、最像什么（打斗/拥抱/跳舞/打闹/正常）和判断依据。'},
+  {sel: '#seqs', title: '② 连续抓拍', text: '同一机位的一组抓拍：连续 2 张超过阈值才提示，同一事件只提示一次，并附前后各 5 张。'},
+  {sel: '#runAll', title: '③ 批量统计', text: '一次跑完示例或批量上传，统计冲突召回和拥抱、表演、打闹等的误报。'},
+]));
+</script></body></html>
