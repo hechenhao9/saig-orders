@@ -80,15 +80,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/21-loyalty/`、`common/shop/` 共 14 次提交（12-18 15:16 至 12-19 05:14，UTC 时间），完整记录 `git log -- orders/21-loyalty common/shop`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/21-loyalty/`、`common/shop/` 共 15 次提交（12-18 15:16 至 12-19 05:15，UTC 时间），完整记录 `git log -- orders/21-loyalty common/shop`。
 - **最近提交**：
 
+  - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `6de8cc2` 12-19 05:00　代码规范：加入 ruff（pyproject.toml）并进 CI；清理 61 处未用导入、9 处未用变量；README 模型名改为直接读取 llm.py 默认
   - `1fb0ee7` 12-19 04:49　手机页面：主题按钮与右下角 AI 状态条自动抬到底部标签栏、输入框之上，不再挡住「豚豚 / 日记 / 我的」和发送按钮；#24 扫码签到多策略解二维码（原图 /
   - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
   - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
-  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 9 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -107,7 +107,7 @@ orders/21-loyalty/
 │   └── member.html
 ├── logs/
 │   └── 启动日志.log
-├── screenshots/  （5 个文件）
+├── screenshots/  （6 个文件）
 ├── tests/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_loyalty.py  # #21 自测：积分/券计算与撤单回滚、重复核销、过期券、同意才发（遍历全部模拟会员）、复购率与暴力重算一致。

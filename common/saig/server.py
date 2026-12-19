@@ -14,9 +14,19 @@ from .vision import ROOT
 COMMON_STATIC = ROOT / "common" / "static"
 
 
+
+def _offline_docs(app):
+    """/docs 用仓库自带的 Swagger UI（common/ui/apidocs.py），离线可用。"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("saig_apidocs", ROOT / "common" / "ui" / "apidocs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.add_offline_docs(app)
+
 def make_app(order_dir: Path, title: str) -> FastAPI:
-    app = FastAPI(title=title)
+    app = FastAPI(title=title, docs_url=None, redoc_url=None)
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
+    _offline_docs(app)
     num = order_dir.name.split("-", 1)[0]
     if num.isdigit() and int(num) >= 11:  # 非公安题：右下角 AI 小标与 /api/ai/*
         from . import llm

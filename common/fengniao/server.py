@@ -50,9 +50,19 @@ def _install_ai(app, order):
     from saig import llm as _llm
     _llm.install(app, order)
 
+
+def _offline_docs(app):
+    """/docs 用仓库自带的 Swagger UI（common/ui/apidocs.py），离线可用。"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("saig_apidocs", ROOT / "common" / "ui" / "apidocs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.add_offline_docs(app)
+
 def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
-    app = FastAPI(title="蜂鸟活动工作台")
+    app = FastAPI(title="蜂鸟活动工作台", docs_url=None, redoc_url=None)
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
+    _offline_docs(app)
     _install_ai(app, "26-29")
     app.state.port = port
     store.ensure_samples()

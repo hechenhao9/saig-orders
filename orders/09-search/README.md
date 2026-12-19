@@ -91,9 +91,10 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 4 次提交（12-19 04:08 至 12-19 05:14，UTC 时间），完整记录 `git log -- orders/09-search`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 5 次提交（12-19 04:08 至 12-19 05:15，UTC 时间），完整记录 `git log -- orders/09-search`。
 - **最近提交**：
 
+  - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `7cbc2b2` 12-19 05:13　feat(07): 人与物跨摄像头轨迹溯源——ReID 外观检索 + 平面图轨迹
   - `515becb` 12-19 05:09　feat(09): 一句话查抓拍图片——中文 CLIP + 衣着/包/车辆条件检索
@@ -118,7 +119,7 @@ orders/09-search/
 │   └── 启动日志.log
 ├── samples/  （240 个文件）
 ├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
+├── screenshots/  （6 个文件）
 ├── tests/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_09.py  # #09: query parsing, colour naming, joint person conditions, 
