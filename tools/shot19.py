@@ -1,4 +1,4 @@
-"""Take the 5 key screenshots for #19 (needs the shop running, e.g. SHOP_PORT=8119 python orders/19-review-reply/app.py)."""
+"""Take the 5 key screenshots for #19 (needs the shop running, e.g. SHOP_PORT=8119 python orders/19-review-reply/backend/app.py)."""
 import sys
 import time
 from pathlib import Path

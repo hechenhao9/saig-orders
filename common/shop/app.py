@@ -1,7 +1,7 @@
 """One local web app for the whole shop: customers' phones, the kitchen screen and the owner's back office.
 
-Every order directory orders/17-…/ to orders/21-…/ contributes a `routes.py` with an APIRouter named `router`
-(and a static/ folder served at /o/<NN>/). This file wires them together, adds the owner login and serves
+Every order directory orders/17-…/ to orders/21-…/ contributes a `backend/routes.py` with an APIRouter named `router`
+(and a frontend/ folder served at /o/<NN>/). This file wires them together, adds the owner login and serves
 shared assets, so all five tools read and write the same data/shop.db.
 
 Customer pages  /m/...   (no login: scan the table QR code)
@@ -88,9 +88,9 @@ def _load_routes(app: FastAPI) -> list[str]:
         num = d.name[:2]
         if num not in {m[0] for m in MODULES} or (only and num not in only):
             continue
-        if (d / "static").exists():
-            app.mount(f"/o/{num}", StaticFiles(directory=d / "static"), name=f"o{num}")
-        rp = d / "routes.py"
+        if (d / "frontend").exists():
+            app.mount(f"/o/{num}", StaticFiles(directory=d / "frontend"), name=f"o{num}")
+        rp = d / "backend" / "routes.py"
         if rp.exists():
             sys.path.insert(0, str(d))
             try:
@@ -122,8 +122,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="陶仙居小店后台")
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     _install_ai(app, "17-21")
-    app.mount("/shop", StaticFiles(directory=HERE / "static"), name="shop")
-    pages = HERE / "static"
+    app.mount("/shop", StaticFiles(directory=HERE / "frontend"), name="shop")
+    pages = HERE / "frontend"
     api = APIRouter()
 
     @api.get("/login")
@@ -177,7 +177,7 @@ def create_app() -> FastAPI:
         o = db.q1("SELECT COUNT(*) n, COALESCE(SUM(pay),0) s FROM orders WHERE created_ts>=? AND status!='已取消'", day0)
         pend = db.q1("SELECT COUNT(*) n FROM orders WHERE status IN ('待制作','制作中')")
         return {"shop": db.shop(), "modules": [{"no": n, "title": t, "url": u} for n, t, u in MODULES
-                                               if any(ORDERS.glob(f"{n}-*/routes.py"))],
+                                               if any(ORDERS.glob(f"{n}-*/backend/routes.py"))],
                 "today_orders": o["n"], "today_sales": o["s"], "pending": pend["n"],
                 "members": db.q1("SELECT COUNT(*) n FROM members WHERE status='会员'")["n"],
                 "sold_out": [m["name"] for m in db.menu() if m["sold_out"]],

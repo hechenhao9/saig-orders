@@ -27,7 +27,9 @@ from .ledger import STATES, LimitError, TRANSITIONS, EVENT_CN, state_svg
 from .store import ROOT
 
 HERE = Path(__file__).resolve().parent
-STATIC = HERE / "static"
+STATIC = HERE / "frontend"   # 共用前端资源
+PAGE_HOME = {"index": "11-a2a-errand", "app": "11-a2a-errand", "demo": "11-a2a-errand", "protocol": "11-a2a-errand",
+             "privacy": "12-privacy", "escrow": "13-escrow", "credit": "14-credit", "match": "15-matching", "diary": "16-persona-diary"}
 PORT = int(os.environ.get("TUNTUN_PORT", "8611"))
 
 
@@ -72,9 +74,10 @@ def create_app(hub: Hub | None = None) -> FastAPI:
         return sid  # “在线”只由手机页的事件流维持，控制台查看不算真人在线
 
     # ------------------------------------------------------------ 页面
-    for name in ("index", "app", "demo", "privacy", "escrow", "credit", "match", "diary", "protocol"):
-        def page(name=name):
-            return FileResponse(STATIC / f"{name}.html")
+    # 每题页面在 orders/<题>/frontend/，共用样式与脚本（tt.css、tt.js）在 common/tuntun/frontend/
+    for name, order in PAGE_HOME.items():
+        def page(name=name, order=order):
+            return FileResponse(ROOT / "orders" / order / "frontend" / f"{name}.html")
         app.get("/" if name == "index" else f"/{name}", include_in_schema=False)(page)
 
     @app.get("/api/info")

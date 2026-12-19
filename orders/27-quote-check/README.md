@@ -16,7 +16,7 @@
 
 - 只用 CPU，不需要模型和网络；Python 3.10–3.13，依赖见 `requirements.txt`（openpyxl、fastapi）。
 - 首次启动会自动生成两个示例项目（SAIG 主会场开幕式、滨江多功能厅答谢会），页面右上角切换。
-- 示例文件在 `samples/`：别家版式含错报价单、GBK 编码 CSV、逐点位的点位清单、随机改错 5 处的考题和答案（`python orders/27-quote-check/make_samples.py` 重新生成）。
+- 示例文件在 `samples/`：别家版式含错报价单、GBK 编码 CSV、逐点位的点位清单、随机改错 5 处的考题和答案（`python orders/27-quote-check/backend/make_samples.py` 重新生成）。
 
 ## 五分钟演示
 
@@ -35,7 +35,7 @@
 | 导师改 5 处错漏能找出 ≥4 | 25 | 25 类检查（见下），漏项/多项/数量对照 #26 物料清单或上传的点位清单 | 两个项目各 200 次、每次随机改 5 处（共 2000 处）：找出 **1999 处（99.95%）**；**400 次全部 ≥4/5**，399 次 5/5；单次核对中位 35 ms。唯一漏掉的是“小计改动后恰好等于另一处改动后的明细之和”的巧合。外部版式样例 6/6 |
 | 说明 | 20 | 本页 + 页面内提示 + 批注版 Excel 的“核对结果”页 | — |
 
-明细在 `eval_results.json`（每种改法的检出数、两个项目各自的结果），复跑：`python orders/27-quote-check/evaluate.py`。自测：`python -m pytest orders/27-quote-check/tests -q`。注意：这 2000 处是程序按 15 种导师常见改法模拟的，不是真人导师改的；现场请导师随手改。
+明细在 `eval_results.json`（每种改法的检出数、两个项目各自的结果），复跑：`python orders/27-quote-check/backend/evaluate.py`。自测：`python -m pytest orders/27-quote-check/tests -q`。注意：这 2000 处是程序按 15 种导师常见改法模拟的，不是真人导师改的；现场请导师随手改。
 
 **25 类检查**：金额≠数量×单价（×面积）｜面积与规格不符｜单价与价格表不符｜单位与价格表不一致｜小计≠明细之和｜管理费算错｜不含税合计算错｜税额算错｜税率口径混用（按 13%/9%/3%/1% 算、税基用了小计、标签税率与约定不符）｜价税合计算错｜大写与小写不符｜大写书写不规范｜漏项｜多项｜数量与点位清单不符｜重复行｜缺数量或单价｜不是数字｜负数或零｜超过两位小数｜规格读不出尺寸｜价格表里没有的项目｜缺合计/税额/大写行｜公式没有缓存结果｜合计需随明细一起更正。
 
@@ -66,20 +66,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，5 个页面（`common/fengniao/static/`：m.html、plan.html、print.html、quote.html、site.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/27-quote-check/app.py`，共用引擎 `common/fengniao/`；本题模块 `app.py`；76 个 REST 接口，接口文档 `http://127.0.0.1:8027/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/27-quote-check/frontend/`：quote.html），共用资源 `common/fengniao/frontend/`（fn.css、fn.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/27-quote-check/backend/app.py`，共用引擎 `common/fengniao/`；本题模块 `app.py`、`evaluate.py`、`make_samples.py`；76 个 REST 接口，接口文档 `http://127.0.0.1:8027/docs` |
 | 数据库 | SQLite（WAL 日志）：`data/fengniao/fengniao.db`（项目、保存记录，`common/fengniao/store.py`）+ `data/fengniao/projects/` 图片与导出 |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/fengniao/adjust.py`、`common/fengniao/planner.py`、`common/fengniao/routes_quote.py`、`common/fengniao/routes_site.py`；用途：改方案、整改说明、现场照片复核、读需求；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 27` → `http://127.0.0.1:8027/`；Docker：`docker compose up -d fengniao` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 27` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/27-quote-check/tests`（15 个用例）；`python orders/27-quote-check/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 报价复核规则自写（`common/fengniao/quote_check.py`）：25 类错漏定位到单元格
-- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/27-quote-check/tests`（15 个用例）；`python orders/27-quote-check/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -91,46 +85,45 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/27-quote-check/`、`common/fengniao/` 共 15 次提交（12-18 15:25 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/27-quote-check common/fengniao`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/27-quote-check/`、`common/fengniao/` 共 16 次提交（12-18 15:25 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/27-quote-check common/fengniao`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `b0740d4` 12-19 04:13　#34 语音指令没听懂时由大模型从固定操作清单里理解；#27 AI 写整改说明
   - `bdc02af` 12-19 04:09　#26–#29 蜂鸟项目数据改存 SQLite（data/fengniao/fengniao.db，WAL）：projects 表 + project_log 
   - `fa3783d` 12-19 04:09　#28 看图大模型给现场照片第二意见；#18 记账解析改用统一大模型接口
-  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 15 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 15 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/27-quote-check/
+├── backend/
+│   ├── app.py  # #27 物料清单和报价自动核算 — 蜂鸟活动工作台（与 #26–#29 共用同一份项目数据）。运行：python run
+│   ├── evaluate.py  # #27 实测：导师随机改 5 处，看能找出几处（python orders/27-quote-check/backend
+│   └── make_samples.py  # Write the #27 sample files (python orders/27-quote-check/bac
+├── frontend/
+│   └── quote.html
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （6 个文件）
 ├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_27.py  # Acceptance self-checks for #27 (run: python -m pytest orders
 ├── README.md
-├── app.py  # #27 物料清单和报价自动核算 — 蜂鸟活动工作台（与 #26–#29 共用同一份项目数据）。运行：python run
 ├── eval_results.json
-├── evaluate.py  # #27 实测：导师随机改 5 处，看能找出几处（python orders/27-quote-check/evaluat
-├── make_samples.py  # Write the #27 sample files (python orders/27-quote-check/mak
 └── 一页说明.pdf
 
 common/fengniao/   （本题共用引擎）
-├── static/
+├── frontend/
 │   ├── vendor/  （3 个文件）
 │   ├── fn.css
-│   ├── fn.js
-│   ├── m.html
-│   ├── plan.html
-│   ├── print.html
-│   ├── quote.html
-│   └── site.html
+│   └── fn.js
 ├── __init__.py
 ├── adjust.py  # 一句话改方案（#26）：先预览改动和金额差，确认后才落地，可以撤销。
 ├── art.py  # Design drafts (设计稿初稿) for every printed point, drawn from th
@@ -146,5 +139,21 @@ common/fengniao/   （本题共用引擎）
 ├── routes_print.py  # #29 routes: size table + designs -> print PDFs, read back an
 └── … 另有 7 项
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：改方案、整改说明、现场照片复核、读需求；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 报价复核规则自写（`common/fengniao/quote_check.py`）：25 类错漏定位到单元格
+- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

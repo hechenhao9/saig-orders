@@ -1,4 +1,4 @@
-// Screenshots for #28 (app on 127.0.0.1:8028, demo data from orders/28-site-checkin/seed_demo.py).
+// Screenshots for #28 (app on 127.0.0.1:8028, demo data from orders/28-site-checkin/backend/seed_demo.py).
 // usage: node tools/shot28.js <photo.jpg> <point code> <site token>
 const {chromium, devices} = require('playwright');
 const path = require('path');

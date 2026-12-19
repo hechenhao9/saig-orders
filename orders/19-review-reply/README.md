@@ -35,7 +35,7 @@
 | 店主确认才发出 | 20 | 唯一的发出接口要求 `confirm: true` 和店主登录；发出前再查顾客信息；没有定时、自动、批量发送 | 自测：不带确认、确认值不是 true 都被拒；静态检查全部代码，只有「确认发出」和载入示例两处会把状态写成已回复；带手机号的回复被拒 |
 | 说明 | 15 | 本页 + 5 张截图 | — |
 
-复跑：`python orders/19-review-reply/evaluate.py`（盲测集，先校验 SHA256）；`--dev` 看开发集。自测：`python -m pytest orders/19-review-reply/tests -q`（8 项全部通过）。
+复跑：`python orders/19-review-reply/backend/evaluate.py`（盲测集，先校验 SHA256）；`--dev` 看开发集。自测：`python -m pytest orders/19-review-reply/tests -q`（8 项全部通过）。
 
 **测试集是怎么来的，如实说明**：所有评价都是我们自己写的模拟评价。第一套测试集（136 条）测过一轮后用来调规则，转成了开发集（不再作为成绩）；第二套（117 条）用来挑合议层的参数，合议准确率 84.6%；最后一套 108 条写好后锁定，没有再调任何东西，94.4% 是这一套的成绩。
 
@@ -59,20 +59,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/19-review-reply/static/`：reviews.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/19-review-reply/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o19_classify.py`、`o19_head.py`、`o19_judge.py`、`o19_model.py`、`o19_reply.py`、`routes.py`；26 个 REST 接口，接口文档 `http://127.0.0.1:8019/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/19-review-reply/frontend/`：reviews.html），共用资源 `common/shop/frontend/`（店主登录、后台框架）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/19-review-reply/backend/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`evaluate.py`、`o19_classify.py`、`o19_head.py`、`o19_judge.py`、`o19_model.py`、`o19_reply.py`、`routes.py`；26 个 REST 接口，接口文档 `http://127.0.0.1:8019/docs` |
 | 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/19-review-reply/o19_reply.py`；用途：评价回复草稿；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/19-review-reply/backend/o19_reply.py`；用途：评价回复草稿；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 19` → `http://127.0.0.1:8019/`；Docker：`docker compose up -d shop19` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 19` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/19-review-reply/tests`（9 个用例）；`python orders/19-review-reply/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- [uer/roberta-base-finetuned-dianping-chinese](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese)（UER-py，Apache-2.0 代码）：评价情感，首次运行下载到本机
-- 仓库只带自训合议层权重 `data/head.npz`；评价全部为模拟数据
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/19-review-reply/tests`（9 个用例）；`python orders/19-review-reply/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -84,42 +78,47 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/19-review-reply/`、`common/shop/` 共 11 次提交（12-18 15:16 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/19-review-reply common/shop`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/19-review-reply/`、`common/shop/` 共 12 次提交（12-18 15:16 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/19-review-reply common/shop`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `3e96355` 12-19 04:03　接入比赛方大模型接口（llm.markyin.com）为默认；配置大模型.cmd；#31 #19 #11–#16 改为大模型理解与生成
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
-  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 9 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 9 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/19-review-reply/
+├── backend/
+│   ├── app.py  # #19 外卖评价回复助手 —— 小店后台的一部分（与 #17 #18 #20 #21 共用 data/shop.db）。
+│   ├── evaluate.py  # #19 分类准确率：在冻结的测试集上跑（写规则之前就写好并锁定，SHA256 校验，防止事后改题）。
+│   ├── o19_classify.py  # 评价分类：规则引擎（评委一）+ 点评情感模型（评委二）合议，分好评 / 中评 / 差评，并标出问题方面和紧急程度。
+│   ├── o19_head.py  # 合议层：把"规则引擎的判断和计数"与"点评模型的句向量"拼起来，用一个很小的三分类器（逻辑回归）给出好 / 中 / 差。
+│   ├── o19_judge.py  # 一次给一批评价下结论：规则引擎 + 点评模型 + 合议层；星级（有的话）和食品安全词做最后把关。
+│   ├── o19_model.py  # 第二位"评委"：在大众点评餐饮评价上训练的中文 RoBERTa 情感模型（uer/roberta-base-finetu
+│   ├── o19_reply.py  # 回复草稿：引用顾客说的具体那句话，按问题方面给出具体做法；三种语气；换说法不重样。
+│   └── routes.py  # #19 外卖评价回复助手：读入评价 → 分好 / 中 / 差 → 写回复草稿 → 店主确认后才发出；差评即时提醒。
 ├── data/  （6 个文件）
+├── frontend/
+│   ├── alert.js
+│   └── reviews.html
 ├── logs/
 │   └── 启动日志.log
 ├── screenshots/  （5 个文件）
-├── static/
-│   ├── alert.js
-│   └── reviews.html
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_19.py  # #19 自测：分类、回复不套话、顾客信息拦截、只有店主确认才发出、差评即时推送。
 ├── README.md
-├── app.py  # #19 外卖评价回复助手 —— 小店后台的一部分（与 #17 #18 #20 #21 共用 data/shop.db）。
 ├── eval_results.json
 ├── eval_results_t1.json
 ├── eval_results_test2_set.json
-├── evaluate.py  # #19 分类准确率：在冻结的测试集上跑（写规则之前就写好并锁定，SHA256 校验，防止事后改题）。
-├── o19_classify.py  # 评价分类：规则引擎（评委一）+ 点评情感模型（评委二）合议，分好评 / 中评 / 差评，并标出问题方面和紧急程度。
-├── o19_head.py  # 合议层：把"规则引擎的判断和计数"与"点评模型的句向量"拼起来，用一个很小的三分类器（逻辑回归）给出好 / 中 / 差。
-├── o19_judge.py  # 一次给一批评价下结论：规则引擎 + 点评模型 + 合议层；星级（有的话）和食品安全词做最后把关。
-└── … 另有 4 项
+└── 一页说明.pdf
 
 common/shop/   （本题共用引擎）
 ├── fonts/
@@ -127,7 +126,7 @@ common/shop/   （本题共用引擎）
 │   ├── NotoSansSC.ttf
 │   ├── NotoSerifSC.ttf
 │   └── ZCOOLXiaoWei.ttf
-├── static/
+├── frontend/
 │   ├── admin.html
 │   ├── login.html
 │   ├── shop.css
@@ -137,5 +136,26 @@ common/shop/   （本题共用引擎）
 ├── db.py  # 陶仙居小店后台的共享数据：菜单、订单、会员、记账都在同一个本地 SQLite 文件里（data/shop.db）。
 └── demo.py  # 模拟数据：30 天订单流水、天气、会员（全部 demo=1，后台一键清除，换成真实经营数据）。
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：uer/roberta-base-finetuned-dianping-chinese（评价情感）+ 本仓库训练的合议层 `data/head.npz`，在本机 CPU 推理，不上传数据
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：评价回复草稿；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- [uer/roberta-base-finetuned-dianping-chinese](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese)（UER-py，Apache-2.0 代码）：评价情感，首次运行下载到本机
+- 仓库只带自训合议层权重 `data/head.npz`；评价全部为模拟数据
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. Zhao Z. et al. UER: An Open-Source Toolkit for Pre-training Models. EMNLP-IJCNLP 2019 (Demo).
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

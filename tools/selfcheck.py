@@ -52,7 +52,7 @@ except StopIteration:
 except Exception as e:
     line(False, "公安题模型", str(e))
 asr = ROOT / "models" / "asr-paraformer-zh" / "model.int8.onnx"
-line(True, "#18 语音识别", "大模型已就位" if asr.exists() else "用仓库自带小模型（可运行 orders/18-voice-ledger/get_asr_large.py 换大模型）")
+line(True, "#18 语音识别", "大模型已就位" if asr.exists() else "用仓库自带小模型（可运行 orders/18-voice-ledger/backend/get_asr_large.py 换大模型）")
 rv = ROOT / "data" / "models" / "review-roberta" / "weights.npz"
 line(True, "#19 评价分类模型", "已就位" if rv.exists() else "首次启动会后台下载；没下载好时用本地规则，照样能用")
 

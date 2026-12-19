@@ -9,7 +9,12 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ORDERS = sorted(d for d in (ROOT / "orders").iterdir() if (d / "app.py").exists())
+def entry(d):
+    """每题后端入口：orders/<题>/backend/app.py。"""
+    return next((p for p in (d / "backend" / "app.py", d / "app.py") if p.exists()), None)
+
+
+ORDERS = sorted(d for d in (ROOT / "orders").iterdir() if entry(d))
 # 这些题的服务启动时自己会打开浏览器，其余由菜单打开
 SELF_OPEN = ("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16",
              "17", "18", "19", "20", "21", "26", "27", "28", "29")
@@ -47,5 +52,5 @@ if u and num not in SELF_OPEN:
     threading.Thread(target=lambda: (time.sleep(3), webbrowser.open(u)), daemon=True).start()
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
-sys.argv = [str(d / "app.py")]
-runpy.run_path(str(d / "app.py"), run_name="__main__")
+sys.argv = [str(entry(d))]
+runpy.run_path(str(entry(d)), run_name="__main__")

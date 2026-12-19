@@ -1,4 +1,4 @@
-"""Take the 5 key screenshots for #21 (app running: SHOP_DATA=/tmp/shop21s SHOP_PORT=8121 python orders/21-loyalty/app.py --demo).
+"""Take the 5 key screenshots for #21 (app running: SHOP_DATA=/tmp/shop21s SHOP_PORT=8121 python orders/21-loyalty/backend/app.py --demo).
 
 用法: python tools/shot21.py [端口] [数据目录]   （环境变量 CHROME 可指定浏览器路径）
 """

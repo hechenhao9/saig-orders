@@ -82,7 +82,7 @@ SOURCES: dict[int, list[str]] = {
         "[COCO-CN](https://github.com/li-xirong/coco-cn)（人工中文描述，学术用途）：中文检索评测", "[Simuletic Pedestrian-1K](https://huggingface.co/datasets/Simuletic/CCTV-Pedestrian-1K-Person-Attribute-Dataset)（CC BY-NC 4.0，合成 CCTV）：演示图库与属性检索评测",
         COCO + "：演示图库", "可选：比赛方大模型接口只接收问句文字（`common/saig/llm.py`），图片不出本机"],
     10: ["汇总 #01–#09 本机提示台账，不做识别、不用模型", "[openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel"],
-    11: ["A2A 协议与 JSON Schema 自写：`orders/11-a2a-errand/protocol/`", "参考 [Google A2A 协议](https://github.com/a2aproject/A2A) 的任务/消息模型思路", QR],
+    11: ["`tuntun-a2a/1.0` 协议与 JSON Schema 自写并公开：`orders/11-a2a-errand/protocol/`，第三方照文档即可接入（`tools/third_party_agent.py`）", QR],
     12: ["隐私三道闸为代码规则（`common/tuntun/privacy.py`），不依赖提示词"],
     13: ["复式记账与状态机自写（`common/tuntun/ledger.py`），全部为虚拟积分，不接真实支付"],
     14: ["信用公式公开在页面与 `common/tuntun/credit.py`，参数即服务端参数"],
@@ -116,7 +116,7 @@ SOURCES: dict[int, list[str]] = {
     29: ["印前检查自写（`common/fengniao/prepress.py`）：出血、裁切线、分辨率", RL, "[pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)：读回校验"],
     30: ["广告法极限词表：依据《中华人民共和国广告法》第九条", QR, "样例店铺全部虚构"],
     31: ["诊断模型与报价规则自写（`engine.py`）；单价表为内置参考假设，可在设置里改", RL + "：PDF 报告",
-         "[python-docx 同类实现](https://python-docx.readthedocs.io/) 思路：Word 报告（本仓库自写 docx 打包）"],
+         "Word 报告按 [Office Open XML](https://learn.microsoft.com/office/open-xml/) 格式自写（`render.py`，标准库 zipfile），不依赖第三方库"],
     32: ["史实出处：新华网、界面新闻、China Daily、澎湃新闻等公开报道，逐句附链接（见上文「数据说明」）", "住宿须知为自拟示例，界面标注待酒店确认"],
     33: ["浏览器端加密：[Web Crypto API](https://developer.mozilla.org/docs/Web/API/Web_Crypto_API)（AES-GCM），服务器只存密文", "插画由本机程序绘制"],
     34: ["约束排班与独立校验自写（`shiftcore/`）", "无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比", XL],
@@ -168,6 +168,49 @@ def git_log(paths: list[str]) -> tuple[int, str, str, list[str]]:
     return len(r), r[-1].split("|")[1], r[0].split("|")[1], r[:6]
 
 
+# 本机运行的 AI 模型（不含云端大模型，云端大模型从代码自动识别）
+LOCAL_AI = {
+    1: ["Ultralytics YOLO11s（人体检测）", "DM-Count（人群密度回归，INT8 ONNX）"],
+    2: ["Ultralytics YOLO11m（车辆、非机动车、行人检测）"],
+    3: ["Ultralytics YOLO11s-pose（人体关键点）", "OpenAI CLIP ViT-B/32（外观向量，INT8 ONNX）+ 本仓库训练的线性分类头"],
+    4: ["Ultralytics YOLO11（人体检测）", "OpenAI CLIP ViT-B/32"],
+    5: ["Ultralytics YOLO11s（人体检测）"],
+    6: ["Ultralytics YOLO11s-pose / YOLO11m", "OpenAI CLIP ViT-B/32 + 本仓库训练的线性分类器（`blade_model.json`）"],
+    7: ["Ultralytics YOLO11", "OpenAI CLIP ViT-B/32"],
+    8: ["Ultralytics YOLO11-pose", "OpenAI CLIP ViT-B/32"],
+    9: ["Ultralytics YOLO11m", "OpenAI CLIP ViT-B/32（以文搜图）"],
+    18: ["sherpa-onnx + Paraformer 中文语音识别（本机离线）"],
+    19: ["uer/roberta-base-finetuned-dianping-chinese（评价情感）+ 本仓库训练的合议层 `data/head.npz`"],
+    20: ["Stability AI sd-turbo + Real-ESRGAN（只在生成示例图时用，日常运行不需要）"],
+    25: ["RapidOCR（PP-OCR 系列 ONNX 模型，显式标识文字识别）"],
+}
+
+# 参考文献（论文、标准、法规）
+REFS = {
+    1: ["Wang B., Liu H., Samaras D., Hoai M. Distribution Matching for Crowd Counting. NeurIPS 2020.",
+        "Zhang Y. et al. Single-Image Crowd Counting via Multi-Column Convolutional Neural Network. CVPR 2016（ShanghaiTech 数据集）."],
+    3: ["Radford A. et al. Learning Transferable Visual Models From Natural Language Supervision. ICML 2021（CLIP）."],
+    5: ["Ester M. et al. A Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with Noise. KDD 1996（DBSCAN）."],
+    6: ["Radford A. et al. Learning Transferable Visual Models From Natural Language Supervision. ICML 2021（CLIP）."],
+    18: ["Gao Z. et al. Paraformer: Fast and Accurate Parallel Transformer for Non-autoregressive End-to-End Speech Recognition. Interspeech 2022."],
+    19: ["Zhao Z. et al. UER: An Open-Source Toolkit for Pre-training Models. EMNLP-IJCNLP 2019 (Demo)."],
+    20: ["Sauer A. et al. Adversarial Diffusion Distillation. 2023（SD-Turbo）.", "Wang X. et al. Real-ESRGAN. ICCVW 2021.",
+         "GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》."],
+    21: ["《中华人民共和国个人信息保护法》第十三、十四条（同意规则）."],
+    22: ["GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》."],
+    24: ["GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》."],
+    25: ["GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》.", "《人工智能生成合成内容标识办法》（国家网信办等四部门，2025）.",
+         "C2PA Technical Specification（Coalition for Content Provenance and Authenticity）."],
+    30: ["《中华人民共和国广告法》第九条."],
+    33: ["NIST SP 800-38D. Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM)."],
+    34: ["W3C. Web Content Accessibility Guidelines (WCAG) 2.1, 2018."],
+}
+
+AI_DEV = ("本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；"
+          "参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，"
+          "实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。")
+
+
 def llm_uses(paths: list[Path]) -> tuple[list[str], list[str]]:
     files, purposes = [], []
     for base in paths:
@@ -195,14 +238,13 @@ def section(d: Path) -> str:
     line = line_of(num)
     eng_dir, line_db = LINES[line]
     eng = ROOT / eng_dir
-    pages = sorted(p.name for p in (d / "static").glob("*.html")) if (d / "static").exists() else []
-    if line in ("tuntun", "fengniao") or (line == "shop" and not pages):
-        pages = sorted(p.name for p in (eng / "static").glob("*.html"))
-        page_where = f"`{eng_dir}/static/`"
-    else:
-        page_where = f"`orders/{d.name}/static/`"
-    mods = sorted(p.name for p in d.glob("*.py") if p.name not in ("evaluate.py",) and not p.name.startswith("make_"))
-    for sub in sorted(x for x in d.iterdir() if x.is_dir() and (x / "__init__.py").exists()):
+    fe, be = d / "frontend", d / "backend"
+    pages = sorted(p.name for p in fe.glob("*.html")) if fe.exists() else []
+    page_where = f"`orders/{d.name}/frontend/`"
+    shared = {"tuntun": "`common/tuntun/frontend/`（tt.css、tt.js）", "fengniao": "`common/fengniao/frontend/`（fn.css、fn.js）",
+              "shop": "`common/shop/frontend/`（店主登录、后台框架）"}.get(line, "`common/static/`（saig.css、theme.js）")
+    mods = sorted(p.name for p in be.glob("*.py")) if be.exists() else []
+    for sub in sorted(x for x in be.iterdir() if x.is_dir() and (x / "__init__.py").exists()) if be.exists() else []:
         mods.append(sub.name + "/")
     scope = [d, eng] if line != "saig" else [d]
     n_ep = endpoints(scope)
@@ -215,8 +257,8 @@ def section(d: Path) -> str:
     out = [START, "", "## 技术说明", "",
            "> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。", "",
            "| 层 | 实现 |", "|---|---|",
-           f"| 前端 | 原生 HTML + CSS + JS，{len(pages)} 个页面（{page_where}：{'、'.join(pages)}），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |",
-           f"| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/{d.name}/app.py`" + (f"，共用引擎 `{eng_dir}/`" if line != "saig" else "")
+           f"| 前端 `frontend/` | 原生 HTML + CSS + JS，{len(pages)} 个页面（{page_where}：{'、'.join(pages)}），共用资源 {shared}、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |",
+           f"| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/{d.name}/backend/app.py`" + (f"，共用引擎 `{eng_dir}/`" if line != "saig" else "")
            + (f"；本题模块 {'、'.join(f'`{m}`' for m in mods)}" if mods else "") + f"；{n_ep} 个 REST 接口，接口文档 `http://127.0.0.1:{port}/docs` |",
            f"| 数据库 | SQLite" + ("（WAL 日志）" if line in ("tuntun", "shop", "fengniao") and num not in DB else "") + f"：{db} |"]
     if files:
@@ -228,10 +270,22 @@ def section(d: Path) -> str:
     out += [f"| 运行 | `python run.py {num:02d}` → `http://127.0.0.1:{port}/`；Docker：`docker compose up -d {svc}` |",
             f"| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py {num:02d}` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |",
             f"| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |",
-            f"| 测试 | `python -m pytest orders/{d.name}/tests`（{tests} 个用例）" + ("；`python orders/" + d.name + "/evaluate.py` 按验收标准自测" if (d / "evaluate.py").exists() else "") + " |",
-            "", "### 模型、数据与引用", ""]
-    out += [f"- {s}" for s in SOURCES.get(num, ["见上文"])]
-    out += ["- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）", ""]
+            f"| 测试 | `python -m pytest orders/{d.name}/tests`（{tests} 个用例）" + ("；`python orders/" + d.name + "/backend/evaluate.py` 按验收标准自测" if (be / "evaluate.py").exists() else "") + " |",
+            ""]
+    ai = ["## AI 使用与引用声明", "", "**1. 用到的 AI 模型与用途**", ""]
+    for m in LOCAL_AI.get(num, []):
+        ai.append(f"- 本机模型：{m}，在本机 CPU 推理，不上传数据")
+    if files:
+        ai.append("- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)）"
+                   + (f"，本题用于：{'、'.join(purposes)}" if purposes else "") + "；事实、金额由本地数据校验，调用失败自动退回规则")
+    if not LOCAL_AI.get(num) and not files:
+        ai.append("- 本题不调用 AI 模型，结果全部由本地规则和算法给出")
+    ai += ["", "**2. 技术来源、数据与许可**", ""]
+    ai += [f"- {s}" for s in SOURCES.get(num, ["见上文"])]
+    ai += ["- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）", ""]
+    if REFS.get(num):
+        ai += ["**3. 参考文献**", ""] + [f"{i}. {r}" for i, r in enumerate(REFS[num], 1)] + [""]
+    ai += [f"**{4 if REFS.get(num) else 3}. AI 辅助开发声明**", "", AI_DEV, ""]
 
     req = "requirements-tuntun.txt（无 PyTorch）" if line == "tuntun" else "requirements.txt"
     out += ["### 部署", "",
@@ -249,20 +303,20 @@ def section(d: Path) -> str:
     if recent:
         out += ["- **最近提交**：", ""] + [f"  - `{h}` {t}　{m[:80]}" for h, t, m in (x.split("|", 2) for x in recent)] + [""]
     out += [f"- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。",
-            f"- **质量保证**：`tests/` {tests} 个用例" + ("、`evaluate.py` 按验收标准出实测数字" if (d / "evaluate.py").exists() else "")
+            f"- **质量保证**：`tests/` {tests} 个用例" + ("、`backend/evaluate.py` 按验收标准出实测数字" if (be / "evaluate.py").exists() else "")
             + "；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。", ""]
 
     out += ["### 完整文件目录", "", "```", f"orders/{d.name}/"] + tree(d)
     if line != "saig":
         out += ["", f"{eng_dir}/   （本题共用引擎）"] + tree(eng)
-    out += ["```", "", END]
+    out += ["```", ""] + ai + [END]
     return "\n".join(out)
 
 
 def main() -> None:
     for d in sorted(ORDERS.iterdir()):
         r = d / "README.md"
-        if not (d / "app.py").exists() or not r.exists():
+        if not ((d / "backend" / "app.py").exists() or (d / "app.py").exists()) or not r.exists():
             continue
         s = r.read_text("utf-8")
         sec = section(d)

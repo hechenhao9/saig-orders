@@ -31,7 +31,7 @@
 | 转人工可用 | 20 | “联系前台”一直可见；房价/房态、退款、投诉、报修、身体不适、助手无把握时自动转人工。工单带对话上下文和可选房间号。前台 PIN 登录后看到实时队列（每 1.5 秒刷新，紧急工单置顶），可接单、回复（回复即时出现在住客端）、办结；住客端显示三步回执和用时，并可评分。前台入口可扫二维码用手机打开 | 全流程 11 步 **11/11** 通过（pytest 和 `/selftest` 均用 TestClient 跑通）。截图演示：接单用时 2.6 秒，从发起到办结 4.5 秒 |
 | 说明完整 | 20 | 本页 + `/selftest` + `eval_results.json` + `/health` | pytest **25 项全部通过** |
 
-复跑：`python orders/32-concierge/evaluate.py`（写入 `eval_results.json`）；`python -m pytest orders/32-concierge/tests -q`。
+复跑：`python orders/32-concierge/backend/evaluate.py`（写入 `eval_results.json`）；`python -m pytest orders/32-concierge/tests -q`。
 
 ## 红线怎么守：不收集住客证件信息
 
@@ -61,20 +61,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，3 个页面（`orders/32-concierge/static/`：desk.html、index.html、selftest.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/32-concierge/app.py`；本题模块 `app.py`、`engine.py`、`kb.py`、`store.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8032/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，3 个页面（`orders/32-concierge/frontend/`：desk.html、index.html、selftest.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/32-concierge/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`kb.py`、`store.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8032/docs` |
 | 数据库 | SQLite：`data/32/concierge.db`（问答记录、前台工单，`store.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/32-concierge/engine.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/32-concierge/backend/engine.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 32` → `http://127.0.0.1:8032/`；Docker：`docker compose up -d hotel32` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 32` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/32-concierge/tests`（15 个用例）；`python orders/32-concierge/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 史实出处：新华网、界面新闻、China Daily、澎湃新闻等公开报道，逐句附链接（见上文「数据说明」）
-- 住宿须知为自拟示例，界面标注待酒店确认
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/32-concierge/tests`（15 个用例）；`python orders/32-concierge/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -86,46 +80,64 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/32-concierge/` 共 7 次提交（12-18 15:39 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/32-concierge`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/32-concierge/` 共 8 次提交（12-18 15:39 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/32-concierge`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 15 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 15 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/32-concierge/
-├── logs/
-│   └── 启动日志.log
-├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
-├── static/
+├── backend/
+│   ├── app.py  # #32 巴公房子中英文住客助手 — local web app (http://127.0.0.1:8032/).
+│   ├── engine.py  # Deterministic bilingual retrieval engine for the Ba Gong Hou
+│   ├── evaluate.py  # #32 self-test: 20 Chinese + 20 English questions (+30 blind 
+│   ├── kb.py  # Bilingual knowledge base for the Ba Gong House guest concier
+│   └── store.py  # SQLite persistence for conversations, messages and front-des
+├── frontend/
 │   ├── desk.html
 │   ├── desk.js
 │   ├── guest.js
 │   ├── index.html
 │   ├── selftest.html
 │   └── style.css
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_32.py  # pytest for #32: retrieval accuracy, language, hand-off flow,
 ├── README.md
-├── app.py  # #32 巴公房子中英文住客助手 — local web app (http://127.0.0.1:8032/).
-├── engine.py  # Deterministic bilingual retrieval engine for the Ba Gong Hou
 ├── eval_blind.json
 ├── eval_questions.json
 ├── eval_results.json
-├── evaluate.py  # #32 self-test: 20 Chinese + 20 English questions (+30 blind 
-├── kb.py  # Bilingual knowledge base for the Ba Gong House guest concier
-├── store.py  # SQLite persistence for conversations, messages and front-des
-└── … 另有 1 项
+└── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)）；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 史实出处：新华网、界面新闻、China Daily、澎湃新闻等公开报道，逐句附链接（见上文「数据说明」）
+- 住宿须知为自拟示例，界面标注待酒店确认
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

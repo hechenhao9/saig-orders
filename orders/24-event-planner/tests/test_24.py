@@ -216,7 +216,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("SAIG_SMTP_HOST", raising=False)
     from fastapi.testclient import TestClient
 
-    g = runpy.run_path(str(HERE / "app.py"), run_name="app24_test")
+    g = runpy.run_path(str(HERE / "backend" / "app.py"), run_name="app24_test")
     return TestClient(g["app"]), g
 
 

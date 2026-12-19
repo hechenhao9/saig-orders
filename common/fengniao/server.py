@@ -20,9 +20,11 @@ from fastapi.staticfiles import StaticFiles
 from . import catalog, drawing, planner, store, venue
 
 HERE = Path(__file__).resolve().parent
-STATIC = HERE / "static"
+STATIC = HERE / "frontend"
 ROOT = HERE.parents[1]
-PAGES = {"plan": "plan.html", "quote": "quote.html", "site": "site.html", "m": "m.html", "print": "print.html"}
+# 每题页面在 orders/<题>/frontend/，共用样式与脚本（fn.css、fn.js）在 common/fengniao/frontend/
+PAGES = {"plan": "26-event-plan/frontend/plan.html", "quote": "27-quote-check/frontend/quote.html",
+         "site": "28-site-checkin/frontend/site.html", "m": "28-site-checkin/frontend/m.html", "print": "29-print-files/frontend/print.html"}
 ROUTERS = ["routes_plan", "routes_quote", "routes_site", "routes_print"]
 
 
@@ -63,7 +65,7 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
 
     for name, file in PAGES.items():
         def page(file=file):
-            f = STATIC / file
+            f = ROOT / "orders" / file
             if not f.exists():
                 raise HTTPException(404, "页面还没做好")
             return FileResponse(f, headers={"Cache-Control": "no-store"})

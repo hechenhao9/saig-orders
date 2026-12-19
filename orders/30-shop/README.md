@@ -31,7 +31,7 @@
 | 页面好看 | 20 | 手机优先，按类目配 7 套主题色；头图用程序画出老街区拱窗立面，每个商品有程序画的图标（不是照片，也不是 AI 图）；页面上有出摊中 / 已收摊状态、复制微信号、底部固定的提问和分享按钮 | 见截图 2、3、5；在 390px 宽的手机上排版正常 |
 | 说明完整 | 20 | 本页、二维码海报、静态网页包里附《使用说明》，`/api/eval` 可查评测汇总 | 自测：`python -m pytest orders/30-shop/tests -q`，**25 项全部通过** |
 
-复跑评测：`python orders/30-shop/evaluate.py`，结果写到 `eval_results.json`，里面有每道题的问题、答案、是否答对。重拍截图：`python tools/shot30.py`。
+复跑评测：`python orders/30-shop/backend/evaluate.py`，结果写到 `eval_results.json`，里面有每道题的问题、答案、是否答对。重拍截图：`python tools/shot30.py`。
 
 ## 红线怎么守（商品描述不夸大）
 
@@ -58,21 +58,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，3 个页面（`orders/30-shop/static/`：gallery.html、index.html、shop.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/30-shop/app.py`；本题模块 `app.py`、`engine.py`、`store.py`；23 个 REST 接口，接口文档 `http://127.0.0.1:8030/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，3 个页面（`orders/30-shop/frontend/`：gallery.html、index.html、shop.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/30-shop/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`store.py`；23 个 REST 接口，接口文档 `http://127.0.0.1:8030/docs` |
 | 数据库 | SQLite：`data/shop.db`（摊主店铺、商品、留言，`store.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/30-shop/app.py`；用途：开店解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/30-shop/backend/app.py`；用途：开店解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 30` → `http://127.0.0.1:8030/`；Docker：`docker compose up -d shop30` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 30` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/30-shop/tests`（11 个用例）；`python orders/30-shop/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 广告法极限词表：依据《中华人民共和国广告法》第九条
-- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
-- 样例店铺全部虚构
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/30-shop/tests`（11 个用例）；`python orders/30-shop/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -84,29 +77,29 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/30-shop/` 共 7 次提交（12-18 15:39 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/30-shop`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/30-shop/` 共 8 次提交（12-18 15:39 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/30-shop`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 11 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 11 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/30-shop/
-├── logs/
-│   └── 启动日志.log
-├── samples/  （1 个文件）
-├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
-├── static/
+├── backend/
+│   ├── app.py  # #30 OPC 市集摊主一句话开店 —— 本地服务（http://127.0.0.1:8030/）。
+│   ├── engine.py  # #30 一句话开店 —— 离线引擎：三句话解析、广告法用语过滤、商品描述模板、店铺小助手问答。
+│   ├── evaluate.py  # #30 评测：店铺小助手问答准确率 + 三句话解析准确率 + 开店流水线耗时。
+│   └── store.py  # SQLite 持久化：店铺、顾客留言、顾客提问记录（data/30/shop.db）。
+├── frontend/
 │   ├── agent.js
 │   ├── art.js
 │   ├── gallery.html
@@ -116,15 +109,38 @@ orders/30-shop/
 │   ├── shop.js
 │   ├── studio.css
 │   └── studio.js
+├── logs/
+│   └── 启动日志.log
+├── samples/  （1 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_30.py  # #30 一句话开店：解析、夸大用语过滤、小助手、完整开店流程、分享与导出。
 ├── README.md
-├── app.py  # #30 OPC 市集摊主一句话开店 —— 本地服务（http://127.0.0.1:8030/）。
-├── engine.py  # #30 一句话开店 —— 离线引擎：三句话解析、广告法用语过滤、商品描述模板、店铺小助手问答。
 ├── eval_results.json
-├── evaluate.py  # #30 评测：店铺小助手问答准确率 + 三句话解析准确率 + 开店流水线耗时。
-├── store.py  # SQLite 持久化：店铺、顾客留言、顾客提问记录（data/30/shop.db）。
 └── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：开店解析；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 广告法极限词表：依据《中华人民共和国广告法》第九条
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- 样例店铺全部虚构
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. 《中华人民共和国广告法》第九条.
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

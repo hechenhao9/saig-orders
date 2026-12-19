@@ -65,20 +65,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/17-scan-order/static/`：kitchen.html、menu.html、order.html、tables.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/17-scan-order/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o17_chat.py`、`routes.py`；42 个 REST 接口，接口文档 `http://127.0.0.1:8017/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，4 个页面（`orders/17-scan-order/frontend/`：kitchen.html、menu.html、order.html、tables.html），共用资源 `common/shop/frontend/`（店主登录、后台框架）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/17-scan-order/backend/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o17_chat.py`、`routes.py`；42 个 REST 接口，接口文档 `http://127.0.0.1:8017/docs` |
 | 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/17-scan-order/o17_chat.py`；用途：点单问答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/17-scan-order/backend/o17_chat.py`；用途：点单问答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 17` → `http://127.0.0.1:8017/`；Docker：`docker compose up -d shop17` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 17` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/17-scan-order/tests`（8 个用例） |
-
-### 模型、数据与引用
-
-- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
-- 菜单与价格为自拟示例，店主后台可改
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
 
 ### 部署
 
@@ -90,15 +84,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/17-scan-order/`、`common/shop/` 共 10 次提交（12-18 15:16 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/17-scan-order common/shop`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/17-scan-order/`、`common/shop/` 共 11 次提交（12-18 15:16 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/17-scan-order common/shop`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `b1ed119` 12-19 01:06　#17 店主上传菜品照片（去 EXIF、实时同步到顾客手机）；#19 拦截诱导好评/返现/加微信/要求删评的回复
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 8 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -107,21 +101,23 @@
 
 ```
 orders/17-scan-order/
-├── logs/
-│   └── 启动日志.log
-├── screenshots/  （5 个文件）
-├── static/
+├── backend/
+│   ├── app.py  # #17 扫码点单 — 启动陶仙居小店后台（http://127.0.0.1:8017/），默认打开后厨屏。
+│   ├── o17_chat.py  # #17 点单页的「问一问」：按菜单数据回答价格、辣度、荤素、过敏原，按人数和预算推荐。
+│   └── routes.py  # #17 扫码点单：顾客手机点单页、后厨屏、菜单管理、桌码打印，以及店主后台首页的数据接口。
+├── frontend/
 │   ├── kitchen.html
 │   ├── menu.html
 │   ├── order.html
 │   └── tables.html
+├── logs/
+│   └── 启动日志.log
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_17.py  # #17 自测：金额与菜单完全一致、改价/售罄拦截、权限、问一问、后厨推送延迟。
 ├── README.md
-├── app.py  # #17 扫码点单 — 启动陶仙居小店后台（http://127.0.0.1:8017/），默认打开后厨屏。
 ├── e2e_results.json
-├── o17_chat.py  # #17 点单页的「问一问」：按菜单数据回答价格、辣度、荤素、过敏原，按人数和预算推荐。
-├── routes.py  # #17 扫码点单：顾客手机点单页、后厨屏、菜单管理、桌码打印，以及店主后台首页的数据接口。
 ├── test_results.json
 └── 一页说明.pdf
 
@@ -131,7 +127,7 @@ common/shop/   （本题共用引擎）
 │   ├── NotoSansSC.ttf
 │   ├── NotoSerifSC.ttf
 │   └── ZCOOLXiaoWei.ttf
-├── static/
+├── frontend/
 │   ├── admin.html
 │   ├── login.html
 │   ├── shop.css
@@ -141,5 +137,21 @@ common/shop/   （本题共用引擎）
 ├── db.py  # 陶仙居小店后台的共享数据：菜单、订单、会员、记账都在同一个本地 SQLite 文件里（data/shop.db）。
 └── demo.py  # 模拟数据：30 天订单流水、天气、会员（全部 demo=1，后台一键清除，换成真实经营数据）。
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：点单问答；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- 菜单与价格为自拟示例，店主后台可改
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

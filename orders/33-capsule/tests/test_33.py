@@ -28,7 +28,7 @@ LETTER = "十年后的我：\n我上班，挺忙的，在意身体。我跑完�
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("SAIG33_DATA", str(tmp_path))
-    spec = importlib.util.spec_from_file_location("app33", HERE / "app.py")
+    spec = importlib.util.spec_from_file_location("app33", HERE / "backend" / "app.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod._FAILS.clear()
@@ -71,7 +71,7 @@ def test_nothing_stored_before_owner_confirms(env):
     assert r.status_code == 400 and "本人确认" in r.json()["detail"]
     assert rows(tmp) == []
     # the chat / letter / cover steps have no server endpoint at all: the page script never posts before sealing
-    js = (HERE / "static" / "app.js").read_text("utf-8")
+    js = (HERE / "frontend" / "app.js").read_text("utf-8")
     posts = re.findall(r'fetch\("(/api/[^"`]+)"\s*,\s*\{\s*method: "POST"', js)
     assert set(posts) == {"/api/polish", "/api/capsules"}
 
@@ -225,7 +225,7 @@ def test_polish_disabled_without_llm(env, monkeypatch):
 
 
 def test_no_superlatives_in_ui_copy():
-    for p in (HERE / "static").glob("*.*"):
+    for p in (HERE / "frontend").glob("*.*"):
         if p.suffix not in (".html", ".js"):
             continue
         for line in p.read_text("utf-8").splitlines():

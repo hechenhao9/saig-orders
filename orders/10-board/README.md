@@ -8,7 +8,7 @@
 |---|---|
 | 只在本机用 | `python run.py 10`（Windows 双击 `start.cmd 10`），打开 `http://127.0.0.1:8010/` |
 | 手机联动 | `python run.py 10 lan`，电脑点「📱 手机联动」，手机连同一 Wi-Fi 扫码即可复核（需六位联动码，码在二维码里；仅在可信的自用局域网使用） |
-| 演示数据 | `python orders/10-board/make_demo.py --n 70 --clear-demo`：生成一天的演示提示（图片取自各题公开数据集样例，盖“演示数据”水印，demo=1，可一键过滤） |
+| 演示数据 | `python orders/10-board/backend/make_demo.py --n 70 --clear-demo`：生成一天的演示提示（图片取自各题公开数据集样例，盖“演示数据”水印，demo=1，可一键过滤） |
 | 人工登记 | 点「＋ 人工登记」录入值班电话、巡逻上报等线索（来源、点位、等级、内容、可附截图），同样进入复核流程 |
 | 真实接入 | 同时运行 #01/#02/#03/#05… 任意一题，它们产生的提示直接写入同一台账，看板 1 秒内出现并弹出“收到新提示”；其他系统可 `POST /api/ingest` 推送（JSON + 可选 base64 截图） |
 
@@ -53,20 +53,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/10-board/static/`：index.html、m.html、report.html、screen.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/10-board/app.py`；本题模块 `app.py`、`board.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8010/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，4 个页面（`orders/10-board/frontend/`：index.html、m.html、report.html、screen.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/10-board/backend/app.py`；本题模块 `app.py`、`board.py`、`make_demo.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8010/docs` |
 | 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
 | 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
 | 运行 | `python run.py 10` → `http://127.0.0.1:8010/`；Docker：`docker compose up -d board10` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 10` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/10-board/tests`（10 个用例） |
-
-### 模型、数据与引用
-
-- 汇总 #01–#09 本机提示台账，不做识别、不用模型
-- [openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
 
 ### 部署
 
@@ -78,15 +72,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/10-board/` 共 8 次提交（12-18 23:43 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/10-board`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/10-board/` 共 10 次提交（12-18 23:43 至 12-19 04:32，UTC 时间），完整记录 `git log -- orders/10-board`。
 - **最近提交**：
 
+  - `9154aa1` 12-19 04:32　公安题：启动钩子改用 router.on_startup（日志无弃用警告）；主题按钮统一用 theme.js（Alt+T，与其他题共用记忆）；#10 深色样式；
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
-  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 10 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -95,24 +89,42 @@
 
 ```
 orders/10-board/
-├── logs/
-│   └── 启动日志.log
-├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
-├── static/
+├── backend/
+│   ├── app.py  # #10 统一预警看板与人工复核闭环 — http://127.0.0.1:8010/   (python run.py 
+│   ├── board.py  # #10 unified alert board: cameras on an offline schematic map
+│   └── make_demo.py  # Fill the shared ledger with a believable day of DEMO prompts
+├── frontend/
 │   ├── board.css
 │   ├── board.js
 │   ├── index.html
 │   ├── m.html
 │   ├── report.html
 │   └── screen.html
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_10.py  # #10 board logic: review state machine, append-only audit cha
 ├── README.md
-├── app.py  # #10 统一预警看板与人工复核闭环 — http://127.0.0.1:8010/   (python run.py 
-├── board.py  # #10 unified alert board: cameras on an offline schematic map
-├── make_demo.py  # Fill the shared ledger with a believable day of DEMO prompts
 └── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本题不调用 AI 模型，结果全部由本地规则和算法给出
+
+**2. 技术来源、数据与许可**
+
+- 汇总 #01–#09 本机提示台账，不做识别、不用模型
+- [openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

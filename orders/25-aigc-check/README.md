@@ -11,7 +11,7 @@
 |---|---|
 | Windows 10/11 | 仓库根目录 `start.cmd 25`，浏览器打开 `http://127.0.0.1:8025/` |
 | macOS / Linux | `./start.sh 25` |
-| 命令行 | `python orders/25-aigc-check/cli.py inspect 文件夹 --csv 报告.csv`；`cli.py mark 原图 成品`；`cli.py read 文件` |
+| 命令行 | `python orders/25-aigc-check/backend/cli.py inspect 文件夹 --csv 报告.csv`；`cli.py mark 原图 成品`；`cli.py read 文件` |
 
 - 文字识别用 RapidOCR（ONNX 模型随 pip 包安装），Windows、macOS、Linux 结果一致，不联网、不上传。普通 CPU 每张约 0.3–2.8 秒。
 - 运行数据（上传的图、成品、登记表数据库）在 `orders/25-aigc-check/saves/`，不入库。
@@ -33,7 +33,7 @@
 | 登记表可导出 | 20 | SQLite 登记表 17 列：编号、作品、文件、SHA-256、是否 AI、AI 工具、素材来源类型和说明、许可、权利人、显式 / 隐式标识、生成方、内容编号、结论、备注、时间 | 导出 Excel（表头着色、冻结首行）和 CSV（带 BOM，Excel 直接打开不乱码）；pytest 核对导出内容 |
 | 说明完整 | 15 | 本页 + 一键启动 + 命令行 + 自带测试集 + 自测 | — |
 
-复跑：`python orders/25-aigc-check/evaluate.py`（两套测试图，明细写入 `eval_results.json`）；`python -m pytest orders/25-aigc-check/tests -q`（24 项）；测试图可用 `make_testset.py` 重新生成。
+复跑：`python orders/25-aigc-check/backend/evaluate.py`（两套测试图，明细写入 `eval_results.json`）；`python -m pytest orders/25-aigc-check/tests -q`（24 项）；测试图可用 `make_testset.py` 重新生成。
 
 ## 显式标识怎样算「规范」（GB 45438-2025 第 5.2 条）
 
@@ -73,23 +73,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/25-aigc-check/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/25-aigc-check/app.py`；本题模块 `app.py`、`cli.py`、`engine.py`、`registry.py`、`video.py`；13 个 REST 接口，接口文档 `http://127.0.0.1:8025/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/25-aigc-check/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/25-aigc-check/backend/app.py`；本题模块 `app.py`、`cli.py`、`engine.py`、`evaluate.py`、`make_testset.py`、`registry.py`、`video.py`；13 个 REST 接口，接口文档 `http://127.0.0.1:8025/docs` |
 | 数据库 | SQLite：`saves/registry.db`（作品登记表）、`saves/checks.db`（自查记录） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/25-aigc-check/app.py`；用途：看图合规复核；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/25-aigc-check/backend/app.py`；用途：看图合规复核；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 25` → `http://127.0.0.1:8025/`；Docker：`docker compose up -d aigc25` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 25` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/25-aigc-check/tests`（13 个用例）；`python orders/25-aigc-check/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 基于 [37chengshan/saig-25-aigc-label-checker](https://github.com/37chengshan/saig-25-aigc-label-checker)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
-- [RapidOCR](https://github.com/RapidAI/RapidOCR)（Apache-2.0）：跨平台离线文字识别
-- [GB 45438-2025](https://openstd.samr.gov.cn/)：显式、隐式标识核对依据
-- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)（BSD）：视频抽帧
-- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：自带测试集底图
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/25-aigc-check/tests`（13 个用例）；`python orders/25-aigc-check/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -101,41 +92,71 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/25-aigc-check/` 共 8 次提交（12-18 23:29 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/25-aigc-check`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/25-aigc-check/` 共 9 次提交（12-18 23:29 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/25-aigc-check`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `c451c1f` 12-19 04:11　#21 AI 写回店提醒；#25 看图大模型合规复核
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `da9ea07` 12-19 01:17　#25 视频 AIGC 标识：抽帧查起始画面与全程显式标识、读写元数据隐式标识、补加后读回比对
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 13 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 13 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/25-aigc-check/
+├── backend/
+│   ├── app.py  # #25 AIGC 作品标识和版权自查工具 — 本机网页 http://127.0.0.1:8025/
+│   ├── cli.py  # #25 命令行：批量自查 / 加标识 / 读隐式标识，方便其他程序调用。
+│   ├── engine.py  # #25 AIGC 标识自查引擎：显式标识检测（跨平台离线 OCR）+ 隐式标识读写（common/moyi/aigc.p
+│   ├── evaluate.py  # #25 显式标识识别自测：python orders/25-aigc-check/backend/evaluate.py
+│   ├── make_testset.py  # 生成 #25 自测图片集（40 张，带真值）：python orders/25-aigc-check/backend/m
+│   ├── registry.py  # 作品登记表（SQLite）：每件作品的素材来源、许可、AI 工具、显式/隐式标识状态；可导出 CSV / Excel。
+│   └── video.py  # 视频 AIGC 标识自查与补加（GB 45438-2025 第 5 章视频要求）。
+├── frontend/
+│   └── index.html
 ├── logs/
 │   └── 启动日志.log
 ├── saves/  （10 个文件）
 ├── screenshots/  （5 个文件）
-├── static/
-│   └── index.html
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_25.py
 ├── testset/  （62 个文件）
 ├── LICENSE-37chengshan-MIT.txt
 ├── README.md
-├── app.py  # #25 AIGC 作品标识和版权自查工具 — 本机网页 http://127.0.0.1:8025/
-├── cli.py  # #25 命令行：批量自查 / 加标识 / 读隐式标识，方便其他程序调用。
-├── engine.py  # #25 AIGC 标识自查引擎：显式标识检测（跨平台离线 OCR）+ 隐式标识读写（common/moyi/aigc.p
 ├── eval_results.json
-├── evaluate.py  # #25 显式标识识别自测：python orders/25-aigc-check/evaluate.py
-├── make_testset.py  # 生成 #25 自测图片集（40 张，带真值）：python orders/25-aigc-check/make_test
-└── … 另有 3 项
+└── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：RapidOCR（PP-OCR 系列 ONNX 模型，显式标识文字识别），在本机 CPU 推理，不上传数据
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：看图合规复核；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 基于 [37chengshan/saig-25-aigc-label-checker](https://github.com/37chengshan/saig-25-aigc-label-checker)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
+- [RapidOCR](https://github.com/RapidAI/RapidOCR)（Apache-2.0）：跨平台离线文字识别
+- [GB 45438-2025](https://openstd.samr.gov.cn/)：显式、隐式标识核对依据
+- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)（BSD）：视频抽帧
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：自带测试集底图
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》.
+2. 《人工智能生成合成内容标识办法》（国家网信办等四部门，2025）.
+3. C2PA Technical Specification（Coalition for Content Provenance and Authenticity）.
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

@@ -36,7 +36,7 @@
 | 不编造 | 20 | 回答只拼接卡片原句，没有生成步骤；以下情况一律由代码判定为“暂无确切资料”：问到没有卡片的类别（设计者、居住者、门票、原因、人物言论、轶闻私事）、问题里的人物或年份在卡片里找不到、建筑不在 10 栋内、打分低于阈值 | 12 道陷阱题（自测 + 留出）全部拒答；资料互相矛盾时并列两说（东正教堂 1876 / 1892—1895，景明大楼 1917 / 1921 等） |
 | 说明完整 | 15 | 本页 + 出处清单页（可导出）+ 二维码牌 + 资料缺口台账 | — |
 
-复跑：`python orders/23-oldstreet-guide/evaluate.py`（写出 `eval_results.json`）；自测：`python -m pytest orders/23-oldstreet-guide/tests -q`（20 项）；截图：`python tools/shot23.py`。
+复跑：`python orders/23-oldstreet-guide/backend/evaluate.py`（写出 `eval_results.json`）；自测：`python -m pytest orders/23-oldstreet-guide/tests -q`（20 项）；截图：`python tools/shot23.py`。
 
 ## 十栋建筑与资料
 
@@ -80,20 +80,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/23-oldstreet-guide/static/`：admin.html、index.html、plates.html、sources.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/23-oldstreet-guide/app.py`；本题模块 `app.py`、`engine.py`；17 个 REST 接口，接口文档 `http://127.0.0.1:8023/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，4 个页面（`orders/23-oldstreet-guide/frontend/`：admin.html、index.html、plates.html、sources.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/23-oldstreet-guide/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`；17 个 REST 接口，接口文档 `http://127.0.0.1:8023/docs` |
 | 数据库 | SQLite：`orders/23-oldstreet-guide/saves/gaps.sqlite`（游客问到但资料库没有的问题，供讲解员补充）；史实库 `kb/buildings.json` 随代码版本管理 |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/23-oldstreet-guide/app.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/23-oldstreet-guide/backend/app.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 23` → `http://127.0.0.1:8023/`；Docker：`docker compose up -d guide23` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 23` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/23-oldstreet-guide/tests`（11 个用例）；`python orders/23-oldstreet-guide/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 史实库 `kb/buildings.json`：10 栋文保建筑 62 条，每条带政府网站或官方媒体出处链接（见上文「十栋建筑与资料」）
-- 大模型只负责把史实组织成讲解，事实以知识库为准，查不到答「暂无确切资料」
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/23-oldstreet-guide/tests`（11 个用例）；`python orders/23-oldstreet-guide/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -105,47 +99,65 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/23-oldstreet-guide/` 共 8 次提交（12-18 18:02 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/23-oldstreet-guide`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/23-oldstreet-guide/` 共 9 次提交（12-18 18:02 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/23-oldstreet-guide`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `97754d2` 12-19 01:19　#11 手机端语音派单；#23 夜间模式
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 11 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 11 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/23-oldstreet-guide/
-├── kb/  （3 个文件）
-├── logs/
-│   └── 启动日志.log
-├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
-├── static/
+├── backend/
+│   ├── app.py  # #23 江岸老街故事讲解智能体 — local web app (http://127.0.0.1:8023/).
+│   ├── engine.py  # #23 江岸老街故事讲解 — deterministic, cited question answering over 
+│   └── evaluate.py  # Self-test for #23: 20 Chinese + 20 English questions, incl. 
+├── frontend/
 │   ├── admin.html
 │   ├── app.js
 │   ├── index.html
 │   ├── plates.html
 │   ├── sources.html
 │   └── style.css
+├── kb/  （3 个文件）
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   ├── holdout_en.json
 │   ├── holdout_zh.json
 │   ├── questions_en.json
 │   ├── questions_zh.json
 │   └── test_23.py  # Acceptance self-checks for #23 (run: python -m pytest orders
 ├── README.md
-├── app.py  # #23 江岸老街故事讲解智能体 — local web app (http://127.0.0.1:8023/).
-├── engine.py  # #23 江岸老街故事讲解 — deterministic, cited question answering over 
 ├── eval_results.json
-├── evaluate.py  # Self-test for #23: 20 Chinese + 20 English questions, incl. 
 └── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)）；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 史实库 `kb/buildings.json`：10 栋文保建筑 62 条，每条带政府网站或官方媒体出处链接（见上文「十栋建筑与资料」）
+- 大模型只负责把史实组织成讲解，事实以知识库为准，查不到答「暂无确切资料」
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

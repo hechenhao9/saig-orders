@@ -129,8 +129,8 @@ def selftest_line(d):
     parts = []
     if (d / "tests").exists():
         parts.append(f"`python -m pytest -q orders/{d.name}/tests`")
-    if (d / "evaluate.py").exists():
-        parts.append(f"`python orders/{d.name}/evaluate.py`")
+    if (d / "backend" / "evaluate.py").exists():
+        parts.append(f"`python orders/{d.name}/backend/evaluate.py`")
     return "；".join(parts) or "见一页说明"
 
 

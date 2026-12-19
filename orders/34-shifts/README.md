@@ -31,7 +31,7 @@
 | 读屏和语音操作可用 | 25 | 页面有 header / nav / main 地标、跳到主要内容链接、aria-live 播报、表格 caption 和 th scope；全部操作都能只用键盘完成，焦点框清晰可见，并提供 Alt 快捷键；大字（150%–200%，会保存）和高对比可切换，并遵循 prefers-reduced-motion；状态同时用文字和图形表示，不只靠颜色。语音识别使用 Web Speech zh-CN，回复用 speechSynthesis 朗读；文字指令框走同一个解析器 | 自写的页面自检（16 条规则，包括对比度 ≥ 4.5:1）在 10 个页面状态下检查 4,036 个元素，结果 **0 问题**（`a11y_results.json`）；指令解析：89 句测试说法（含错字、口语、否定句、无关句）**100%** 识别正确 |
 | 说明完整 | 20 | 本页 + 页面内帮助（快捷键表、指令表、结算规则） | — |
 
-复跑：`python -m pytest orders/34-shifts/tests -q`（42 项全部通过）；`python orders/34-shifts/evaluate.py` 生成 `eval_results.json`；`python tools/shot34.py` 会启动一份使用临时数据库的应用，生成 5 张截图并重新做无障碍自检。
+复跑：`python -m pytest orders/34-shifts/tests -q`（42 项全部通过）；`python orders/34-shifts/backend/evaluate.py` 生成 `eval_results.json`；`python tools/shot34.py` 会启动一份使用临时数据库的应用，生成 5 张截图并重新做无障碍自检。
 
 ## 红线怎么守
 
@@ -57,21 +57,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/34-shifts/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/34-shifts/app.py`；本题模块 `app.py`、`shiftcore/`；31 个 REST 接口，接口文档 `http://127.0.0.1:8034/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/34-shifts/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/34-shifts/backend/app.py`；本题模块 `app.py`、`evaluate.py`、`shiftcore/`；31 个 REST 接口，接口文档 `http://127.0.0.1:8034/docs` |
 | 数据库 | SQLite：`data/34/shifts.db`（人员、班次、打卡、结算，`shiftcore/store.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/34-shifts/app.py`；用途：语音指令理解；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/34-shifts/backend/app.py`；用途：语音指令理解；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 34` → `http://127.0.0.1:8034/`；Docker：`docker compose up -d shifts34` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 34` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/34-shifts/tests`（24 个用例）；`python orders/34-shifts/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 约束排班与独立校验自写（`shiftcore/`）
-- 无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比
-- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/34-shifts/tests`（24 个用例）；`python orders/34-shifts/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -83,49 +76,66 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/34-shifts/` 共 7 次提交（12-18 15:39 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/34-shifts`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/34-shifts/` 共 8 次提交（12-18 15:39 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/34-shifts`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `b0740d4` 12-19 04:13　#34 语音指令没听懂时由大模型从固定操作清单里理解；#27 AI 写整改说明
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 24 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 24 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/34-shifts/
-├── logs/
-│   └── 启动日志.log
-├── saves/  （0 个文件）
-├── screenshots/  （5 个文件）
-├── shiftcore/
-│   ├── __init__.py
-│   ├── data.py  # Static definitions: robot stations, training modules and the
-│   ├── payroll.py  # 计时结算 — exact integer / Fraction arithmetic, no floats.
-│   ├── solver.py  # Weekly shift solver (pure python, deterministic) + an indepe
-│   ├── store.py  # SQLite persistence (data/34/shifts.db) + demo seed + the dom
-│   └── voice.py  # Voice / text command parser shared by speech recognition and
-├── static/
+├── backend/
+│   ├── shiftcore/  （6 个文件）
+│   ├── app.py  # #34 助残机器人咖啡厅远程上岗排班 — local web app (http://127.0.0.1:8034/).
+│   └── evaluate.py  # Measurable acceptance checks for #34 -> eval_results.json
+├── frontend/
 │   ├── a11ycheck.js
 │   ├── core.js
 │   ├── employee.js
 │   ├── index.html
 │   ├── manager.js
 │   └── style.css
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_34.py  # Acceptance self-checks for #34 (run: python -m pytest orders
 ├── README.md
 ├── a11y_results.json
-├── app.py  # #34 助残机器人咖啡厅远程上岗排班 — local web app (http://127.0.0.1:8034/).
 ├── eval_results.json
-├── evaluate.py  # Measurable acceptance checks for #34 -> eval_results.json
 └── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：语音指令理解；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 约束排班与独立校验自写（`shiftcore/`）
+- 无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比
+- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. W3C. Web Content Accessibility Guidelines (WCAG) 2.1, 2018.
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

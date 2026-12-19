@@ -1,6 +1,6 @@
 """#11–#16 自测：在临时数据库里起一个总线，逐题跑验收标准对应的指标，结果写到各题 eval_results.json。
 
-python -m tuntun.evaluate    （在 common/ 目录下）或  python orders/11-a2a-errand/evaluate.py
+python -m tuntun.evaluate    （在 common/ 目录下）或  python orders/11-a2a-errand/backend/evaluate.py
 """
 from __future__ import annotations
 

@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ORDERS = sorted(d for d in (ROOT / "orders").iterdir() if (d / "app.py").exists())
+ORDERS = sorted(d for d in (ROOT / "orders").iterdir() if (d / "backend" / "app.py").exists() or (d / "app.py").exists())
 
 
 def port_of(d: Path) -> int:

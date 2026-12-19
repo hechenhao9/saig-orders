@@ -1,4 +1,4 @@
-// Take the 5 key screenshots for #29 (needs: SAIG_NO_BROWSER=1 python orders/29-print-files/app.py on :8029)
+// Take the 5 key screenshots for #29 (needs: SAIG_NO_BROWSER=1 python orders/29-print-files/backend/app.py on :8029)
 const { chromium } = require('playwright');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');

@@ -29,7 +29,7 @@
 | 20 分钟内出报告 | 30 | 最多 10 问，10 人以下的企业跳过 IT 问题只问 9 问；每问都有选项可点；答完前 5 问后可以「直接出报告」，没答的问题按保守假设处理，并在报告里注明；超过 15 分钟时提示可以直接出报告。报告里记录问诊的真实用时 | 7 个行业 × 各档规模共 34 条问诊路径，问题数最多 10；脚本点完 10 问并出报告用时 19 秒（截图 1、2）；引擎生成一份报告平均 2.7 ms，最长 9 ms（2000 个随机企业画像）；经 HTTP 接口跑完 3 家样例的整个流程各约 0.1 秒。人工问诊每问约 20–40 秒，10 问大约 5 分钟（这是估算） |
 | 建议具体可落地 | 35 | 内置 32 个智能体方案模板（`catalog.py`），按行业、耗时事项、业务环节、现有数据、IT 能力、预算、敏感度打分，选出 3 个不同的方案；每个方案带上述全部字段，“为什么选它”逐条引用对应问题的回答 | 2000 个随机画像中，2000/2000 份报告的 3 个建议字段齐全；有 93.4% 的试点 1 直接对应客户说的耗时事项；32 个模板都被推荐过；自由文本解析测试集（另行编写的顾客口语说法）单选 35/35、多选 10/10 |
 | 价格区间有依据 | 15 | 价格 = Σ 各角色人日（模板基准 + 按回答调整，逐条写原因）× 单价区间 ×（1 + 预留比例）。另算月运行费：调用次数 × tokens × 工作日 × API 单价，有 OCR 的加上 OCR 费用，再加上服务器费用。单价表在设置里可改，并保存 | 6000/6000 个价格由测试按公式重新计算，结果一致；单价翻倍后价格同步翻倍（pytest）；不合法的单价（下限大于上限）会被拒绝 |
-| 说明完整 | 20 | 本页、报告里的计算式、免责声明、问诊记录附录、3 份样例报告（HTML + PDF + MD，见 `samples/`） | `python -m pytest orders/31-diagnosis/tests -q` 共 47 项，全部通过；`python orders/31-diagnosis/evaluate.py` 生成 `eval_results.json` |
+| 说明完整 | 20 | 本页、报告里的计算式、免责声明、问诊记录附录、3 份样例报告（HTML + PDF + MD，见 `samples/`） | `python -m pytest orders/31-diagnosis/tests -q` 共 47 项，全部通过；`python orders/31-diagnosis/backend/evaluate.py` 生成 `eval_results.json` |
 
 ## 红线怎么守：不承诺收益数字
 
@@ -57,21 +57,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/31-diagnosis/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/31-diagnosis/app.py`；本题模块 `app.py`、`catalog.py`、`engine.py`、`guard.py`、`render.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8031/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/31-diagnosis/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/31-diagnosis/backend/app.py`；本题模块 `app.py`、`catalog.py`、`engine.py`、`evaluate.py`、`guard.py`、`make_samples.py`、`render.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8031/docs` |
 | 数据库 | SQLite：`data/diagnosis.db`（诊断会话、报告） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/31-diagnosis/engine.py`；用途：写诊断报告、理解回答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/31-diagnosis/backend/engine.py`；用途：写诊断报告、理解回答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 31` → `http://127.0.0.1:8031/`；Docker：`docker compose up -d diag31` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 31` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/31-diagnosis/tests`（17 个用例）；`python orders/31-diagnosis/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- 诊断模型与报价规则自写（`engine.py`）；单价表为内置参考假设，可在设置里改
-- [ReportLab](https://www.reportlab.com/)（BSD）：PDF 报告
-- [python-docx 同类实现](https://python-docx.readthedocs.io/) 思路：Word 报告（本仓库自写 docx 打包）
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/31-diagnosis/tests`（17 个用例）；`python orders/31-diagnosis/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -83,43 +76,63 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/31-diagnosis/` 共 7 次提交（12-18 15:39 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/31-diagnosis`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/31-diagnosis/` 共 8 次提交（12-18 15:39 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/31-diagnosis`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `3e96355` 12-19 04:03　接入比赛方大模型接口（llm.markyin.com）为默认；配置大模型.cmd；#31 #19 #11–#16 改为大模型理解与生成
   - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 17 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 17 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/31-diagnosis/
+├── backend/
+│   ├── app.py  # #31 企业 AI 转型快速诊断 — local web app (http://127.0.0.1:8031/).
+│   ├── catalog.py  # 智能体方案模板库 + 默认单价表（全部为本工具内置的参考假设，可在「设置」里改单价）。
+│   ├── engine.py  # #31 企业 AI 转型快速诊断 — 离线诊断引擎。
+│   ├── evaluate.py  # Measure #31 against the acceptance table; writes eval_result
+│   ├── guard.py  # 红线过滤：报告里不得出现收益承诺（提效 x%、节省 x 万、ROI、保证回本……）和广告法极限用语。
+│   ├── make_samples.py  # Run 3 fictional companies through the real conversation API 
+│   └── render.py  # Report rendering: self-contained HTML (inline CSS + SVG rada
+├── frontend/
+│   ├── app.js
+│   ├── index.html
+│   └── style.css
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （11 个文件）
 ├── saves/  （0 个文件）
 ├── screenshots/  （5 个文件）
-├── static/
-│   ├── app.js
-│   ├── index.html
-│   └── style.css
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_31.py  # Acceptance self-checks for #31 (run: python -m pytest orders
 ├── README.md
-├── app.py  # #31 企业 AI 转型快速诊断 — local web app (http://127.0.0.1:8031/).
-├── catalog.py  # 智能体方案模板库 + 默认单价表（全部为本工具内置的参考假设，可在「设置」里改单价）。
-├── engine.py  # #31 企业 AI 转型快速诊断 — 离线诊断引擎。
 ├── eval_results.json
-├── evaluate.py  # Measure #31 against the acceptance table; writes eval_result
-├── guard.py  # 红线过滤：报告里不得出现收益承诺（提效 x%、节省 x 万、ROI、保证回本……）和广告法极限用语。
-├── make_samples.py  # Run 3 fictional companies through the real conversation API 
-└── … 另有 2 项
+└── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：写诊断报告、理解回答；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- 诊断模型与报价规则自写（`engine.py`）；单价表为内置参考假设，可在设置里改
+- [ReportLab](https://www.reportlab.com/)（BSD）：PDF 报告
+- Word 报告按 [Office Open XML](https://learn.microsoft.com/office/open-xml/) 格式自写（`render.py`，标准库 zipfile），不依赖第三方库
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

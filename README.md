@@ -24,8 +24,8 @@
 | 手机端适配 | 明确要求 | 全部 50 多个页面带 viewport，窄屏单列、表格横滑、大触控按钮；顾客端/现场端可手机扫码进入 | `common/ui/ui.css`、`common/static/saig.css` |
 | 明暗主题切换 | 明确要求 | 每个页面左下角（公安题在页头）一键切换，Alt+T，跨页面记忆 | `common/ui/ui.js`、`common/static/theme.js` |
 | 交付完整项目，避免拼凑无关功能 | 明确要求 | 每题只做本题验收标准要求的功能，同一导师席的题共用一个引擎并真实联动（#17 订单进 #18 记账、#21 会员；#26 方案进 #27 报价、#28 打卡、#29 印刷） | [验收索引.md](验收索引.md) |
-| README 写清模型来源、引用及链接 | 明确要求 | 每题 README「模型、数据与引用」逐条列出模型、数据集、字体、基于的开源仓库及链接和许可 | 各题 README 末尾 |
-| 尽可能实现前后端分离 | 强烈建议 | 页面只通过 `fetch` 调 `/api/...` JSON 接口，业务计算全部在后端 | [docs/技术架构.md](docs/技术架构.md) |
+| README 写清模型来源、引用及链接 | 明确要求 | 每题 README「AI 使用与引用声明」：用到的模型与用途、技术来源与许可（带链接）、参考文献、AI 辅助开发声明 | 各题 README 末尾 |
+| 尽可能实现前后端分离 | 强烈建议 | 每题目录分 `frontend/`（页面）与 `backend/`（FastAPI 接口与业务），页面只通过 `fetch` 调 `/api/...` JSON 接口，不直连数据库 | [docs/技术架构.md](docs/技术架构.md) |
 | Git 版本管理及真实开发记录 | 强烈建议 | 比赛开始起每次改动一个提交，说明写题号和实测结果；CI 自动测试 | `git log`、[docs/项目管理.md](docs/项目管理.md) |
 | 云服务器、独立访问地址、一键部署 | 强烈建议 | `docker compose up -d --build` 一条命令起全部服务，云服务器放行端口即可独立访问 | [docker-compose.yml](docker-compose.yml)、[docs/部署说明.md](docs/部署说明.md) |
 
@@ -93,7 +93,7 @@ common/fengniao/  蜂鸟活动工作台（#26–#29 共用）：布局智能体�
 common/moyi/      墨以文化共用（#22–#25）：跨平台中文字体、GB 45438 AI 生成内容标识
 common/ui/        全站界面层：明暗主题切换、手机端适配
 docs/             技术架构、部署说明、项目管理、大模型接入
-orders/          每单一个目录
+orders/          每单一个目录：frontend/ 前端页面 · backend/ 后端（app.py 入口）· tests/ · logs/ 启动日志 · README
 models/          模型文件（SHA256SUMS 校验）
 datasets/        公开数据集（COCO128；ShanghaiTech 由 tools/get_eval_data.py 下载到本机，不分发）
 tools/           启动菜单、自检、模型导出、数据下载、截图、打包、文档生成（make_tech.py / make_docs.py）

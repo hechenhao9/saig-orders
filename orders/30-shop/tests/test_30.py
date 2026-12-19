@@ -21,7 +21,7 @@ import evaluate  # noqa: E402
 
 
 def load_app():
-    spec = importlib.util.spec_from_file_location("app30", HERE / "app.py")
+    spec = importlib.util.spec_from_file_location("app30", HERE / "backend" / "app.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -129,7 +129,7 @@ def test_static_export_agent_runs_offline():
     data = html.split("window.STATIC_SHOP=", 1)[1].split(";window.STATIC_QR=", 1)[0]
     code = ("const A=require(process.argv[1]);const s=JSON.parse(process.argv[2]);"
             "console.log(A.answer(s,'热干面多少钱').answer)")
-    out = subprocess.run(["node", "-e", code, str(HERE / "static" / "agent.js"), data], capture_output=True, text=True,
+    out = subprocess.run(["node", "-e", code, str(HERE / "frontend" / "agent.js"), data], capture_output=True, text=True,
                          encoding="utf-8").stdout
     assert "8 元/碗" in out
 

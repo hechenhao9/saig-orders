@@ -8,7 +8,7 @@
   "refuse_ok": 6,
   "fabrications": 0,
   "false_refusals": 0,
-  "ms_per_question": 0.46,
+  "ms_per_question": 0.55,
   "rows": [
    {
     "q": "巴公房子是哪一年建成的？",
@@ -289,7 +289,7 @@
   "refuse_ok": 6,
   "fabrications": 0,
   "false_refusals": 0,
-  "ms_per_question": 1.25,
+  "ms_per_question": 1.77,
   "rows": [
    {
     "q": "When was the Ba Gong House completed?",
@@ -567,5 +567,5 @@
   "sources": 14,
   "facts_with_source_url": 62
  },
- "date": "2026-12-18 18:02"
+ "date": "2026-12-19 04:42"
 }

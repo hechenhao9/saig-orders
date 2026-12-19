@@ -90,7 +90,7 @@ def test_refusal_is_rule_based(q, ctx, status, monkeypatch):
 
 
 def test_engine_has_no_model_or_network_dependency():
-    src = (HERE / "engine.py").read_text("utf-8")
+    src = (HERE / "backend" / "engine.py").read_text("utf-8")
     for bad in ("openai", "requests", "urllib", "http.client", "transformers", "anthropic"):
         assert f"import {bad}" not in src and f"from {bad}" not in src
 

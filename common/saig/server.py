@@ -21,7 +21,7 @@ def make_app(order_dir: Path, title: str) -> FastAPI:
     if num.isdigit() and int(num) >= 11:  # 非公安题：右下角 AI 小标与 /api/ai/*
         from . import llm
         llm.install(app, num)
-    static = order_dir / "static"
+    static = order_dir / "frontend" if (order_dir / "frontend").exists() else order_dir / "static"  # 前端页面目录
     saves = order_dir / "saves"
     saves.mkdir(exist_ok=True)
     app.mount("/common", StaticFiles(directory=COMMON_STATIC), name="common")

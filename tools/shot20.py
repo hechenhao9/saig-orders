@@ -1,7 +1,7 @@
 """Take the 5 key screenshots for #20 海报图文.
 
 Starts nothing itself: run the shop first with its own data folder, e.g.
-  SHOP_DATA=/tmp/shop20 SHOP_PORT=8120 SHOP_NO_BROWSER=1 python orders/20-poster/app.py
+  SHOP_DATA=/tmp/shop20 SHOP_PORT=8120 SHOP_NO_BROWSER=1 python orders/20-poster/backend/app.py
 then:  SHOP_DATA=/tmp/shop20 python tools/shot20.py [http://127.0.0.1:8120]
 """
 import os

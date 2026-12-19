@@ -257,7 +257,7 @@ def test_photo_requires_declaration():
 
     from fastapi import HTTPException
 
-    spec = importlib.util.spec_from_file_location("app22", HERE / "app.py")
+    spec = importlib.util.spec_from_file_location("app22", HERE / "backend" / "app.py")
     app22 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(app22)
     with pytest.raises(HTTPException) as e:

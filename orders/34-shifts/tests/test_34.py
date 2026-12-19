@@ -284,14 +284,14 @@ def test_frontend_accessibility_markup():
     html = client.get("/").text
     for needle in ('lang="zh-CN"', 'class="skip-link" href="#main"', '<main id="main"', '<nav id="nav"', 'aria-live="polite"', "<header"):
         assert needle in html
-    js = (HERE / "static" / "employee.js").read_text("utf-8")
-    assert "SpeechRecognition" in (HERE / "static" / "core.js").read_text("utf-8")
+    js = (HERE / "frontend" / "employee.js").read_text("utf-8")
+    assert "SpeechRecognition" in (HERE / "frontend" / "core.js").read_text("utf-8")
     assert 'role="timer"' in js and "cmd-input" in js
 
 
 def test_no_disrespectful_words_in_ui_and_data():
     banned = ["残废", "残疾人员工", "病人", "可怜", "弱者", "智障", "瘸", "聋子", "瞎子", "缺陷"]
-    texts = [p.read_text("utf-8") for p in (HERE / "static").glob("*")] + [(HERE / "shiftcore" / "data.py").read_text("utf-8")]
+    texts = [p.read_text("utf-8") for p in (HERE / "frontend").glob("*")] + [(HERE / "backend" / "shiftcore" / "data.py").read_text("utf-8")]
     for t in texts:
         for b in banned:
             assert b not in t

@@ -73,7 +73,7 @@ def test_send_needs_explicit_confirmation():
 
 def test_no_other_code_path_marks_replied():
     """静态检查：只有 send() 这一个函数会把状态写成 已回复（示例数据加载除外）。"""
-    src = (HERE / "routes.py").read_text("utf-8")
+    src = (HERE / "backend" / "routes.py").read_text("utf-8")
     tree = ast.parse(src)
     writers = []
     for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:

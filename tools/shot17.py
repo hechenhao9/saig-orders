@@ -1,6 +1,6 @@
 """#17 端到端实测 + 5 张关键截图。
 
-先启动：SHOP_DATA=/tmp/shop17 SHOP_ONLY=17 SHOP_NO_BROWSER=1 SHOP_PORT=8117 python orders/17-scan-order/app.py
+先启动：SHOP_DATA=/tmp/shop17 SHOP_ONLY=17 SHOP_NO_BROWSER=1 SHOP_PORT=8117 python orders/17-scan-order/backend/app.py
 再运行：python tools/shot17.py [http://127.0.0.1:8117]
 用真浏览器模拟“手机扫码 → 选菜 → 下单”和“后厨屏收单”，记录耗时写入 orders/17-scan-order/e2e_results.json。
 """

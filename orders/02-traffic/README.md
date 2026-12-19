@@ -33,7 +33,7 @@
 | 单张图片 ≤1 秒 | 15 | 固定输入尺寸，启动时预热 | 60 张实测平均 **361 毫秒**，最长 **438 毫秒** |
 | 说明完整 | 10 | 本页 + 一键启动 + Docker + /health + 模型校验 | — |
 
-复跑：`python tools/get_eval_data.py` 下载 COCO val 分片，再 `python orders/02-traffic/evaluate.py`，明细写入 `eval_results.json`。自测：`python -m pytest orders/02-traffic/tests -q`（10 项）。
+复跑：`python tools/get_eval_data.py` 下载 COCO val 分片，再 `python orders/02-traffic/backend/evaluate.py`，明细写入 `eval_results.json`。自测：`python -m pytest orders/02-traffic/tests -q`（10 项）。
 
 ## 高速穿行是怎么判断的
 
@@ -69,20 +69,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/02-traffic/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/02-traffic/app.py`；本题模块 `app.py`、`engine.py`、`replay.py`；6 个 REST 接口，接口文档 `http://127.0.0.1:8002/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/02-traffic/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/02-traffic/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`make_samples.py`、`replay.py`；6 个 REST 接口，接口文档 `http://127.0.0.1:8002/docs` |
 | 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
 | 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
 | 运行 | `python run.py 02` → `http://127.0.0.1:8002/`；Docker：`docker compose up -d traffic02` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 02` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/02-traffic/tests`（10 个用例）；`python orders/02-traffic/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：机动车、非机动车、行人检测（YOLO11m）
-- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：示例、盲测与合成回放
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/02-traffic/tests`（10 个用例）；`python orders/02-traffic/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -94,40 +88,58 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/02-traffic/` 共 7 次提交（12-18 15:07 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/02-traffic`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/02-traffic/` 共 9 次提交（12-18 15:07 至 12-19 04:32，UTC 时间），完整记录 `git log -- orders/02-traffic`。
 - **最近提交**：
 
+  - `9154aa1` 12-19 04:32　公安题：启动钩子改用 router.on_startup（日志无弃用警告）；主题按钮统一用 theme.js（Alt+T，与其他题共用记忆）；#10 深色样式；
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
-  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
-  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 10 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 10 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/02-traffic/
+├── backend/
+│   ├── app.py  # #02 车流统计与机动车、非机动车穿行 — local web app (http://127.0.0.1:8002/)
+│   ├── engine.py  # #02 车流统计与机动车、非机动车穿行识别.
+│   ├── evaluate.py  # Self-test for #02 on public COCO val2017 street images. Writ
+│   ├── make_samples.py  # Build #02 demo samples.
+│   └── replay.py  # Synthetic replays with known ground truth, built from COCO v
+├── frontend/
+│   └── index.html
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （39 个文件）
 ├── saves/  （0 个文件）
 ├── screenshots/  （5 个文件）
-├── static/
-│   └── index.html
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_02.py  # Acceptance self-checks for #02 (run: python -m pytest orders
 ├── README.md
-├── app.py  # #02 车流统计与机动车、非机动车穿行 — local web app (http://127.0.0.1:8002/)
-├── engine.py  # #02 车流统计与机动车、非机动车穿行识别.
 ├── eval_results.json
-├── evaluate.py  # Self-test for #02 on public COCO val2017 street images. Writ
-├── make_samples.py  # Build #02 demo samples.
-├── replay.py  # Synthetic replays with known ground truth, built from COCO v
 └── 一页说明.pdf
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：Ultralytics YOLO11m（车辆、非机动车、行人检测），在本机 CPU 推理，不上传数据
+
+**2. 技术来源、数据与许可**
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：机动车、非机动车、行人检测（YOLO11m）
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：示例、盲测与合成回放
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

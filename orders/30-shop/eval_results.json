@@ -9,13 +9,13 @@
   "parse_all_fields_correct": 15,
   "parse_accuracy": 1.0,
   "pipeline_ms_per_shop": {
-    "xiangkou-coffee": 1.02,
-    "amiao-silver": 0.94,
-    "bolu-zaodian": 1.12,
-    "xiaoman-duorou": 0.92,
-    "jiushiguang-canvas": 0.77
+    "xiangkou-coffee": 13.71,
+    "amiao-silver": 2.17,
+    "bolu-zaodian": 0.89,
+    "xiaoman-duorou": 1.13,
+    "jiushiguang-canvas": 0.81
   },
-  "eval_seconds": 0.14,
+  "eval_seconds": 0.09,
   "qa": [
     {
       "shop": "xiangkou-coffee",

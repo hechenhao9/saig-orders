@@ -34,7 +34,7 @@
 | 备料建议说得出理由 | 20 | 每一项都写明：用了哪几天的历史、天气系数从本店多少天的数据学来、配方用量、余量、库存、取整单位 | 自测检查每一行都有理由且数字能对上；改库存盘点后建议量随之变化 |
 | 说明 | 15 | 本页 + 5 张截图 | — |
 
-复跑：`python orders/18-voice-ledger/evaluate.py`（结果写入 `eval_results*.json`）；自测 `python -m pytest orders/18-voice-ledger/tests -q`（19 项全部通过）。
+复跑：`python orders/18-voice-ledger/backend/evaluate.py`（结果写入 `eval_results*.json`）；自测 `python -m pytest orders/18-voice-ledger/tests -q`（19 项全部通过）。
 
 **要说清楚的地方**：测试录音是用语音合成生成的（`o18_make_samples.py`，sherpa-onnx 中英 VITS 模型），不是真人录音；解析规则是参照这 30 句的说法写的，所以「打字解析 30/30」不代表陌生说法也全对。现场导师真人说话可能出现听错，界面上每笔都可改，确认前不会入账。错的 2 句是把「卖了八份单人套餐」听成「买了八分带人头三」、把「一斤十六」听成「一斤石榴」。
 
@@ -59,22 +59,14 @@
 
 | 层 | 实现 |
 |---|---|
-| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/18-voice-ledger/static/`：ledger.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
-| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/18-voice-ledger/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`get_asr_large.py`、`o18_asr.py`、`o18_ledger.py`、`o18_llm.py`、`o18_make_samples.py`、`o18_parse.py`、`routes.py`；27 个 REST 接口，接口文档 `http://127.0.0.1:8018/docs` |
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/18-voice-ledger/frontend/`：ledger.html），共用资源 `common/shop/frontend/`（店主登录、后台框架）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/18-voice-ledger/backend/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`evaluate.py`、`get_asr_large.py`、`o18_asr.py`、`o18_ledger.py`、`o18_llm.py`、`o18_make_samples.py`、`o18_parse.py`、`routes.py`；27 个 REST 接口，接口文档 `http://127.0.0.1:8018/docs` |
 | 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/18-voice-ledger/o18_llm.py`；用途：语音记账解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/18-voice-ledger/backend/o18_llm.py`；用途：语音记账解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 18` → `http://127.0.0.1:8018/`；Docker：`docker compose up -d shop18` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 18` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/18-voice-ledger/tests`（10 个用例）；`python orders/18-voice-ledger/evaluate.py` 按验收标准自测 |
-
-### 模型、数据与引用
-
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）：本机离线语音识别
-- [Paraformer 中文模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14)（FunASR 发布，k2-fsa 转 ONNX，Apache-2.0）
-- [vits-zh-hf-fanchen-C](https://huggingface.co/csukuangfj/vits-zh-hf-fanchen-C)：只用于合成 30 句测试录音
-- [Open-Meteo](https://open-meteo.com/)（CC BY 4.0）：天气，用于备料建议
-- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+| 测试 | `python -m pytest orders/18-voice-ledger/tests`（10 个用例）；`python orders/18-voice-ledger/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -86,43 +78,48 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/18-voice-ledger/`、`common/shop/` 共 10 次提交（12-18 15:16 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/18-voice-ledger common/shop`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/18-voice-ledger/`、`common/shop/` 共 11 次提交（12-18 15:16 至 12-19 04:25，UTC 时间），完整记录 `git log -- orders/18-voice-ledger common/shop`。
 - **最近提交**：
 
+  - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `fa3783d` 12-19 04:09　#28 看图大模型给现场照片第二意见；#18 记账解析改用统一大模型接口
   - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
   - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
-  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 10 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 10 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
 ```
 orders/18-voice-ledger/
+├── backend/
+│   ├── app.py  # #18 店主语音记账和备料建议 — 启动小店后台并打开记账页（http://127.0.0.1:8018/admin/l
+│   ├── evaluate.py  # 语音记账准确率：samples/ 里每条录音 → 本机识别 → 拆账，和标准答案逐笔比对。
+│   ├── get_asr_large.py  # 可选：下载更准的中文语音识别大模型（Paraformer-zh int8，243 MB），放到 models/asr-p
+│   ├── o18_asr.py  # 本机离线语音识别：sherpa-onnx + Paraformer 中文小模型（models/asr-paraforme
+│   ├── o18_ledger.py  # 账本、日报周报、备料建议。数据全部在本机 data/shop.db（只有店主登录后能看）。
+│   ├── o18_llm.py  # 可选：本地规则没把握时，用店主自己配置的大模型（OpenAI 兼容接口）再解析一次。
+│   ├── o18_make_samples.py  # 生成测试录音：用 sherpa-onnx 的中文语音合成（vits-zh-hf-fanchen-C，187 种不同人声）
+│   ├── o18_parse.py  # 把一句口语记账（语音识别的结果或手打的字）拆成账目。
+│   └── routes.py  # #18 店主语音记账和备料建议 — routes mounted into the shared shop app (o
+├── frontend/
+│   ├── ledger.css
+│   ├── ledger.html
+│   └── ledger.js
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （32 个文件）
 ├── screenshots/  （5 个文件）
-├── static/
-│   ├── ledger.css
-│   ├── ledger.html
-│   └── ledger.js
 ├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_18.py  # #18 自测：python -m pytest orders/18-voice-ledger/tests -q
 ├── README.md
-├── app.py  # #18 店主语音记账和备料建议 — 启动小店后台并打开记账页（http://127.0.0.1:8018/admin/l
 ├── eval_results.json
 ├── eval_results_large.json
-├── evaluate.py  # 语音记账准确率：samples/ 里每条录音 → 本机识别 → 拆账，和标准答案逐笔比对。
-├── get_asr_large.py  # 可选：下载更准的中文语音识别大模型（Paraformer-zh int8，243 MB），放到 models/asr-p
-├── o18_asr.py  # 本机离线语音识别：sherpa-onnx + Paraformer 中文小模型（models/asr-paraforme
-├── o18_ledger.py  # 账本、日报周报、备料建议。数据全部在本机 data/shop.db（只有店主登录后能看）。
-├── o18_llm.py  # 可选：本地规则没把握时，用店主自己配置的大模型（OpenAI 兼容接口）再解析一次。
-└── … 另有 4 项
+└── 一页说明.pdf
 
 common/shop/   （本题共用引擎）
 ├── fonts/
@@ -130,7 +127,7 @@ common/shop/   （本题共用引擎）
 │   ├── NotoSansSC.ttf
 │   ├── NotoSerifSC.ttf
 │   └── ZCOOLXiaoWei.ttf
-├── static/
+├── frontend/
 │   ├── admin.html
 │   ├── login.html
 │   ├── shop.css
@@ -140,5 +137,28 @@ common/shop/   （本题共用引擎）
 ├── db.py  # 陶仙居小店后台的共享数据：菜单、订单、会员、记账都在同一个本地 SQLite 文件里（data/shop.db）。
 └── demo.py  # 模拟数据：30 天订单流水、天气、会员（全部 demo=1，后台一键清除，换成真实经营数据）。
 ```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：sherpa-onnx + Paraformer 中文语音识别（本机离线），在本机 CPU 推理，不上传数据
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：语音记账解析；事实、金额由本地数据校验，调用失败自动退回规则
+
+**2. 技术来源、数据与许可**
+
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）：本机离线语音识别
+- [Paraformer 中文模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14)（FunASR 发布，k2-fsa 转 ONNX，Apache-2.0）
+- [vits-zh-hf-fanchen-C](https://huggingface.co/csukuangfj/vits-zh-hf-fanchen-C)：只用于合成 30 句测试录音
+- [Open-Meteo](https://open-meteo.com/)（CC BY 4.0）：天气，用于备料建议
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. Gao Z. et al. Paraformer: Fast and Accurate Parallel Transformer for Non-autoregressive End-to-End Speech Recognition. Interspeech 2022.
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
 
 <!-- tech:end -->

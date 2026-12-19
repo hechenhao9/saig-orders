@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 from .fonts import font
 
-# thresholds (tuned on the synthetic set in orders/28-site-checkin/evaluate.py; see README)
+# thresholds (tuned on the synthetic set in orders/28-site-checkin/backend/evaluate.py; see README)
 BLUR_MIN = 70.0       # Laplacian variance of the photo scaled to 480px
 DARK_MAX = 35.0       # mean grey below = too dark
 BRIGHT_MIN = 235.0    # mean grey above = blown out
