@@ -185,6 +185,35 @@ def test_fast_first_pass_gives_same_result_as_full_scale(monkeypatch):
         assert engine.explicit_compliance(a) == engine.explicit_compliance(b), m["file"]
 
 
+def test_fast_scale_really_shrinks_detector_input(monkeypatch):
+    """快速档必须真的生效。RapidOCR 1.2 和 1.4 的内部结构不同，调不动时不报错、只是每张慢几倍，所以单独盯住：
+    不管装的是哪一版，窄长条带按快速档送进检测模型的像素都要比默认尺度少。"""
+    o = engine._ocr()
+    assert engine._det_knobs(o), "这一版 rapidocr 里找不到检测尺度设置"
+    det = getattr(o, "text_det", None) or getattr(o, "text_detector")
+    seen, real = [], det.infer
+
+    def spy(x, *a, **k):
+        seen.append(x.shape[-2] * x.shape[-1])
+        return real(x, *a, **k)
+
+    monkeypatch.setattr(det, "infer", spy)
+    strip = photo(1024, 184)
+    engine.ocr(strip, engine.DET_SIDE_FULL)
+    engine.ocr(strip, engine.DET_SIDE_FAST["strip"])
+    full, fast = seen
+    assert fast * 4 < full, (full, fast)
+
+
+def test_ocr_threads_default_cap_and_override(monkeypatch):
+    monkeypatch.delenv("SAIG25_OCR_THREADS", raising=False)
+    assert 1 <= engine._ocr_threads() <= 4
+    monkeypatch.setenv("SAIG25_OCR_THREADS", "1")
+    assert engine._ocr_threads() == 1
+    monkeypatch.setenv("SAIG25_OCR_THREADS", "不是数字")
+    assert 1 <= engine._ocr_threads() <= 4
+
+
 def test_same_file_is_not_recognised_twice(client):
     data = _png_bytes(photo(900, 600))
     a = client.post("/api/inspect", files={"file": ("a.png", data, "image/png")}).json()

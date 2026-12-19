@@ -6,6 +6,7 @@ Windows / macOS / Linux 一致），并加入整图 + 四角放大 + 上下条�
 """
 from __future__ import annotations
 
+import os
 import re
 import threading
 import time
@@ -44,11 +45,23 @@ def match_text(text: str) -> list[dict[str, str]]:
 _LOCK = threading.Lock()
 
 
+def _ocr_threads() -> int:
+    """推理线程数，默认最多 4 个，可用环境变量 SAIG25_OCR_THREADS 改。
+
+    onnxruntime 默认把所有核都占上。这里识别的都是几十万像素的角落小图，线程多了大半时间花在互相等待上：
+    在一台 16 线程、大小核混合的笔记本上实测，默认线程数比 4 线程慢约一倍，两种设置的结论相同。
+    """
+    raw = os.environ.get("SAIG25_OCR_THREADS", "")
+    want = int(raw) if raw.isdecimal() and int(raw) > 0 else 4
+    return min(want, os.cpu_count() or 1)
+
+
 @lru_cache(None)
 def _ocr():
     from rapidocr_onnxruntime import RapidOCR
 
-    return RapidOCR()
+    # 1.4 版按这两个参数建推理会话；1.2 版没有线程设置，多余的参数会被忽略
+    return RapidOCR(intra_op_num_threads=_ocr_threads(), inter_op_num_threads=1)
 
 
 # 文字检测的输入尺度。RapidOCR 默认把短边不足 736 的图放大到 736 再检测：角落小图被放大近 2 倍、
@@ -59,14 +72,32 @@ DET_SIDE_FULL = 736
 DET_SIDE_FAST = {"corner": 384, "strip": 256}
 
 
+def _det_knobs(o) -> list[Any]:
+    """找出“检测前把短边放大到多少”这个设置挂在哪些对象上。RapidOCR 换过内部结构，两种都认：
+
+    - 1.4 版：检测器叫 text_det，每次识别前按它自己的 limit_side_len 现建预处理（limit_type 为 min 时才用这个值）
+    - 1.2 版：检测器叫 text_detector，设置在 preprocess_op 列表里的缩放算子上
+
+    都找不到（以后又改了结构）就返回空列表：按库的默认尺度跑，结论不受影响，只是慢。
+    """
+    knobs: list[Any] = []
+    for det in (getattr(o, "text_det", None), getattr(o, "text_detector", None)):
+        if det is None:
+            continue
+        if getattr(det, "limit_type", None) == "min" and hasattr(det, "limit_side_len") and callable(getattr(det, "get_preprocess", None)):
+            knobs.append(det)
+        ops = getattr(det, "preprocess_op", None)
+        if isinstance(ops, (list, tuple)):
+            knobs += [op for op in ops if hasattr(op, "limit_side_len")]
+    return knobs
+
+
 def _set_det_side(o, side: int) -> bool:
-    """调整检测前的缩放下限；库的内部结构变了就不调（返回 False，按默认尺度跑，结果不受影响）。"""
-    ok = False
-    for op in getattr(getattr(o, "text_detector", None), "preprocess_op", None) or []:
-        if hasattr(op, "limit_side_len"):
-            op.limit_side_len = side
-            ok = True
-    return ok
+    """调整检测前的缩放下限，返回是否调得动。"""
+    knobs = _det_knobs(o)
+    for k in knobs:
+        k.limit_side_len = side
+    return bool(knobs)
 
 
 def ocr(img: Image.Image, det_side: int = DET_SIDE_FULL) -> list[dict[str, Any]]:
@@ -118,7 +149,7 @@ def detect_explicit(path_or_img, thorough: bool = False) -> dict[str, Any]:
     img = ImageOps.exif_transpose(img).convert("RGB")
     w, h = img.size
     hits, suspects, texts, scanned = [], [], [], []
-    can_tune = any(hasattr(op, "limit_side_len") for op in getattr(getattr(_ocr(), "text_detector", None), "preprocess_op", None) or [])
+    can_tune = bool(_det_knobs(_ocr()))
 
     def read(crop, name, b, s, side):
         """识别一个区域，返回 (命中的标识, 疑似文字, 读到的各行)。坐标换算回原图像素。"""
