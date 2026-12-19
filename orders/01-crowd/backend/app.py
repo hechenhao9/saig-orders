@@ -93,9 +93,20 @@ def del_source(name: str):
     return {"ok": True}
 
 
+def _present(items: list[dict]) -> list[dict]:
+    """只保留本机确实存在的样例图。
+
+    ShanghaiTech 样例按许可不随仓库分发，要运行 make_samples.py 才会下载；
+    没下载时不把它们列给页面，页面就不会去请求不存在的缩略图。
+    """
+    return [c for c in items if (SAMPLES / str(c.get("file", ""))).is_file()]
+
+
 @app.get("/api/manifest")
 def manifest():
     m = json.loads((SAMPLES / "manifest.json").read_text("utf-8"))
+    for key in ("coco", "extra"):
+        m[key] = _present(m.get(key) or [])
     ev = HERE / "eval_results.json"
     m["eval"] = json.loads(ev.read_text("utf-8")) if ev.exists() else None
     m["defaults"] = engine.DEFAULT_CFG

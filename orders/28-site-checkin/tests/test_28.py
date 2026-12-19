@@ -211,3 +211,43 @@ def test_qr_sheet_decodes_to_point(api):
     cell = page[int(h * 0.06):int(h * 0.3), int(w * 0.03):int(w * 0.35)]  # first sticker
     text, *_ = cv2.QRCodeDetector().detectAndDecode(cell)
     assert f"/m?p={pid}&k=" in text and text.endswith("&pt=" + sorted(p["code"] for p in store.load(pid)["points"])[0])
+
+
+def test_ai_second_opinion_never_blocks_the_checkin(api, monkeypatch):
+    """看图大模型再慢，打卡也立即返回本地核验结论；意见写好后由后台线程补进同一条记录。"""
+    import threading
+
+    from fengniao import routes_site as rs
+
+    gate = threading.Event()
+
+    def slow_review(img, q, design, res):          # 模拟一个迟迟不回的看图模型
+        gate.wait(10)
+        return {"model": "mock-vision", "summary": "已安装，与设计一致"}
+
+    monkeypatch.setattr(rs, "_vision_on", lambda: True)
+    monkeypatch.setattr(rs, "_ai_review", slow_review)
+    local, _, pid = api
+    p = store.load(pid)
+    ds = {sc.design_label(it): it for it in __import__("fengniao.art", fromlist=["x"]).print_items(p) if it["points"]}
+    lab = next(k for k in ds if "背景板" not in k)
+    code = ds[lab]["points"][-1]
+    img = cv2.imread(str(store.art_file(pid, ds[lab]["item_no"], 1200)))
+    r = local.post(f"/api/site/{pid}/checkin", data={"code": code, "worker": "李师傅"},
+                   files={"file": ("b.jpg", jpg(ev.compose(img, random.Random(5))), "image/jpeg")})
+    assert r.status_code == 200, r.text            # 模型还卡着（gate 没放开），请求已经返回
+    d = r.json()
+    assert d["verdict"] and d["ai"] is None and d["ai_pending"] is True
+
+    def record():
+        return next(c for c in store.load(pid)["checkins"] if c["id"] == d["id"])
+
+    assert record()["ai_pending"] is True          # 本地结论已经落库
+    gate.set()
+    for _ in range(100):
+        if not record()["ai_pending"]:
+            break
+        time.sleep(0.05)
+    rec = record()
+    assert rec["ai_pending"] is False and rec["ai"]["summary"] == "已安装，与设计一致"
+    assert rec["verdict"] == d["verdict"]          # 大模型意见不改本地结论

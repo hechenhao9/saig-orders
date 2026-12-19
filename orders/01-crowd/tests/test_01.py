@@ -124,3 +124,22 @@ def test_result_never_contains_identity_fields(warm):
     text = json.dumps({k: v for k, v in r.items() if k != "image"}, ensure_ascii=False)
     for word in ("face_", "identity", "person_id", "embedding", "身份证"):
         assert word not in text
+
+
+# ---------- 样例清单：只列出本机存在的图片 ----------
+def test_manifest_lists_only_sample_images_that_exist(tmp_path, monkeypatch):
+    """公开数据集样例没下载时，清单里不出现它们，页面不会请求不存在的缩略图。"""
+    import app as appmod
+
+    (tmp_path / "coco").mkdir()
+    Image.new("RGB", (8, 8)).save(tmp_path / "coco" / "a.jpg")
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "coco": [{"file": "coco/a.jpg", "persons_labelled": 3}, {"file": "coco/missing.jpg", "persons_labelled": 1}],
+        "extra": [{"file": "sht/B_IMG_1.jpg", "count": 64, "source": "ShanghaiTech B"}],
+        "sequence": {"frames": []}, "license": "x",
+    }), "utf-8")
+    monkeypatch.setattr(appmod, "SAMPLES", tmp_path)
+    m = appmod.manifest()
+    assert [c["file"] for c in m["coco"]] == ["coco/a.jpg"]
+    assert m["extra"] == []
+    assert m["sequence"] == {"frames": []} and "defaults" in m  # 其余字段原样返回
