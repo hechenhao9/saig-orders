@@ -224,7 +224,7 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
     body = {"model": use, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if json_mode and c["provider"] in ("deepseek", "qwen", "zhipu", "kimi", "saig"):
         body["response_format"] = {"type": "json_object"}
-    if c["provider"] in ("saig", "qwen") and re.match(r"qwen3", use):
+    if c["provider"] in ("saig", "qwen") and re.match(r"qwen\d", use):
         body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen3 的思考模式
     t0 = time.time()
     for attempt in range(2):
