@@ -95,7 +95,8 @@ function msgBubble(m) {
       b.onclick = () => { if (open) { open.remove(); open = null; b.textContent = t('srcTag')(pub.length); } else { open = srcList(pub); d.append(open); b.textContent = t('srcHide'); open.scrollIntoView({block: 'nearest'}); } };
       tags.append(b);
     }
-    if (meta.confidence != null && meta.intent && meta.intent !== 'unknown' && !meta.urgent) tags.append(el('span', 'tag', `${t('conf')} ${Number(meta.confidence).toFixed(1)}`));
+    if (meta.by === 'llm') tags.append(el('span', 'tag', 'AI · ' + (meta.model || '')));
+    else if (meta.confidence != null && meta.intent && meta.intent !== 'unknown' && !meta.urgent) tags.append(el('span', 'tag', `${t('conf')} ${Number(meta.confidence).toFixed(1)}`));
     if (tags.childNodes.length) d.append(tags);
     if (meta.suggest_handoff) { const b = el('button', 'inline-desk', t('suggest')); b.type = 'button'; b.onclick = openDesk; d.append(b); }
   }
@@ -122,7 +123,10 @@ async function ask(text) {
   text = (text || '').trim(); if (!text) return;
   $('#q').value = '';
   try {
-    const r = await api('/api/chat', {sid, text, lang});
+    window.__hist = window.__hist || [];
+    const r = await api('/api/chat', {sid, text, lang, history: window.__hist.slice(-6)});
+    window.__hist.push({role: 'user', content: text}, {role: 'assistant', content: (r.bot_msg && r.bot_msg.text) || ''});
+    window.dispatchEvent(new Event('ai-called'));
     if (r.sid !== sid) { sid = r.sid; localStorage.setItem('bg_sid', sid); }
     addMsg(r.guest_msg);
     if (r.answer && r.answer.warning && !r.bot_msg.meta.warning) $('#msgs').append(el('div', 'warnbox', '⚠ ' + r.answer.warning));

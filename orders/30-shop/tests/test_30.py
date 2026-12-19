@@ -146,7 +146,14 @@ def test_llm_polish_cannot_change_facts(monkeypatch):
     shop = APP.store.get_shop("xiangkou-coffee")
     a = engine.answer(shop, "冷萃多少钱")
     monkeypatch.setattr(APP.llm, "enabled", lambda: True)
-    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: "冷萃只要 20 元，全城最好喝！")
+    # 价格编错（资料卡里没有 20）、或用极限词 → 作废，退回规则答案
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"冷萃只要 20 元","ids":["products"]}')
     assert APP.polish(shop, "冷萃多少钱", a)["answer"] == a["answer"]
-    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: "冷萃是 22 元一杯哦。")
-    assert APP.polish(shop, "冷萃多少钱", a)["answer"] == "冷萃是 22 元一杯哦。"
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"冷萃 22 元，全城最好喝！","ids":["products"]}')
+    assert APP.polish(shop, "冷萃多少钱", a)["answer"] == a["answer"]
+    # 不引用资料卡 → 作废
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"冷萃是 22 元一杯哦。","ids":[]}')
+    assert APP.polish(shop, "冷萃多少钱", a)["answer"] == a["answer"]
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"冷萃是 22 元一杯哦。","ids":["products"]}')
+    r = APP.polish(shop, "冷萃多少钱", a)
+    assert r["answer"] == "冷萃是 22 元一杯哦。" and r["by"] == "llm"

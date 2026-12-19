@@ -3,7 +3,7 @@
   "push_latency_ms": {
     "n": 30,
     "open_phone_streams": 60,
-    "median": 28.2,
-    "max": 31.0
+    "median": 27.7,
+    "max": 31.8
   }
 }

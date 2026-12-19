@@ -123,7 +123,10 @@ def parse(body: dict):
     if isinstance(sentences, str):
         sentences = [sentences]
     t0 = time.perf_counter()
-    d = engine.parse([str(x)[:400] for x in sentences][:6])
+    ss = [str(x)[:400] for x in sentences][:6]
+    d = engine.parse(ss)
+    if body.get("ai", True):
+        d = ai_parse(ss, d)
     d["parse_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return d
 
@@ -214,20 +217,78 @@ def view(sid: str):
     return {"views": store.add_view(sid)}
 
 
-def polish(shop: dict, q: str, a: dict) -> dict:
-    """可选：大模型只改说法。数字和事实必须不变，否则用原答案。"""
-    if not llm.enabled() or a["unknown"]:
-        return a
-    txt = llm.chat([
-        {"role": "system", "content": "你是市集小摊的客服。只把给定答案改得更口语、更亲切，不得增加任何事实、数字、承诺或形容词，不用“最”。一两句话。"},
-        {"role": "user", "content": f"顾客问：{q}\n标准答案：{a['answer']}\n请改写："}], max_tokens=150)
-    import re
-    if not txt:
-        return a
-    nums = set(re.findall(r"\d+(?:\.\d+)?", a["answer"]))
-    if set(re.findall(r"\d+(?:\.\d+)?", txt)) - nums or engine.ad_check(txt) or len(txt) > 3 * len(a["answer"]) + 40:
-        return a
-    return {**a, "answer": txt, "polished": True, "original": a["answer"]}
+def _shop_cards(shop: dict) -> list[dict]:
+    pv = engine.public_view(shop)
+    cards = [{"id": "products", "text": "商品价目：" + "；".join(
+        f"{p['name']} {engine.fmt_price(p)}" + (f"（{p['desc']}）" if p.get("desc") else "") for p in pv.get("products") or [])}]
+    pay = "、".join(k for k, v in (pv.get("payment") or {}).items() if v)
+    for k, label, val in (("name", "店名", pv.get("name")), ("location", "出摊地点", pv.get("location")),
+                          ("days", "出摊时间", f"{pv.get('days_text', '')} {pv.get('time_start', '')}–{pv.get('time_end', '')} {pv.get('time_note', '')}"),
+                          ("payment", "付款方式", pay), ("delivery", "外送说明", pv.get("delivery_note")),
+                          ("reservation", "预订说明", pv.get("reservation_note")), ("promo", "优惠说明", pv.get("promo")),
+                          ("wechat", "联系方式", " ".join(x for x in (pv.get("wechat"), pv.get("phone")) if x))):
+        if val and str(val).strip(" –"):
+            cards.append({"id": k, "text": f"{label}：{val}"})
+    for n, f in enumerate(pv.get("facts") or []):
+        cards.append({"id": f"facts{n}", "text": f"店主原话：{f}"})
+    return cards
+
+
+def polish(shop: dict, q: str, a: dict, history=None) -> dict:
+    """店铺小助手（大模型）：只依据这家店的资料卡回答；数字必须出自资料卡，夸大用语拦下；无依据就请顾客留言。"""
+    if not llm.enabled():
+        return {**a, "by": "rule"}
+    g = llm.grounded_answer(q, _shop_cards(shop), f"你是市集小摊「{shop.get('name', '')}」的店铺小助手，替摊主回答顾客，亲切简短。",
+                            order="30", history=history, max_chars=100,
+                            extra_rules="不得承诺资料里没有的优惠、功效、产地或保质期；不用“最”“第一”等极限词。")
+    if not g or engine.ad_check(g["text"]):
+        return {**a, "by": "rule"}
+    if g["status"] == "no_record":
+        return {**a, "answer": engine.UNKNOWN, "unknown": True, "grounded": [], "by": "llm", "model": g["model"]}
+    grounded = list(dict.fromkeys("facts" if i.startswith("facts") else i for i in g["ids"]))
+    return {**a, "answer": g["text"], "unknown": False, "grounded": grounded, "polished": True,
+            "original": a["answer"], "by": "llm", "model": g["model"]}
+
+
+def ai_parse(sentences: list[str], d: dict) -> dict:
+    """大模型补全「一句话开店」：补出规则漏掉的商品（价格必须在原话里），并按原话写商品介绍。"""
+    if not llm.enabled():
+        return d
+    text = "。".join(sentences)
+    data = llm.chat_json([
+        {"role": "system", "content": "你帮市集摊主把口述整理成店铺商品卡。只用原话信息，不加形容词和功效，不用“最”。"
+                                      "输出 JSON：{\"products\": [{\"name\": \"商品名\", \"price\": 数字, \"unit\": \"杯/份/个…\", "
+                                      "\"desc\": \"20字以内介绍，只用原话里关于这件商品的信息；原话没提就写空字符串\"}]}"},
+        {"role": "user", "content": text}], temperature=0.2, max_tokens=700, order="30", purpose="开店解析")
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        return d
+    have = {p["name"]: p for p in d.get("products") or []}
+    nums = set(__import__("re").findall(r"\d+(?:\.\d+)?", engine.normalize(text)))
+    added = 0
+    for x in data["products"][:30]:
+        if not isinstance(x, dict) or not str(x.get("name", "")).strip():
+            continue
+        name = str(x["name"]).strip()[:16]
+        desc = str(x.get("desc") or "").strip()[:40]
+        p = have.get(name)
+        if p is None:
+            try:
+                price = float(x.get("price"))
+            except (TypeError, ValueError):
+                continue
+            pv = int(price) if price % 1 == 0 else price
+            if str(pv) not in nums or name not in text:
+                continue
+            p = {"name": name, "price": pv, "price_max": None, "unit": str(x.get("unit") or "份")[:4], "note": "",
+                 "free_of": [], "contains": [], "options": [], "facts": [], "icon": engine.icon_for(name), "desc": ""}
+            d.setdefault("products", []).append(p)
+            have[name] = p
+            added += 1
+        if desc and not engine.ad_check(desc) and llm.numbers_supported(desc, text):
+            p["desc"], p["desc_custom"], p["desc_ai"] = desc, True, True
+    d["ai"] = {"model": llm.status()["model"], "added": added}
+    d["missing"] = engine.missing_fields(d)
+    return d
 
 
 @app.post("/api/public/{sid}/ask")
@@ -238,7 +299,8 @@ def ask(sid: str, body: dict):
         raise HTTPException(400, "请输入问题")
     a = engine.answer(shop, q)
     store.log_question(sid, q, a)
-    return polish(shop, q, a)
+    h = body.get("history") if isinstance(body.get("history"), list) else None
+    return polish(shop, q, a, h)
 
 
 @app.post("/api/public/{sid}/message")

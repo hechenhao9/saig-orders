@@ -91,7 +91,7 @@ function renderKpis(s) {
   const mx = Math.max(1, ...s.complaint_aspects.map(a => a[1]));
   $('#asp').innerHTML = s.complaint_aspects.length ? s.complaint_aspects.map(([a, n]) => `<div class="b"><span>${esc(a)}</span><span class="t"><i style="width:${100 * n / mx}%;background:#b58a63"></i></span><span>${n}</span></div>`).join('') : '<p class="note">暂无</p>';
   const m = s.model;
-  $('#engine').innerHTML = `分类：规则引擎 + 点评情感模型（${esc(m.status)}）${s.llm ? ' · 回复草稿可用大模型改写' : ' · 回复草稿用本地模板（未配置大模型，也完全可用）'}`;
+  $('#engine').innerHTML = `分类：规则引擎 + 点评情感模型（${esc(m.status)}）${s.llm ? ' · 回复草稿由大模型（' + esc(s.llm_model || '') + '）撰写，过隐私和用语检查后店主确认才发' : ' · 回复草稿用本地模板（未配置大模型，也完全可用）'}`;
   const ab = $('#alertbar');
   if (s.urgent_open || s.bad_open) { ab.style.display = 'block'; ab.innerHTML = `<b>有 ${s.bad_open} 条差评还没回复</b>${s.urgent_open ? `，其中 <b>${s.urgent_open} 条涉及食品安全</b>，建议先处理` : ''}${s.oldest_open_bad_min != null ? `；最早的一条已等 ${mins(s.oldest_open_bad_min)}` : ''}。` }
   else ab.style.display = 'none';
@@ -124,7 +124,7 @@ async function select(id, opts = {}) {
     <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
     ${replied ? `<div class="tip"><b>已回复</b>（${fmtDate(r.replied_ts)}，等了 ${mins(Math.round((r.replied_ts - r.imported_ts) / 60))}）<br>${esc(r.reply)}</div>` : `
     <div class="row"><div class="pill-switch" id="tones">${['亲切', '正式', '简短'].map(t => `<button class="${t === TONE ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>
-      <button id="b-again">换一种说法</button>${STATS && STATS.llm ? '<button id="b-llm">大模型改写</button>' : ''}</div>
+      <button id="b-again">换一种说法</button>${STATS && STATS.llm ? '<button id="b-llm">AI 重写</button>' : ''}</div>
     <textarea id="reply" placeholder="正在写草稿…"></textarea>
     <div class="chk" id="chk"></div>
     <div class="row"><button class="primary" id="b-send">确认发出</button><button class="ghost" id="b-ignore">不回复</button><span class="note">发出前请再读一遍</span></div>`}`;
@@ -140,7 +140,7 @@ async function select(id, opts = {}) {
 }
 function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
 async function draft(llm) {
-  const d = await api(`/api/admin/reviews/${SEL.id}/draft`, {tone: TONE, seed: SEED, use_llm: !!llm});
+  const d = await api(`/api/admin/reviews/${SEL.id}/draft`, {tone: TONE, seed: SEED, use_llm: llm === undefined ? !!(STATS && STATS.llm) : !!llm});
   $('#reply').value = d.text; showCheck(d.check, d.engine);
 }
 async function check() { const c = await api(`/api/admin/reviews/${SEL.id}/check`, {text: $('#reply').value}); showCheck(c); }

@@ -129,6 +129,10 @@ function renderAnswer(r, tag) {
     lead.appendChild(el('span', 'tag', tag || t('ok')));
     lead.appendChild(el('span', null, t('okn')(r.sentences.length) + (r.used_context && S.b ? ' ' + t('ctx')(S.lang === 'zh' ? S.b.name : S.b.name_en) : '')));
     box.appendChild(lead);
+    if (r.narration) {
+      box.appendChild(el('div', 'no serif', r.narration));
+      box.appendChild(el('div', 'why', (S.lang === 'zh' ? 'AI 讲解（' : 'AI guide (') + (r.model || '') + (S.lang === 'zh' ? '），依据以下已核实史实：' : '), based on these verified facts:')));
+    }
     r.sentences.forEach(s => box.appendChild(sentenceNode(s, r.sources)));
     if (r.note) box.appendChild(el('div', 'why', r.note));
     const src = el('div', 'src'); src.appendChild(el('b', null, t('srcT'))); src.appendChild(sourceList(r.sources)); box.appendChild(src);
@@ -149,7 +153,10 @@ async function ask(q) {
   $('#q').value = '';
   $('#chat').appendChild(el('div', 'q', q));
   try {
-    const r = await api('/api/ask', {q, building: S.b ? S.b.id : null, lang: S.lang});
+    S.hist = S.hist || [];
+    const r = await api('/api/ask', {q, building: S.b ? S.b.id : null, lang: S.lang, history: S.hist.slice(-6)});
+    S.hist.push({role: 'user', content: q}, {role: 'assistant', content: r.narration || r.text});
+    window.dispatchEvent(new Event('ai-called'));
     const box = renderAnswer(r);
     if (S.autoSpeak) speak(r, box);
   } catch (e) { renderAnswer({refusal: true, status: 'need_building', text: String(e.message || e), sentences: []}); }
@@ -167,7 +174,7 @@ async function startTour() {
 function speak(r, node) {
   if (!('speechSynthesis' in window)) return false;
   speechSynthesis.cancel();
-  const parts = r.refusal ? [r.text + (S.lang === 'zh' ? '。' : '. ') + (r.reason || '')] : r.sentences.map(s => s.text);
+  const parts = r.refusal ? [r.text + (S.lang === 'zh' ? '。' : '. ') + (r.reason || '')] : (r.narration ? [r.narration] : r.sentences.map(s => s.text));
   const lang = S.lang === 'zh' ? 'zh-CN' : 'en-US';
   const voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
   if (S.speakingNode) S.speakingNode.classList.remove('speaking');

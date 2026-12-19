@@ -284,3 +284,26 @@ def preview(project: dict, text: str) -> tuple[dict, dict]:
     return new, {"ops": notes, "unknown": ops["unknown"], "before": before, "after": after,
                  "delta_fen": after["total_fen"] - before["total_fen"], "diff": diff(project, new, bool(ops["brief"])),
                  "changed": bool(ops["notes"])}
+
+
+def ai_rewrite(text: str) -> str | None:
+    """把客户随口说的改法，用大模型翻译成上面文档里支持的标准说法（逗号分隔）。翻译不了返回 None。"""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from saig import llm  # noqa: PLC0415
+
+    if not llm.enabled():
+        return None
+    out = llm.chat([
+        {"role": "system", "content": "你把活动布置客户的修改意见，改写成系统能执行的标准说法。可用说法如下：\n"
+                                      + (__doc__ or "") + "\n只输出改写后的一句话，多件事用逗号隔开；"
+                                      "数字必须来自原话；原话里没法对应的部分直接省略；一件都对应不上就输出：无"},
+        {"role": "user", "content": text[:300]}], temperature=0.1, max_tokens=150, order="26", purpose="改方案")
+    if not out or out.strip() in ("无", "无。"):
+        return None
+    out = out.strip().strip("「」\"'")
+    if not llm.numbers_supported(out, text):
+        return None
+    return out[:200]

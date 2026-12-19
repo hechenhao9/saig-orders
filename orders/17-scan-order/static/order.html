@@ -211,11 +211,14 @@ function setElder(on) {
 $('#elderbtn').onclick = () => { setElder(!elder); if (elder) say('已切换到大字模式。点推荐一份，或者点菜名右边的加号。'); };
 
 // ---- ask & recommend
+const CHAT = [];
 async function ask(q) {
   $('#q').value = q;
-  const r = await api('/api/m/chat', {q});
+  const r = await api('/api/m/chat', {q, history: CHAT.slice(-6)});
+  CHAT.push({role: 'user', content: q}, {role: 'assistant', content: r.text});
+  window.dispatchEvent(new Event('ai-called'));
   const box = $('#ans'); box.style.display = 'block';
-  box.innerHTML = `<div>${esc(r.text)}</div>` + (r.suggest && r.suggest.length ? `<div class="sg">${r.suggest.length > 1 ? '<button class="primary" id="addall">全部加入</button>' : ''}${r.suggest.map(s => `<button data-id="${s.id}" data-q="${s.qty}">+ ${esc(s.name)}×${s.qty}</button>`).join('')}</div>` : '');
+  box.innerHTML = `<div>${esc(r.text)}</div><div style="font-size:11px;color:#888;margin-top:4px">${r.by === 'llm' ? 'AI 回答（' + esc(r.model || '') + '），菜品和价格已按菜单核对' : '按菜单规则回答'}</div>` + (r.suggest && r.suggest.length ? `<div class="sg">${r.suggest.length > 1 ? '<button class="primary" id="addall">全部加入</button>' : ''}${r.suggest.map(s => `<button data-id="${s.id}" data-q="${s.qty}">+ ${esc(s.name)}×${s.qty}</button>`).join('')}</div>` : '');
   $$('.sg button[data-id]', box).forEach(b => b.onclick = () => { change(+b.dataset.id, +b.dataset.q); toast('已加入'); });
   const all = $('#addall', box); if (all) all.onclick = () => { r.suggest.forEach(s => change(s.id, s.qty, true)); toast('已全部加入购物车'); };
   return r;

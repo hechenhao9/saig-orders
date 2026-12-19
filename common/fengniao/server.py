@@ -37,9 +37,21 @@ def lan_ip() -> str:
         return "127.0.0.1"
 
 
+
+def _install_ai(app, order):
+    """右下角 AI 小标与 /api/ai/*（common/saig/llm.py）。"""
+    import sys as _s
+    from pathlib import Path as _P
+    _c = str(_P(__file__).resolve().parents[1])
+    if _c not in _s.path:
+        _s.path.insert(0, _c)
+    from saig import llm as _llm
+    _llm.install(app, order)
+
 def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
     app = FastAPI(title="蜂鸟活动工作台")
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
+    _install_ai(app, "26-29")
     app.state.port = port
     store.ensure_samples()
     app.mount("/fn", StaticFiles(directory=STATIC), name="fn")
@@ -150,7 +162,7 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
 
     @app.post("/api/brief/parse")
     def parse(body: dict):
-        return planner.parse_brief(body.get("text", ""))
+        return planner.ai_brief(body.get("text", ""))
 
     # ---- projects
     @app.get("/api/projects")
@@ -169,9 +181,7 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
             raise HTTPException(400, "场地缺少长宽")
         if not v.get("doors"):
             raise HTTPException(400, "场地至少要有一个出入口")
-        brief = body.get("brief") or planner.parse_brief(body.get("text", ""))
-        if body.get("text") and not body.get("brief"):
-            brief = planner.parse_brief(body["text"])
+        brief = body.get("brief") or planner.ai_brief(body.get("text", ""))
         p = store.create(v, brief, name=body.get("name"), slim=bool(body.get("slim")))
         if body.get("started"):
             p["timings"]["client_start"] = body["started"]
@@ -212,6 +222,12 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
         if not text:
             raise HTTPException(400, "说一句要怎么改，例如：舞台往后移一米，加两个易拉宝")
         new, pv = adjust.preview(p, text)
+        if pv["unknown"]:  # 规则没听懂的部分交给大模型改写成系统支持的说法，再走同一套规则（改动仍可预览、可撤销）
+            alt = adjust.ai_rewrite(text)
+            if alt and alt != text:
+                new2, pv2 = adjust.preview(p, alt)
+                if pv2["changed"] and len(pv2["unknown"]) < len(pv["unknown"]) + (0 if pv["changed"] else 1):
+                    new, pv = new2, {**pv2, "ai_rewrite": alt}
         if body.get("apply"):
             if not pv["changed"]:
                 raise HTTPException(400, "这句话里没有听懂要改什么：" + "；".join(pv["unknown"]))

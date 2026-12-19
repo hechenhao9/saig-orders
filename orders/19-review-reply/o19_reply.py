@@ -263,12 +263,20 @@ def scrub(text: str) -> str:
 
 # ---------- optional LLM ----------
 
+def _llm():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "common"))
+    from saig import llm  # noqa: PLC0415
+    return llm
+
+
 def llm_available() -> bool:
-    return bool(os.environ.get("SHOP_LLM_BASE_URL") and os.environ.get("SHOP_LLM_API_KEY"))
+    return _llm().enabled()
 
 
 def llm_draft(review: dict, label: str, tone: str, shop_facts: str, template: str) -> dict | None:
-    if not llm_available():
+    """大模型写回复草稿：针对顾客说的那件事回应；隐私、极限词、套话检查不过就不用，店主确认后才发出。"""
+    llm = _llm()
+    if not llm.enabled():
         return None
     sys_prompt = (
         "你是小面馆店主，替自己回复外卖平台评价。要求：1) 先回应顾客说的具体那件事，可以引用原话；2) 只写店里能做到的具体改进，"
@@ -276,16 +284,11 @@ def llm_draft(review: dict, label: str, tone: str, shop_facts: str, template: st
         "不用'最''第一'等极限词，不写任何功效说法；5) 语气：" + tone + "；6) 不超过 110 字；7) 只输出回复正文。")
     user = (f"店铺事实：{shop_facts}\n评价分类：{label}\n顾客评价（已去除联系方式）：{scrub(review['text'])}\n"
             f"参考稿（可改写）：{template}")
-    body = json.dumps({"model": os.environ.get("SHOP_LLM_MODEL", "deepseek-chat"), "temperature": 0.7,
-                       "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user}]}).encode()
-    req = urllib.request.Request(os.environ["SHOP_LLM_BASE_URL"].rstrip("/") + "/chat/completions", data=body,
-                                 headers={"Content-Type": "application/json",
-                                          "Authorization": "Bearer " + os.environ["SHOP_LLM_API_KEY"]})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            text = json.loads(r.read())["choices"][0]["message"]["content"].strip()
-    except Exception:
+    text = llm.chat([{"role": "system", "content": sys_prompt}, {"role": "user", "content": user}],
+                    temperature=0.7, max_tokens=300, order="19", purpose="评价回复草稿")
+    if not text:
         return None
+    text = text.strip().strip('"「」')
     if check(text, review)["privacy"] or any("禁用词" in s for s in style_issues(text, review["text"])):
         return None  # 大模型稿不过检查就不用
-    return {"text": text, "tone": tone, "engine": "大模型", "quote": "", "actions": []}
+    return {"text": text, "tone": tone, "engine": f"大模型 {llm.status()['model']}", "quote": "", "actions": []}

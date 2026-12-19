@@ -192,16 +192,20 @@ const showTab = t => $(`#tabs button[data-t=${t}]`).click();
 
 // ---------- brief
 let parseTimer;
-$('#brief').oninput = () => { clearTimeout(parseTimer); parseTimer = setTimeout(parseBrief, 300); };
+$('#brief').oninput = () => { clearTimeout(parseTimer); parseTimer = setTimeout(parseBrief, 900); };
+let briefSeq = 0;
 async function parseBrief() {
-  const b = await FN.post('/api/brief/parse', {text: $('#brief').value});
+  const my = ++briefSeq, txt = $('#brief').value;
+  const b = await FN.post('/api/brief/parse', {text: txt});
+  if (my !== briefSeq) return b;  // 期间又改了需求，丢弃旧结果
   const typ = b.type_name, cols = b.colors.map(c => `<span class="sw" style="background:${c}"></span>`).join('');
   const needs = {signin: '签到', photowall: '拍照墙', tea: '茶歇', carpet: '红毯', roadguide: '路引', flags: '吊旗', livestream: '直播'};
   $('#parsed').innerHTML = [
     ['类型', typ], ['人数', b.guests], ['标题', b.title], ['日期', b.date || '待定'], ['主色', cols + (b.color_names || []).join('/')],
     ['风格', b.style], ['预算', b.budget_fen ? FN.yuan(b.budget_fen) + ' 元' : '未给'], ['需要', b.needs.map(n => needs[n] || n).join('、')],
   ].map(([k, v]) => `<span class="chip">${k} <b>${k === '主色' ? v : esc(v)}</b></span>`).join('');
-  $('#qs').innerHTML = b.questions.length ? '<b>智能体会追问客户（已先按括号里的默认值出方案）：</b>' + b.questions.map(q => `<li>${esc(q)}</li>`).join('') : '';
+  window.dispatchEvent(new Event('ai-called'));
+  $('#qs').innerHTML = (b.ai ? `<div style="margin-bottom:6px">🤖 AI（${esc(b.ai.model)}）理解：${esc(b.ai.summary || '')}${b.ai.filled.length ? '；补出了 ' + esc(b.ai.filled.join('、')) : ''}</div>` : '') + (b.questions.length ? '<b>智能体会追问客户（已先按括号里的默认值出方案）：</b>' + b.questions.map(q => `<li>${esc(q)}</li>`).join('') : '');
   return b;
 }
 
@@ -659,7 +663,8 @@ function adjRender(pv) {
   const a = pv.before, b = pv.after, d = pv.diff;
   const arrow = (x, y, f = v => v) => x === y ? f(y) : `${f(x)} → <b>${f(y)}</b>`;
   const money = v => FN.yuan(v);
-  $('#adjOut').innerHTML = (pv.ops.length ? '<ul>' + pv.ops.map(o => `<li>${esc(o)}</li>`).join('') + '</ul>' : '') +
+  window.dispatchEvent(new Event('ai-called'));
+  $('#adjOut').innerHTML = (pv.ai_rewrite ? `<div style="margin-bottom:4px">🤖 AI 把这句话理解为：「${esc(pv.ai_rewrite)}」</div>` : '') + (pv.ops.length ? '<ul>' + pv.ops.map(o => `<li>${esc(o)}</li>`).join('') + '</ul>' : '') +
     (pv.unknown.length ? `<div class="warn" style="margin-top:6px">没听懂，不会改：${pv.unknown.map(esc).join('；')}</div>` : '') +
     (pv.changed ? `<div class="d"><span>点位 ${arrow(a.points, b.points)}</span><span>座位 ${arrow(a.seats, b.seats)}</span>
       <span>校验 ${arrow(a.checks_ok + '/' + a.checks_n, b.checks_ok + '/' + b.checks_n)}</span>
@@ -674,7 +679,7 @@ async function adjPreview() {
   catch (e) { $('#adjOut').innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
 }
 async function adjApply() {
-  const r = await FN.post(`/api/projects/${P.id}/adjust`, {text: $('#adjText').value, apply: true});
+  const r = await FN.post(`/api/projects/${P.id}/adjust`, {text: (ADJ && ADJ.ai_rewrite) || $('#adjText').value, apply: true});
   $('#adjApply').disabled = true; $('#adjUndo').disabled = !r.undo_n;
   $('#adjOut').innerHTML = '<div class="note">已应用。不满意可以点「撤销」。</div>';
   await show(r.project);

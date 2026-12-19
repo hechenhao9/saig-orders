@@ -106,10 +106,22 @@ def _load_routes(app: FastAPI) -> list[str]:
     return loaded
 
 
+
+def _install_ai(app, order):
+    """右下角 AI 小标与 /api/ai/*（common/saig/llm.py）。"""
+    import sys as _s
+    from pathlib import Path as _P
+    _c = str(_P(__file__).resolve().parents[1])
+    if _c not in _s.path:
+        _s.path.insert(0, _c)
+    from saig import llm as _llm
+    _llm.install(app, order)
+
 def create_app() -> FastAPI:
     db.init()
     app = FastAPI(title="陶仙居小店后台")
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
+    _install_ai(app, "17-21")
     app.mount("/shop", StaticFiles(directory=HERE / "static"), name="shop")
     pages = HERE / "static"
     api = APIRouter()

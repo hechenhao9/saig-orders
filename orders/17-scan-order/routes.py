@@ -99,10 +99,12 @@ def m_menu(t: str = ""):
 @router.post("/api/m/chat")
 def m_chat(body: dict):
     menu = public_menu()
-    res = o17_chat.answer(str(body.get("q", "")), menu, db.shop())
-    polished = o17_chat.llm_polish(str(body.get("q", "")), res, menu)
-    if polished:
-        res["text"], res["by"] = polished, "llm"
+    q = str(body.get("q", ""))
+    hist = body.get("history") if isinstance(body.get("history"), list) else None
+    res = o17_chat.llm_answer(q, menu, db.shop(), hist)  # 大模型优先，输出经菜单校验
+    if res is None:
+        res = o17_chat.answer(q, menu, db.shop())
+        res["by"] = "rule"
     return res
 
 

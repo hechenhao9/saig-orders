@@ -99,7 +99,7 @@
     if (extra.grounded && extra.grounded.length) {
       const src = document.createElement('span');
       src.className = 'src';
-      src.textContent = '依据：' + [...new Set(extra.grounded.map(g => SRC[g] || g))].join('、') + (extra.polished ? ' · 大模型润色' : '');
+      src.textContent = '依据：' + [...new Set(extra.grounded.map(g => SRC[g] || g))].join('、') + (extra.by === 'llm' ? ' · AI 回答（' + (extra.model || '') + '）' : (extra.polished ? ' · 大模型润色' : ''));
       d.appendChild(src);
     }
     if (extra.unknown) {
@@ -143,8 +143,10 @@
     let a = null;
     if (!STATIC) {
       try {
-        const r = await fetch(`/api/public/${encodeURIComponent(sid)}/ask`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({q})});
+        const r = await fetch(`/api/public/${encodeURIComponent(sid)}/ask`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({q, history: (window.__h || []).slice(-6)})});
         if (r.ok) a = await r.json();
+        window.__h = (window.__h || []).concat([{role: 'user', content: q}, {role: 'assistant', content: a ? a.answer : ''}]);
+        window.dispatchEvent(new Event('ai-called'));
       } catch (e) { a = null; }
     }
     if (!a) a = ShopAgent.answer(shop, q);

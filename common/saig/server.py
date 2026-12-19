@@ -17,6 +17,10 @@ COMMON_STATIC = ROOT / "common" / "static"
 def make_app(order_dir: Path, title: str) -> FastAPI:
     app = FastAPI(title=title)
     app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
+    num = order_dir.name.split("-", 1)[0]
+    if num.isdigit() and int(num) >= 11:  # 非公安题：右下角 AI 小标与 /api/ai/*
+        from . import llm
+        llm.install(app, num)
     static = order_dir / "static"
     saves = order_dir / "saves"
     saves.mkdir(exist_ok=True)
