@@ -9,7 +9,7 @@
 <script type="importmap">{"imports":{"three":"/fn/vendor/three.module.min.js"}}</script>
 <style>
 .lay{display:grid;grid-template-columns:390px minmax(0,1fr);gap:14px;max-width:1640px;margin:auto;padding:14px 18px}
-@media (max-width:1100px){.lay{grid-template-columns:1fr}}
+@media (max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}}
 textarea{width:100%;min-height:118px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .chip{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 9px;font-size:12px}
@@ -21,6 +21,7 @@ textarea{width:100%;min-height:118px;border:1px solid var(--line);border-radius:
 .vf input{width:100%}
 table.mini td,table.mini th{padding:3px 4px;font-size:12px}
 table.mini input,table.mini select{width:64px;padding:2px 4px}
+@media (max-width:400px){table.mini input,table.mini select{width:54px}}
 .go{width:100%;font-size:16px;padding:11px;margin-top:6px}
 .timer{font-size:13px;color:var(--mute);margin-top:6px;text-align:center}
 .timer b{color:#0f766e;font-size:20px}

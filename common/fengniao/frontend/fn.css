@@ -7,8 +7,8 @@ header.fn nav{display:flex;gap:4px;flex-wrap:wrap}
 header.fn nav a{color:#ccfbf1;text-decoration:none;padding:5px 11px;border-radius:7px;font-size:13px}
 header.fn nav a.on{background:#14b8a6;color:#042f2e;font-weight:700}
 header.fn nav a:hover{background:#134e4a}
-header.fn .proj{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:12px;color:#99f6e4}
-header.fn select{width:auto;max-width:300px;background:#123;color:#fff;border-color:#2dd4bf}
+header.fn .proj{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:12px;color:#99f6e4;white-space:nowrap;min-width:0}
+header.fn select{width:auto;max-width:300px;min-width:0;background:#123;color:#fff;border-color:#2dd4bf}
 .fn-wrap{max-width:1560px;margin:auto;padding:14px 18px}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:#e2e8f0}
 .pill.ok{background:#dcfce7;color:#166534}.pill.bad{background:#fee2e2;color:#991b1b}.pill.warn{background:#fef3c7;color:#92400e}.pill.info{background:#dbeafe;color:#1e40af}
