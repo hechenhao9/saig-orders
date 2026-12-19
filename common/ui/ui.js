@@ -1,4 +1,4 @@
-/* SAIG 共用界面层：明暗主题切换（右下角按钮，快捷键 Alt+T）。说明见 ui.css。 */
+/* SAIG 共用界面层：明暗主题切换（左下角按钮，快捷键 Alt+T）。说明见 ui.css。 */
 (function () {
   var KEY = "saig-theme";            // "light" | "dark"，不设则按页面原生配色
   var root = document.documentElement;
