@@ -25,15 +25,18 @@ img,video,canvas,svg{max-width:100%}
   html{-webkit-text-size-adjust:100%}
   body{min-width:0!important;overflow-x:hidden;overflow-wrap:anywhere}
   input,select,textarea,button{box-sizing:border-box}
-  main,.wrap,.container,.layout,.grid,.cols,.two,.three,.split,.panes{grid-template-columns:1fr!important}
+  /* 单列用 minmax(0,1fr) 而不是 1fr：1fr 的最小宽度是内容的最小宽度，横向滚动的按钮条、长数字会把整列撑出屏幕 */
+  main,.wrap,.container,.layout,.grid,.cols,.two,.three,.split,.panes{grid-template-columns:minmax(0,1fr)!important}
   main{padding-left:10px!important;padding-right:10px!important}
   header,nav,.toolbar,.row,.bar,.tabs{flex-wrap:wrap}
   header h1,header .brand,header .logo{white-space:nowrap}
+  header .brand p,header .brand small{white-space:normal}  /* 店名不折行，副标题可以折行：长副标题不再把页眉撑出屏幕 */
+  header .brand>div{min-width:0}
   table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   pre,code{white-space:pre-wrap;word-break:break-word}
   input,select,textarea{max-width:100%;font-size:16px}  /* 16px 防止 iOS 聚焦时自动放大 */
   button,.btn,a.btn{min-height:40px}
-  .kpis{grid-template-columns:repeat(2,1fr)!important}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   aside,.side,.sidebar{width:auto!important;position:static!important}
   .saig-theme-btn{left:10px;bottom:10px}
 }

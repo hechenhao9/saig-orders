@@ -9,7 +9,9 @@ h1,h2,h3{margin:.2em 0 .5em}h1{font-size:22px}h2{font-size:17px}h3{font-size:15p
 .top nav a{padding:5px 10px;border-radius:999px;color:var(--ink);font-size:13px}.top nav a.on,.top nav a:hover{background:var(--pri2);color:#b2431a;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
 .grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+/* 手机上：页眉换行，店名不被导航挤成一字一行 */
+@media(max-width:760px){.top{flex-wrap:wrap}.top .brand{white-space:nowrap}.top nav{margin-left:0}}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit;color:var(--ink)}
 .btn:hover{border-color:#ccc}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn.bad{color:var(--bad);border-color:#f1c4c4}.btn.sm{padding:3px 9px;font-size:12px;border-radius:8px}.btn:disabled{opacity:.45;cursor:not-allowed}

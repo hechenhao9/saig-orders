@@ -15,7 +15,7 @@ a{color:var(--acc)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .side{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
-@media(max-width:1000px){.grid2,.grid3,.side{grid-template-columns:1fr}}
+@media(max-width:1000px){.grid2,.grid3,.side{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .card h2 .sub{font-size:12px;color:var(--mute);font-weight:400}
