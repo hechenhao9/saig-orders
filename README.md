@@ -2,6 +2,33 @@
 
 每单一个目录 `orders/<题号>-<短名>/`，里面有可运行程序、一页说明（README.md）、5 张关键截图（screenshots/）和自测（tests/、evaluate.py）。
 
+[![ci](https://github.com/hechenhao9/saig-orders/actions/workflows/ci.yml/badge.svg)](https://github.com/hechenhao9/saig-orders/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688) ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57) ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-一键部署-2496ED) ![License AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)
+
+**技术栈**：前端原生 HTML/CSS/JS（不打包、不依赖 CDN，离线可用） · 后端 Python 3.12 + FastAPI + Uvicorn（REST JSON，每个服务自带 `/docs` 接口文档） · 数据库 SQLite · 本机模型 ONNX Runtime / Ultralytics（CPU） · 大模型 OpenAI 兼容接口（默认比赛方 llm.markyin.com） · Docker Compose 一键部署 · GitHub Actions 持续测试。
+
+| 文档 | 内容 |
+|---|---|
+| [docs/技术架构.md](docs/技术架构.md) | 前后端分离架构图、6 条产品线的后端引擎、数据库、端口、目录 |
+| [docs/部署说明.md](docs/部署说明.md) | Windows 免安装包、源码运行、Docker Compose 一键部署到云服务器、运行日志 |
+| [docs/项目管理.md](docs/项目管理.md) | Git 分支与提交规范、测试与 CI、需求跟踪、分工与开源引用 |
+| [docs/大模型接入.md](docs/大模型接入.md) | 模型来源、配置方法、各题用法与防错 |
+| 各题 README 末尾「技术说明」 | 本题前端页面、后端模块与接口数、数据库表、大模型调用位置、模型与数据来源链接、运行与测试命令 |
+
+## 现场新规则逐条对照
+
+| 规则 | 级别 | 本仓库怎么做到 | 在哪看 |
+|---|---|---|---|
+| 禁止仅提交单个 HTML 预览文件 | 明确要求 | 每题都是 Python 后端 + 前端页面 + 数据库的完整程序，`python run.py <题号>` 启动 | `orders/*/app.py`、`common/*/` |
+| 至少具备真实数据库与数据持久化 | 明确要求 | 全部题用 SQLite 持久化（订单、会员、账本、台账、项目等），重启不丢；数据都在 `data/` | 各题 README「技术说明 · 数据库」 |
+| 手机端适配 | 明确要求 | 全部 50 多个页面带 viewport，窄屏单列、表格横滑、大触控按钮；顾客端/现场端可手机扫码进入 | `common/ui/ui.css`、`common/static/saig.css` |
+| 明暗主题切换 | 明确要求 | 每个页面左下角（公安题在页头）一键切换，Alt+T，跨页面记忆 | `common/ui/ui.js`、`common/static/theme.js` |
+| 交付完整项目，避免拼凑无关功能 | 明确要求 | 每题只做本题验收标准要求的功能，同一导师席的题共用一个引擎并真实联动（#17 订单进 #18 记账、#21 会员；#26 方案进 #27 报价、#28 打卡、#29 印刷） | [验收索引.md](验收索引.md) |
+| README 写清模型来源、引用及链接 | 明确要求 | 每题 README「模型、数据与引用」逐条列出模型、数据集、字体、基于的开源仓库及链接和许可 | 各题 README 末尾 |
+| 尽可能实现前后端分离 | 强烈建议 | 页面只通过 `fetch` 调 `/api/...` JSON 接口，业务计算全部在后端 | [docs/技术架构.md](docs/技术架构.md) |
+| Git 版本管理及真实开发记录 | 强烈建议 | 比赛开始起每次改动一个提交，说明写题号和实测结果；CI 自动测试 | `git log`、[docs/项目管理.md](docs/项目管理.md) |
+| 云服务器、独立访问地址、一键部署 | 强烈建议 | `docker compose up -d --build` 一条命令起全部服务，云服务器放行端口即可独立访问 | [docker-compose.yml](docker-compose.yml)、[docs/部署说明.md](docs/部署说明.md) |
+
 ## 给导师和评委
 
 - [验收索引.md](验收索引.md)：每单验收标准逐条 → 实测结果 → 证据截图和自测命令，10 分钟能验完一单。
@@ -17,7 +44,7 @@
 
 - Windows：双击 `启动.cmd` 选题号（有免安装包里的 runtime 就直接用，否则用本机 Python）；或 `start.cmd 01` 首次自动建虚拟环境装依赖
 - macOS / Linux：`./start.sh 01`
-- Docker：`docker build -t saig . && docker run -p 8001:8001 saig 01`
+- Docker：`docker compose up -d --build`（全部服务）或 `docker compose up -d --build shop17`（单题），见 [部署说明](docs/部署说明.md)
 
 首次会建虚拟环境并安装依赖（需联网一次），之后离线运行。普通 CPU 即可。
 
@@ -62,11 +89,14 @@
 common/saig/     公安题共用：检测、密度回归、区域与过线、热力图、摄像头/RTSP/视频接入、SQLite 提示台账
 common/shop/      陶仙居小店后台（#17–#21 共用）：菜单/订单/会员/店主登录，数据在 data/shop.db
 common/tuntun/    豚豚互助（#11–#16 共用）：A2A 引擎、担保账本、信用、匹配，单服务 8611 端口，数据在 data/tuntun.db
-common/fengniao/  蜂鸟活动工作台（#26–#29 共用）：布局智能体、点位图、价格表与报价、打卡比对、印前，数据在 data/fengniao/
+common/fengniao/  蜂鸟活动工作台（#26–#29 共用）：布局智能体、点位图、价格表与报价、打卡比对、印前，数据在 data/fengniao/fengniao.db
+common/moyi/      墨以文化共用（#22–#25）：跨平台中文字体、GB 45438 AI 生成内容标识
+common/ui/        全站界面层：明暗主题切换、手机端适配
+docs/             技术架构、部署说明、项目管理、大模型接入
 orders/          每单一个目录
 models/          模型文件（SHA256SUMS 校验）
 datasets/        公开数据集（COCO128；ShanghaiTech 由 tools/get_eval_data.py 下载到本机，不分发）
-tools/           模型导出、数据下载、截图脚本
+tools/           启动菜单、自检、模型导出、数据下载、截图、打包、文档生成（make_tech.py / make_docs.py）
 data/            运行时生成：提示台账 saig.db 和截图（不入库）
 ```
 
