@@ -199,6 +199,53 @@ def report_md(req: Request, date: str = ""):
                     headers={"Content-Disposition": f"attachment; filename=duty_{d}.md"})
 
 
+@app.get("/api/report.xlsx")
+def report_xlsx(req: Request, date: str = ""):
+    _guard(req)
+    d = board.day_range(date or None)[2]
+    return Response(board.report_xlsx(date or None),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename=duty_{d}.xlsx"})
+
+
+@app.get("/api/audit.json")
+def audit_json(req: Request):
+    """Full append-only log with hashes, for archiving or an outside check of the chain."""
+    _guard(req)
+    rows = [dict(r) for r in db.conn().execute("SELECT * FROM audit ORDER BY id")]
+    body = json.dumps({"exported": time.strftime("%Y-%m-%d %H:%M:%S"), "verify": db.verify_audit(), "rows": rows},
+                      ensure_ascii=False, indent=1)
+    return Response(body, media_type="application/json",
+                    headers={"Content-Disposition": f"attachment; filename=audit_{time.strftime('%Y%m%d-%H%M%S')}.json"})
+
+
+@app.post("/api/manual")
+async def manual(req: Request):
+    """Duty officer registers a prompt by hand (phone call, patrol report): source, camera, level, text, optional photo."""
+    dev = _guard(req)
+    form = await req.form()
+    title = str(form.get("title") or "").strip()
+    camera = str(form.get("camera") or "").strip()
+    actor = str(form.get("actor") or "").strip()
+    if not title or not camera or not actor:
+        raise HTTPException(400, "需要填写内容、点位和登记人")
+    snaps = []
+    f = form.get("image")
+    if f is not None and hasattr(f, "read"):
+        data = await f.read()
+        if data:
+            try:
+                img = Image.open(io.BytesIO(data))
+                img.load()
+            except Exception:
+                raise HTTPException(400, "图片无法解析")
+            snaps.append(db.save_snapshot(img, "manual"))
+    aid = db.add_alert("EXT", "人工登记", camera[:40], int(form.get("level") or 2), title[:200],
+                       {"note": f"人工登记（来源：{str(form.get('source') or '值班电话')[:30]}）", "登记人": actor[:20], "设备": dev},
+                       snaps)
+    return {"ok": True, "id": aid}
+
+
 @app.get("/api/link")
 def link(req: Request):
     """QR for the phone page. Only meaningful when started with `lan` (listens on the Wi-Fi interface)."""

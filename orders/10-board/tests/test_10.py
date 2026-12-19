@@ -145,3 +145,16 @@ def test_pages_served(client):
     c, _ = client
     for p in ("/", "/m", "/screen", "/report"):
         assert c.get(p).status_code == 200
+
+
+def test_manual_entry_xlsx_audit_json(client):
+    c, _ = client
+    r = c.post("/api/manual", data={"source": "值班电话", "camera": "广场东侧", "level": "3", "title": "有人晕倒", "actor": "张警官"})
+    assert r.status_code == 200
+    a = c.get(f"/api/alert/{r.json()['id']}").json()
+    assert a["order_no"] == "EXT" and a["kind"] == "人工登记" and a["status"] == "待复核"
+    assert c.post("/api/manual", data={"camera": "x", "title": "", "actor": "a"}).status_code == 400
+    x = c.get("/api/report.xlsx")
+    assert x.status_code == 200 and x.content[:2] == b"PK"
+    j = c.get("/api/audit.json").json()
+    assert j["verify"]["ok"] and j["rows"]

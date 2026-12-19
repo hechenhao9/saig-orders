@@ -16,6 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME) if CHROME else p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1680, "height": 1000}, device_scale_factor=1, locale="zh-CN",
                         timezone_id="Asia/Shanghai")
+    ctx.add_init_script("localStorage.setItem('saig_guide_10','1')")  # skip the first-open guide
     pg = ctx.new_page()
     pg.goto(URL + "/")
     pg.wait_for_selector(".it")

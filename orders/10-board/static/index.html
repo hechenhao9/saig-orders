@@ -5,8 +5,8 @@
 <header><h1>统一预警看板</h1><span class="tag">#01–#09 提示汇总 · 人工复核闭环</span>
   <span class="tag" id="live">● 实时</span>
   <div class="right hb">
-    <button id="bPhone">📱 手机联动</button><a class="btn" href="/screen" target="_blank">🖥 大屏</a>
-    <a class="btn" href="/report" target="_blank">📄 值班日报</a><a class="btn" id="bCsv">⬇ 导出</a>
+    <button id="bManual">＋ 人工登记</button><button id="bPhone">📱 手机联动</button><a class="btn" href="/screen" target="_blank">🖥 大屏</a>
+    <a class="btn" href="/report" target="_blank">📄 值班日报</a><a class="btn" id="bCsv">⬇ 导出</a><a class="btn" id="bAudit">🧾 审计记录</a>
   </div></header>
 <div class="banner">所有结果仅为<b>辅助提示</b>，必须经值班员人工复核；系统不做人脸识别、不输出身份信息、不自动定性或处置。</div>
 <section class="top">
@@ -35,8 +35,18 @@
   <div class="code">联动码 <b id="qrCode"></b></div>
   <p class="note" id="qrHint"></p>
   <button onclick="mPhone.hidden=true">关闭</button></div></div>
+<div class="modal" id="mManual" hidden><form class="mbox" id="fManual" style="text-align:left;width:420px">
+  <h2>人工登记提示</h2><p class="note">用于值班电话、巡逻上报等不是系统自动产生的线索，同样进入复核流程。</p>
+  <label class="f">来源 <select name="source" style="width:200px"><option>值班电话</option><option>巡逻上报</option><option>群众报告</option><option>其他系统</option></select></label>
+  <label class="f">点位 <input name="camera" type="text" list="camList" style="width:200px" required></label><datalist id="camList"></datalist>
+  <label class="f">等级 <select name="level" style="width:200px"><option value="1">一般</option><option value="2" selected>较高</option><option value="3">高</option></select></label>
+  <label class="f">内容 <input name="title" type="text" style="width:260px" required placeholder="例如：广场东侧有人晕倒，已有群众围观"></label>
+  <label class="f">登记人 <input name="actor" type="text" style="width:200px" required></label>
+  <label class="f">截图（可选） <input name="image" type="file" accept="image/*" style="width:220px"></label>
+  <div class="err" id="mErr"></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" onclick="mManual.hidden=true">取消</button><button class="primary">登记</button></div></form></div>
 <div id="toast" hidden></div>
-<script src="/static/board.js"></script>
+<script src="/static/board.js"></script><script src="/common/guide.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let S = {alerts: [], cameras: []}, sel = null, camF = '', actor = localStorage.getItem('saig10_actor') || '';
@@ -49,7 +59,8 @@ function params() {
 }
 async function load() {
   S = await B.api('/api/state?' + params());
-  $('bCsv').href = B.k('/api/report.csv');
+  $('bCsv').href = B.k('/api/report.xlsx'); $('bAudit').href = B.k('/api/audit.json');
+  $('camList').innerHTML = S.cameras.map((c) => `<option value="${B.esc(c.name)}">`).join('');
   if ($('fOrder').options.length === 1) for (const [k, v] of Object.entries(S.orders)) $('fOrder').add(new Option('#' + k + ' ' + v, k));
   const c = S.counts, tot = Object.values(c).reduce((a, b) => a + b, 0);
   $('kpis').innerHTML = [['待复核', c['待复核'], 'p'], ['确认', c['确认'], 'c'], ['误报', c['误报'], 'f'], ['已处置', c['已处置'], 'd']]
@@ -146,5 +157,18 @@ B.live((v) => {
   }
   lastV = v;
 });
-load();
+$('bManual').onclick = () => { $('fManual').actor.value = actor; $('mManual').hidden = false; };
+$('fManual').onsubmit = async (e) => {
+  e.preventDefault(); const fd = new FormData($('fManual'));
+  const r = await fetch('/api/manual', {method: 'POST', body: fd, headers: B.key ? {'x-pair': B.key} : {}});
+  if (!r.ok) { $('mErr').textContent = (await r.json()).detail; return; }
+  const j = await r.json(); actor = fd.get('actor'); localStorage.setItem('saig10_actor', actor);
+  $('mManual').hidden = true; $('fManual').reset(); sel = j.id; toast('已登记，进入待复核'); load();
+};
+load().then(() => SAIGGuide('10', [
+  {sel: '#map', title: '点位地图', text: '每个圆点是一个摄像头，数字是近 24 小时提示数；红/橙/黄表示有待复核提示。点一下只看这个点位。'},
+  {sel: '#list', title: '提示列表', text: '各题（#01–#09）自动产生的提示都在这里，按时间排列；点一条在右侧看截图和依据。'},
+  {sel: '#det', title: '复核与处置', text: '填好值班员和意见，按「确认 / 误报 / 已处置」。每一步都追加记录、带校验值，不能修改或删除。'},
+  {sel: '#bPhone', title: '手机和大屏', text: '手机扫码可在现场复核；大屏模式不显示截图；值班日报自动生成，可打印或导出 Excel。'},
+]));
 </script></body></html>

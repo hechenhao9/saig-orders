@@ -16,7 +16,7 @@ from saig import db
 
 ORDERS = {
     "01": "大客流", "02": "非机动车/禁行区", "03": "跌倒倒地", "04": "打架斗殴", "05": "人群聚集",
-    "06": "管制刀具", "07": "跨摄像头溯源", "08": "遮面/超大包裹", "09": "一句话查图", "EXT": "外部接入",
+    "06": "管制刀具", "07": "跨摄像头溯源", "08": "遮面/超大包裹", "09": "一句话查图", "EXT": "外部接入/人工登记",
 }
 # Allowed review transitions. 待复核 -> 确认/误报; 确认 -> 已处置; 确认/误报 can be sent back (退回) with a reason.
 TRANSITIONS = {
@@ -199,3 +199,35 @@ def report_md(day: str | None = None) -> str:
     if r["demo"]:
         L.append(f"\n注：其中 {r['demo']} 条为演示数据。")
     return "\n".join(L) + "\n"
+
+
+def report_xlsx(day: str | None = None) -> bytes:
+    """Excel workbook: 概况 / 分题统计 / 明细 / 处置记录 sheets."""
+    import openpyxl
+    from openpyxl.styles import Font
+    r = report(day)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "概况"
+    ws.append([f"值班日报 {r['date']}"])
+    ws["A1"].font = Font(bold=True, size=14)
+    ws.append([f"生成时间 {r['generated']}；辅助提示均经人工复核"])
+    for s in r["summary"]:
+        ws.append([s])
+    ws.column_dimensions["A"].width = 90
+    w2 = wb.create_sheet("分题统计")
+    w2.append(["题号", "类型", "总数", "待复核", "确认", "已处置", "误报", "误报率"])
+    for o in r["orders"]:
+        w2.append(["#" + o["order"], o["name"], o["total"], o["pending"], o["confirmed"], o["disposed"], o["false"],
+                   None if o["false_rate"] is None else round(o["false_rate"], 3)])
+    w3 = wb.create_sheet("明细")
+    import csv as _csv
+    for row in _csv.reader(io.StringIO(report_csv(day).lstrip("\ufeff"))):
+        w3.append(row)
+    w4 = wb.create_sheet("处置记录")
+    w4.append(["时间", "题号", "点位", "提示", "处置人", "处置记录"])
+    for d in r["disposals"]:
+        w4.append([d["time"], "#" + d["order"], d["camera"], d["title"], d["actor"], d["note"]])
+    b = io.BytesIO()
+    wb.save(b)
+    return b.getvalue()

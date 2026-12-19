@@ -13,7 +13,7 @@ h2{font-size:16px;border-left:4px solid #2563eb;padding-left:8px;margin:22px 0 8
 @media print{.tools{display:none}body{background:#fff}.page{box-shadow:none;margin:0;padding:0}}
 </style></head><body>
 <div class="tools"><input type="date" id="d" style="width:auto"><button class="primary" onclick="print()">打印 / 存为 PDF</button>
-  <a class="btn" id="csv">导出 CSV 明细</a><a class="btn" id="md">导出 Markdown</a><span class="note">日报每 10 分钟自动生成一次，同时保存在 data/reports/</span></div>
+  <a class="btn" id="xlsx">导出 Excel</a><a class="btn" id="csv">导出 CSV 明细</a><a class="btn" id="md">导出 Markdown</a><span class="note">日报每 10 分钟自动生成一次，同时保存在 data/reports/</span></div>
 <div class="page" id="p">加载中…</div>
 <script src="/static/board.js"></script>
 <script>
@@ -23,7 +23,7 @@ const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toIS
 $('d').value = qd || today; $('d').onchange = () => location.search = '?date=' + $('d').value;
 async function load() {
   const d = $('d').value, r = await B.api('/api/report?date=' + d);
-  $('csv').href = B.k('/api/report.csv?date=' + d); $('md').href = B.k('/api/report.md?date=' + d);
+  $('csv').href = B.k('/api/report.csv?date=' + d); $('xlsx').href = B.k('/api/report.xlsx?date=' + d); $('md').href = B.k('/api/report.md?date=' + d);
   const s = r.by_status, hm = Math.max(1, ...r.hourly);
   $('p').innerHTML = `<h1>值班日报 · ${r.date}</h1><div class="meta">自动生成于 ${r.generated} · 数据来源：#01–#09 各题本机提示台账 · 所有结果为辅助提示，经人工复核</div>
   <div class="kp"><div><b>${r.total}</b><span>提示总数</span></div><div><b>${s['待复核']}</b><span>待复核</span></div><div><b>${s['确认'] + s['已处置']}</b><span>确认（含已处置）</span></div>
