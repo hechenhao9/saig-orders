@@ -11,15 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 DEST = ROOT / "models" / "asr-paraformer-zh"
 REPO = "csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14"
-FILES = {"model.int8.onnx": None, "tokens.txt": None}
+FILES = {"model.int8.onnx": 200_000_000, "tokens.txt": 10_000}   # 文件名 → 完整文件至少这么大（字节）
 HOSTS = ["https://huggingface.co", "https://hf-mirror.com"]
 
 
 def fetch(name: str) -> None:
     out = DEST / name
-    if out.exists() and out.stat().st_size > 1000:
+    least = FILES.get(name) or 1000
+    if out.exists() and out.stat().st_size >= least:
         print("已存在", out)
         return
+    if out.exists():                      # 上次连接中断留下的半截文件：删掉重下
+        out.unlink()
     for h in HOSTS:
         url = f"{h}/{REPO}/resolve/main/{name}"
         try:
@@ -36,7 +39,10 @@ def fetch(name: str) -> None:
                     done += len(b)
                     if total:
                         print(f"\r  {done * 100 // total}%", end="", flush=True)
-            tmp.rename(out)
+            # 连接中断时 read() 也会返回空，不能当成下完：字节数必须和 Content-Length 一致且达到完整大小
+            if (total and done != total) or done < least:
+                raise OSError(f"只下到 {done} 字节（应为 {total or '≥' + str(least)}），连接中断")
+            tmp.replace(out)
             print()
             return
         except Exception as e:

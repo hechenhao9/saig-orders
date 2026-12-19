@@ -20,7 +20,8 @@ import os
 SMALL = ROOT / "models" / "asr-paraformer-zh-small"
 LARGE = ROOT / "models" / "asr-paraformer-zh"
 MODEL_DIR = Path(os.environ["SHOP_ASR_MODEL_DIR"]) if os.environ.get("SHOP_ASR_MODEL_DIR") else \
-    (LARGE if (LARGE / "model.int8.onnx").exists() else SMALL)
+    (LARGE if (LARGE / "model.int8.onnx").exists() and (LARGE / "model.int8.onnx").stat().st_size > 200_000_000 else SMALL)
+# 大模型完整文件 243 MB；小于 200 MB 说明下载中断过，不用它
 _rec = None
 _lock = threading.Lock()
 
@@ -36,14 +37,27 @@ def available() -> dict:
             "name": "Paraformer 中文" + ("大模型" if MODEL_DIR.name == "asr-paraformer-zh" else "小模型")}
 
 
+def _load(d: Path):
+    import sherpa_onnx
+    return sherpa_onnx.OfflineRecognizer.from_paraformer(
+        paraformer=str(d / "model.int8.onnx"), tokens=str(d / "tokens.txt"), num_threads=2, decoding_method="greedy_search")
+
+
 def recognizer():
-    global _rec
+    """加载识别模型。大模型文件损坏（下载中断）时删掉坏文件、退回仓库自带的小模型，录音照常能记账。"""
+    global _rec, MODEL_DIR
     with _lock:
         if _rec is None:
-            import sherpa_onnx
-            _rec = sherpa_onnx.OfflineRecognizer.from_paraformer(
-                paraformer=str(MODEL_DIR / "model.int8.onnx"), tokens=str(MODEL_DIR / "tokens.txt"),
-                num_threads=2, decoding_method="greedy_search")
+            try:
+                _rec = _load(MODEL_DIR)
+            except Exception:
+                if MODEL_DIR == SMALL or not (SMALL / "model.int8.onnx").exists():
+                    raise
+                bad = MODEL_DIR / "model.int8.onnx"
+                if MODEL_DIR == LARGE and bad.exists():
+                    bad.unlink()                      # 下次启动会重新下载完整文件
+                MODEL_DIR = SMALL
+                _rec = _load(SMALL)
         return _rec
 
 

@@ -26,6 +26,7 @@ MIRRORS = [os.environ.get("HF_ENDPOINT", "").rstrip("/"), "https://huggingface.c
 REPO = MIRRORS[1] + "/" + NAME_PATH
 NAME = "uer/roberta-base-finetuned-dianping-chinese"
 _lock = threading.Lock()
+_dl_lock = threading.Lock()      # 下载单独一把锁，不挡住只用规则引擎的请求
 _model = None
 _state = {"status": "未加载", "error": ""}
 
@@ -71,7 +72,9 @@ def convert(bin_path: Path, out: Path) -> None:
         n = int(np.prod(size)) if size else 1
         a = buf[off:off + n].reshape(size)
         arrs[k] = a.astype(np.float16) if a.dtype == np.float32 else a
-    np.savez(out, **arrs)
+    tmp = out.with_name(out.stem + ".part.npz")      # 先写临时文件再改名：别的请求不会读到写了一半的权重
+    np.savez(tmp, **arrs)
+    os.replace(tmp, out)
 
 
 def ensure(download: bool = True) -> bool:
@@ -220,15 +223,25 @@ def get(download: bool = False):
     if os.environ.get("SHOP_REVIEW_MODEL") == "0":
         _state["status"] = "已关闭"
         return None
+    if _model is not None:
+        return _model
+    if not ensure(False):
+        # 权重还没到本机：页面请求（download=False）立即返回 None 走规则引擎，绝不等下载；
+        # 只有后台线程 / 命令行（download=True）在这里下载，下载期间不占 _lock。
+        if not download:
+            if _state["status"] == "未加载":
+                _state["status"] = "未下载（只用规则引擎）"
+            return None
+        with _dl_lock:
+            if not ensure(True):
+                return None
     with _lock:
-        if _model is None and ensure(download):
+        if _model is None:
             try:
                 _model = Model(MDIR)
                 _state.update(status="已加载", error="")
             except Exception as e:
                 _state.update(status="加载失败", error=str(e))
-        elif _model is None and _state["status"] == "未加载":
-            _state["status"] = "未下载（只用规则引擎）"
     return _model
 
 

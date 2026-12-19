@@ -123,3 +123,7 @@ html.night img{filter:brightness(.88)}
 html.night button.btn:not(.primary),html.night .chips button{background:var(--card);color:var(--ink);border-color:var(--line)}
 html.night .a.refuse{background:var(--paper2);color:var(--ink)}
 html.night .lang button.on{background:#efe6d8;color:#8f3f31}
+
+/* 提问后的占位：回答回来前先告诉游客正在查 */
+.a.pending{color:var(--mute);font-size:16px;animation:pending-pulse 1.2s ease-in-out infinite}
+@keyframes pending-pulse{50%{opacity:.55}}

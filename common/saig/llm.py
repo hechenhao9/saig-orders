@@ -248,7 +248,7 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
          order: str = "", purpose: str = "chat", json_mode: bool = False, model: str | None = None) -> str | None:
     """Return the model's reply text, or None when disabled or on any error (callers then use their offline engine).
 
-    用途里含「文案/报告/回复…」时用写作模型；空回复、截断、502/超时会换备用模型再试一次。"""
+    用途里含「文案/报告/回复…」时用写作模型，失败后顺序换备用模型；即时问答 4 秒没结果就并行问备用模型（见 _hedged）。"""
     if not enabled():
         return None
     c = config()
@@ -261,6 +261,52 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
     if c["provider"] in ("saig", "qwen") and re.match(r"qwen\d", use):
         body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen 的思考模式
     fallback = None if model else c.get("fallback")
+    if writing or not fallback or fallback == use:
+        return _attempts(body, timeout, order, purpose, pinned=bool(model), fallback=fallback)
+    return _hedged(body, timeout, order, purpose, fallback)
+
+
+HEDGE_AFTER = float(os.environ.get("SAIG_LLM_HEDGE_AFTER", "4"))   # 即时问答：主模型 4 秒没回就并行问备用模型
+_pool = None
+
+
+def _executor():
+    global _pool
+    if _pool is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="llm")
+    return _pool
+
+
+def _hedged(body: dict, timeout: float, order: str, purpose: str, fallback: str) -> str | None:
+    """即时问答不让用户干等：主模型先发；HEDGE_AFTER 秒内没有结果（连接偶发建不起来、排队），
+    并行向备用模型再发一份，谁先给出非空答案用谁；到 timeout 仍没有就返回 None，调用方走本地引擎。"""
+    from concurrent.futures import FIRST_COMPLETED, wait
+
+    deadline = time.time() + timeout
+    ex = _executor()
+    running = {ex.submit(_attempts, dict(body), timeout, order, purpose, False, None)}
+    hedged = False
+    while running:
+        left = deadline - time.time()
+        if left <= 0:
+            break
+        done, running = wait(running, timeout=left if hedged else min(left, HEDGE_AFTER), return_when=FIRST_COMPLETED)
+        for f in done:
+            txt = f.result()
+            if txt:
+                return txt
+        if not hedged:                       # 主模型超过 HEDGE_AFTER 秒或已经失败：发备用
+            hedged = True
+            alt = dict(body, model=fallback)
+            alt.pop("enable_thinking", None)
+            running = set(running) | {ex.submit(_attempts, alt, max(1.0, deadline - time.time()), order, purpose, True, None)}
+    return None
+
+
+def _attempts(body: dict, timeout: float, order: str, purpose: str, pinned: bool, fallback: str | None) -> str | None:
+    """同步调用一条线路：模型名不对时自动改用可用模型，接口不认的参数去掉重试；给了 fallback 时失败后顺序换备用。"""
+    c = config()
     t0 = time.time()
     err = ""
     for attempt in range(3):
@@ -272,7 +318,7 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
             err = f"空回复（finish_reason={fin or '?'}）"
         except Exception as e:  # noqa: BLE001
             err = str(e)
-            if attempt == 0 and not model and _model_missing(err):
+            if attempt == 0 and not pinned and _model_missing(err):
                 alt = _pick_available(c["model"])
                 if alt and alt != body["model"]:
                     _resolved_model["chat"] = body["model"] = alt

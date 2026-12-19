@@ -8,6 +8,7 @@ WAL 模式，多页面并发读写安全；旧版本留下的 project.json 首�
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -179,7 +180,9 @@ def art_file(pid: str, item_no: str, px_long: int = 1600) -> Path:
     if f.exists():
         return f
     img = art.render(it["kind"], it["point_name"], (it["w"], it["h"]), p["brief"], px_long=px_long)
-    img.save(f, "PNG")
+    tmp = f.with_name(f"{f.stem}.{os.getpid()}.{threading.get_ident()}.part")   # 先写临时文件再改名：
+    img.save(tmp, "PNG")                                                        # #26–#29 同时取图时不会读到写了一半的 PNG
+    os.replace(tmp, f)
     return f
 
 

@@ -152,14 +152,20 @@ async function ask(q) {
   if (!q) return;
   $('#q').value = '';
   $('#chat').appendChild(el('div', 'q', q));
+  // 先占位：上一问还没回来就问下一问时，每个回答填回自己那一问的下面，顺序不会错位
+  const ph = el('div', 'a pending', S.lang === 'zh' ? '正在查资料…' : 'Looking it up…');
+  ph.setAttribute('aria-busy', 'true');
+  $('#chat').appendChild(ph);
+  ph.scrollIntoView({block: 'nearest'});
+  const place = box => { if (box && ph.parentNode) ph.replaceWith(box); else ph.remove(); return box; };
   try {
     S.hist = S.hist || [];
     const r = await api('/api/ask', {q, building: S.b ? S.b.id : null, lang: S.lang, history: S.hist.slice(-6)});
     S.hist.push({role: 'user', content: q}, {role: 'assistant', content: r.narration || r.text});
     window.dispatchEvent(new Event('ai-called'));
-    const box = renderAnswer(r);
+    const box = place(renderAnswer(r));
     if (S.autoSpeak) speak(r, box);
-  } catch (e) { renderAnswer({refusal: true, status: 'need_building', text: String(e.message || e), sentences: []}); }
+  } catch (e) { place(renderAnswer({refusal: true, status: 'need_building', text: String(e.message || e), sentences: []})); }
 }
 
 async function startTour() {

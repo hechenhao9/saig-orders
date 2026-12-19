@@ -283,7 +283,8 @@ function showEval(ev) {
     .concat((M.extra || []).map(c => ({sample: c.file, truth: c.count, src: c.source})));
   all.forEach(c => { const im = document.createElement('img'); im.src = '/samples/' + c.sample; im.title = `${c.src} 标注 ${c.truth} 人`;
     im.onclick = () => pick(c, im); $('#thumbs').append(im);
-    const cap = document.createElement('span'); cap.className = 'note'; cap.textContent = `(${c.truth})`; $('#thumbs').append(cap); });
+    const cap = document.createElement('span'); cap.className = 'note'; cap.textContent = `(${c.truth})`; $('#thumbs').append(cap);
+    im.onerror = () => { im.remove(); cap.remove(); }; });   // 本机没有这张样例图（例如未下载公开数据集）就不显示，避免破图
   const q = new URLSearchParams(location.search), i = +(q.get('img') || 0);
   await pick(all[i], document.querySelectorAll('.thumbs img')[i]);
   if (q.get('demo') === 'seq') $('#b-seq').click();
