@@ -1,0 +1,1582 @@
+[
+ {
+  "file": "coco_122166.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 25606
+ },
+ {
+  "file": "coco_150224.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 25853
+ },
+ {
+  "file": "coco_140840.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 25990
+ },
+ {
+  "file": "coco_51314.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 26310
+ },
+ {
+  "file": "ped_ped_156_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with black hair, seen from the side, wearing a yellow tank top, and dark grey cargo pants, carrying wearing a baseball cap.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 26123
+ },
+ {
+  "file": "ped_ped_156_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with black hair, seen from the side, wearing a yellow tank top, and dark grey cargo pants, carrying wearing a baseball cap.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 26262
+ },
+ {
+  "file": "coco_40083.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 27019
+ },
+ {
+  "file": "ped_ped_174_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with brown hair, seen from the back, wearing a forest green tank top, and khaki cargo pants.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 27134
+ },
+ {
+  "file": "coco_176037.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 27156
+ },
+ {
+  "file": "ped_ped_125_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with black hair, seen from the side, wearing a bright red t-shirt, and dark grey leggings, carrying a brown leather handbag.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 27263
+ },
+ {
+  "file": "coco_94326.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 27457
+ },
+ {
+  "file": "ped_ped_22_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with blonde hair, seen from the front, wearing a bright red knit sweater, and khaki shorts, carrying a black backpack.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 27786
+ },
+ {
+  "file": "ped_ped_29_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the front, wearing a white knit sweater, and blue leggings, carrying a black backpack.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 27731
+ },
+ {
+  "file": "ped_ped_174_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with brown hair, seen from the back, wearing a forest green tank top, and khaki cargo pants.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 28056
+ },
+ {
+  "file": "ped_ped_124_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a black knit sweater, and white cargo pants, carrying a colorful umbrella.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 28188
+ },
+ {
+  "file": "coco_102411.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 28749
+ },
+ {
+  "file": "ped_ped_11_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a white hoodie, and khaki cargo pants, carrying a brown leather handbag.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 28650
+ },
+ {
+  "file": "coco_171382.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 29023
+ },
+ {
+  "file": "ped_ped_16_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the side, wearing a grey leather jacket, and khaki sweatpants, carrying holding a smartphone.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 29161
+ },
+ {
+  "file": "ped_ped_28_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the front, wearing a black tank top, and khaki shorts, carrying wearing a baseball cap.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 29390
+ },
+ {
+  "file": "ped_ped_194_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a black t-shirt, and white leggings, carrying wearing a baseball cap.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 29737
+ },
+ {
+  "file": "ped_ped_139_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with red hair, seen from the front, wearing a navy blue puffer jacket, and dark grey formal trousers, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 29949
+ },
+ {
+  "file": "coco_128372.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 30021
+ },
+ {
+  "file": "ped_ped_40_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the back, wearing a forest green leather jacket, and black shorts.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 30555
+ },
+ {
+  "file": "coco_251824.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 30827
+ },
+ {
+  "file": "ped_ped_126_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the back, wearing a navy blue leather jacket, and blue denim jeans, carrying a black backpack.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 30552
+ },
+ {
+  "file": "ped_ped_120_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a bright red t-shirt, and khaki shorts, carrying wearing a baseball cap.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 30904
+ },
+ {
+  "file": "ped_ped_78_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with black hair, seen from the back, wearing a navy blue tank top, and white cargo pants, carrying holding a smartphone.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 30989
+ },
+ {
+  "file": "coco_166478.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 31465
+ },
+ {
+  "file": "ped_ped_144_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with brown hair, seen from the side, wearing a yellow hoodie, and dark grey sweatpants.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 31381
+ },
+ {
+  "file": "ped_ped_8_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a forest green hoodie, and khaki denim jeans, carrying a black backpack.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 31830
+ },
+ {
+  "file": "ped_ped_187_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the back, wearing a grey leather jacket, and blue formal trousers, carrying a brown leather handbag.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 31872
+ },
+ {
+  "file": "coco_4395.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 32331
+ },
+ {
+  "file": "ped_ped_184_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with brown hair, seen from the back, wearing a grey knit sweater, and blue denim jeans.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 32681
+ },
+ {
+  "file": "coco_55167.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 32520
+ },
+ {
+  "file": "ped_ped_94_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with black hair, seen from the back, wearing a white t-shirt, and blue formal trousers, carrying holding a smartphone.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 33093
+ },
+ {
+  "file": "ped_ped_14_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with brown hair, seen from the back, wearing a navy blue puffer jacket, and black cargo pants, carrying holding a smartphone.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 32864
+ },
+ {
+  "file": "ped_ped_86_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a navy blue t-shirt, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 33197
+ },
+ {
+  "file": "ped_ped_45_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the front, wearing a forest green knit sweater, and khaki denim jeans, carrying a colorful umbrella.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 33421
+ },
+ {
+  "file": "ped_ped_161_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with black hair, seen from the side, wearing a bright red knit sweater, and khaki formal trousers, carrying a black backpack.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 33750
+ },
+ {
+  "file": "coco_89697.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 33877
+ },
+ {
+  "file": "coco_259640.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 34139
+ },
+ {
+  "file": "ped_ped_118_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with blonde hair, seen from the side, wearing a navy blue knit sweater, and black cargo pants, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 34616
+ },
+ {
+  "file": "ped_ped_143_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with blonde hair, seen from the side, wearing a black tank top, and white shorts, carrying a black backpack.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 34284
+ },
+ {
+  "file": "ped_ped_67_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the side, wearing a yellow knit sweater, and khaki denim jeans, carrying wearing sunglasses.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 34726
+ },
+ {
+  "file": "ped_ped_124_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a black knit sweater, and white cargo pants, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 35159
+ },
+ {
+  "file": "coco_273232.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 35435
+ },
+ {
+  "file": "ped_ped_186_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with black hair, seen from the front, wearing a white t-shirt, and white formal trousers, carrying a brown leather handbag.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 35368
+ },
+ {
+  "file": "coco_278848.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 35867
+ },
+ {
+  "file": "coco_143961.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 35631
+ },
+ {
+  "file": "coco_250282.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 36256
+ },
+ {
+  "file": "coco_48924.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 36433
+ },
+ {
+  "file": "ped_ped_140_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the front, wearing a yellow puffer jacket, and blue cargo pants, carrying holding a smartphone.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 36481
+ },
+ {
+  "file": "ped_ped_117_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the side, wearing a bright red leather jacket, and white denim jeans, carrying wearing sunglasses.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 36746
+ },
+ {
+  "file": "ped_ped_138_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the front, wearing a white tank top, and khaki leggings, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 36558
+ },
+ {
+  "file": "ped_ped_30_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with blonde hair, seen from the side, wearing a white puffer jacket, and khaki sweatpants.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 36904
+ },
+ {
+  "file": "ped_ped_149_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the front, wearing a yellow t-shirt, and blue shorts, carrying wearing sunglasses.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 37410
+ },
+ {
+  "file": "ped_ped_40_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the back, wearing a forest green leather jacket, and black shorts.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 37522
+ },
+ {
+  "file": "coco_12670.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 37935
+ },
+ {
+  "file": "ped_ped_24_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with red hair, seen from the front, wearing a white leather jacket, and black leggings, carrying wearing sunglasses.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 38144
+ },
+ {
+  "file": "ped_ped_152_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the back, wearing a navy blue t-shirt, and black shorts, carrying a black backpack.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 38380
+ },
+ {
+  "file": "ped_ped_54_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a yellow leather jacket, and dark grey leggings, carrying holding a smartphone.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 38607
+ },
+ {
+  "file": "coco_55150.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 38387
+ },
+ {
+  "file": "ped_ped_122_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with blonde hair, seen from the front, wearing a forest green hoodie, and dark grey sweatpants, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 38633
+ },
+ {
+  "file": "coco_74256.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 38784
+ },
+ {
+  "file": "coco_191845.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 39122
+ },
+ {
+  "file": "ped_ped_41_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with brown hair, seen from the front, wearing a white tank top, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 39096
+ },
+ {
+  "file": "coco_254814.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 39802
+ },
+ {
+  "file": "ped_ped_48_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with shaved hair, seen from the back, wearing a navy blue t-shirt, and black sweatpants, carrying wearing sunglasses.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 40043
+ },
+ {
+  "file": "coco_236845.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 40013
+ },
+ {
+  "file": "ped_ped_145_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the back, wearing a white leather jacket, and black denim jeans, carrying a colorful umbrella.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 40057
+ },
+ {
+  "file": "ped_ped_148_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the side, wearing a forest green hoodie, and khaki denim jeans, carrying a black backpack.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 40264
+ },
+ {
+  "file": "coco_78565.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 40545
+ },
+ {
+  "file": "ped_ped_77_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with red hair, seen from the side, wearing a yellow puffer jacket, and blue sweatpants, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 40567
+ },
+ {
+  "file": "ped_ped_3_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with shaved hair, seen from the front, wearing a navy blue knit sweater, and black cargo pants, carrying wearing a baseball cap.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 41089
+ },
+ {
+  "file": "ped_ped_125_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with black hair, seen from the side, wearing a bright red t-shirt, and dark grey leggings, carrying a brown leather handbag.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 41034
+ },
+ {
+  "file": "ped_ped_200_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with red hair, seen from the back, wearing a bright red puffer jacket, and dark grey formal trousers, carrying a brown leather handbag.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 41729
+ },
+ {
+  "file": "coco_283268.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 41405
+ },
+ {
+  "file": "ped_ped_181_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with brown hair, seen from the front, wearing a bright red knit sweater, and khaki denim jeans, carrying a colorful umbrella.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 41658
+ },
+ {
+  "file": "ped_ped_117_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the side, wearing a bright red leather jacket, and white denim jeans, carrying wearing sunglasses.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 42027
+ },
+ {
+  "file": "coco_54605.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 42217
+ },
+ {
+  "file": "ped_ped_193_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the front, wearing a yellow t-shirt, and blue leggings, carrying holding a smartphone.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 42314
+ },
+ {
+  "file": "coco_184611.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 42431
+ },
+ {
+  "file": "ped_ped_152_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the back, wearing a navy blue t-shirt, and black shorts, carrying a black backpack.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 42891
+ },
+ {
+  "file": "ped_ped_82_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a navy blue hoodie, and dark grey denim jeans, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 43074
+ },
+ {
+  "file": "coco_38829.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 43453
+ },
+ {
+  "file": "ped_ped_54_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a yellow leather jacket, and dark grey leggings, carrying holding a smartphone.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 43637
+ },
+ {
+  "file": "ped_ped_38_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a black leather jacket, and black formal trousers, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 43589
+ },
+ {
+  "file": "ped_ped_8_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a forest green hoodie, and khaki denim jeans, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 43787
+ },
+ {
+  "file": "ped_ped_165_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with brown hair, seen from the front, wearing a forest green puffer jacket, and dark grey denim jeans, carrying wearing sunglasses.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 44204
+ },
+ {
+  "file": "ped_ped_33_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the back, wearing a grey puffer jacket, and dark grey cargo pants, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 44631
+ },
+ {
+  "file": "ped_ped_57_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with shaved hair, seen from the front, wearing a bright red hoodie, and dark grey leggings, carrying a brown leather handbag.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 44325
+ },
+ {
+  "file": "ped_ped_182_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the back, wearing a navy blue leather jacket, and dark grey denim jeans, carrying a colorful umbrella.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 44892
+ },
+ {
+  "file": "ped_ped_48_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with shaved hair, seen from the back, wearing a navy blue t-shirt, and black sweatpants, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 45213
+ },
+ {
+  "file": "ped_ped_20_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the side, wearing a black t-shirt, and white formal trousers, carrying a brown leather handbag.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 45313
+ },
+ {
+  "file": "coco_45596.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 45262
+ },
+ {
+  "file": "coco_80153.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 45451
+ },
+ {
+  "file": "coco_177861.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 45891
+ },
+ {
+  "file": "ped_ped_32_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with blonde hair, seen from the back, wearing a black puffer jacket, and dark grey shorts, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 46134
+ },
+ {
+  "file": "ped_ped_27_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the front, wearing a navy blue hoodie, and khaki formal trousers.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 46371
+ },
+ {
+  "file": "ped_ped_17_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the side, wearing a white knit sweater, and dark grey leggings, carrying wearing a baseball cap.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 46689
+ },
+ {
+  "file": "ped_ped_173_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with brown hair, seen from the front, wearing a bright red tank top, and dark grey formal trousers.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 46645
+ },
+ {
+  "file": "coco_226417.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 46713
+ },
+ {
+  "file": "ped_ped_34_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with shaved hair, seen from the back, wearing a grey hoodie, and dark grey denim jeans, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 47326
+ },
+ {
+  "file": "coco_280710.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 47153
+ },
+ {
+  "file": "ped_ped_17_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the side, wearing a white knit sweater, and dark grey leggings, carrying wearing a baseball cap.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 47524
+ },
+ {
+  "file": "ped_ped_143_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with blonde hair, seen from the side, wearing a black tank top, and white shorts, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 47490
+ },
+ {
+  "file": "ped_ped_180_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with black hair, seen from the back, wearing a bright red hoodie, and dark grey cargo pants, carrying a brown leather handbag.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 47949
+ },
+ {
+  "file": "ped_ped_1_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with black hair, seen from the side, wearing a navy blue knit sweater, and khaki sweatpants, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 48265
+ },
+ {
+  "file": "ped_ped_68_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with brown hair, seen from the front, wearing a white leather jacket, and black leggings, carrying wearing sunglasses.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 48576
+ },
+ {
+  "file": "coco_84674.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 48386
+ },
+ {
+  "file": "ped_ped_177_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a bright red knit sweater, and black sweatpants.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 48736
+ },
+ {
+  "file": "coco_187144.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 49313
+ },
+ {
+  "file": "coco_171298.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 49303
+ },
+ {
+  "file": "ped_ped_103_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a yellow tank top, and blue formal trousers, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 49489
+ },
+ {
+  "file": "coco_139099.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 49950
+ },
+ {
+  "file": "coco_74058.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 50007
+ },
+ {
+  "file": "coco_271402.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 49910
+ },
+ {
+  "file": "coco_37670.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 50200
+ },
+ {
+  "file": "coco_35682.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 50697
+ },
+ {
+  "file": "coco_60886.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 50739
+ },
+ {
+  "file": "coco_144333.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 50696
+ },
+ {
+  "file": "coco_222094.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 51136
+ },
+ {
+  "file": "ped_ped_35_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a white t-shirt, and black leggings, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 51045
+ },
+ {
+  "file": "ped_ped_148_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the side, wearing a forest green hoodie, and khaki denim jeans, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 51744
+ },
+ {
+  "file": "ped_ped_162_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with shaved hair, seen from the side, wearing a forest green leather jacket, and khaki sweatpants, carrying holding a smartphone.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 51994
+ },
+ {
+  "file": "ped_ped_147_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the front, wearing a black tank top, and khaki denim jeans, carrying holding a smartphone.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 52033
+ },
+ {
+  "file": "ped_ped_27_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with blonde hair, seen from the front, wearing a navy blue hoodie, and khaki formal trousers.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 52453
+ },
+ {
+  "file": "ped_ped_200_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with red hair, seen from the back, wearing a bright red puffer jacket, and dark grey formal trousers, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 52261
+ },
+ {
+  "file": "ped_ped_28_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the front, wearing a black tank top, and khaki shorts, carrying wearing a baseball cap.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 52661
+ },
+ {
+  "file": "ped_ped_76_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with brown hair, seen from the front, wearing a yellow hoodie, and khaki sweatpants, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 53074
+ },
+ {
+  "file": "ped_ped_10_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the front, wearing a white knit sweater, and black formal trousers, carrying wearing a baseball cap.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 53031
+ },
+ {
+  "file": "coco_130586.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 53201
+ },
+ {
+  "file": "coco_73702.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 53197
+ },
+ {
+  "file": "ped_ped_4_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the front, wearing a navy blue t-shirt, and black leggings, carrying holding a smartphone.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 53755
+ },
+ {
+  "file": "ped_ped_181_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with brown hair, seen from the front, wearing a bright red knit sweater, and khaki denim jeans, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 54077
+ },
+ {
+  "file": "coco_21839.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 54111
+ },
+ {
+  "file": "coco_46252.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 53974
+ },
+ {
+  "file": "ped_ped_158_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the back, wearing a black t-shirt, and blue sweatpants, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 54664
+ },
+ {
+  "file": "ped_ped_113_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with shaved hair, seen from the front, wearing a navy blue t-shirt, and white formal trousers, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 54905
+ },
+ {
+  "file": "ped_ped_86_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a navy blue t-shirt, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 54636
+ },
+ {
+  "file": "coco_286553.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 55345
+ },
+ {
+  "file": "coco_138639.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 55117
+ },
+ {
+  "file": "coco_146667.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 55425
+ },
+ {
+  "file": "coco_9891.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 55674
+ },
+ {
+  "file": "ped_ped_144_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with brown hair, seen from the side, wearing a yellow hoodie, and dark grey sweatpants.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 55722
+ },
+ {
+  "file": "coco_47828.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 56021
+ },
+ {
+  "file": "ped_ped_84_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with brown hair, seen from the back, wearing a grey knit sweater, and khaki shorts, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 56386
+ },
+ {
+  "file": "ped_ped_189_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the side, wearing a white tank top, and white leggings, carrying a colorful umbrella.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 56831
+ },
+ {
+  "file": "ped_ped_158_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the back, wearing a black t-shirt, and blue sweatpants, carrying wearing sunglasses.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 57011
+ },
+ {
+  "file": "ped_ped_110_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with black hair, seen from the front, wearing a black knit sweater, and blue cargo pants, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 56767
+ },
+ {
+  "file": "coco_132544.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 57101
+ },
+ {
+  "file": "ped_ped_1_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with black hair, seen from the side, wearing a navy blue knit sweater, and khaki sweatpants, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 57655
+ },
+ {
+  "file": "coco_230993.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 57895
+ },
+ {
+  "file": "coco_153011.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 57831
+ },
+ {
+  "file": "ped_ped_55_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the front, wearing a white leather jacket, and blue leggings, carrying wearing sunglasses.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 58276
+ },
+ {
+  "file": "ped_ped_118_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with blonde hair, seen from the side, wearing a navy blue knit sweater, and black cargo pants, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 58276
+ },
+ {
+  "file": "ped_ped_11_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a white hoodie, and khaki cargo pants, carrying a brown leather handbag.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 58634
+ },
+ {
+  "file": "coco_54593.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 58952
+ },
+ {
+  "file": "coco_272148.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 58782
+ },
+ {
+  "file": "coco_284445.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 58966
+ },
+ {
+  "file": "coco_16451.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 59454
+ },
+ {
+  "file": "ped_ped_12_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the back, wearing a yellow hoodie, and khaki formal trousers, carrying a black backpack.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 59583
+ },
+ {
+  "file": "ped_ped_123_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with blonde hair, seen from the side, wearing a bright red t-shirt, and blue leggings, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 59624
+ },
+ {
+  "file": "coco_137727.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 60131
+ },
+ {
+  "file": "coco_50145.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 60326
+ },
+ {
+  "file": "coco_224724.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 60225
+ },
+ {
+  "file": "coco_119516.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 60817
+ },
+ {
+  "file": "coco_80932.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 60722
+ },
+ {
+  "file": "ped_ped_183_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the back, wearing a yellow hoodie, and dark grey shorts, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 60944
+ },
+ {
+  "file": "ped_ped_188_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with brown hair, seen from the front, wearing a black puffer jacket, and white sweatpants, carrying a black backpack.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 61418
+ },
+ {
+  "file": "ped_ped_77_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with red hair, seen from the side, wearing a yellow puffer jacket, and blue sweatpants, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 61142
+ },
+ {
+  "file": "coco_228942.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 61512
+ },
+ {
+  "file": "ped_ped_92_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the front, wearing a forest green knit sweater, and blue leggings, carrying wearing a baseball cap.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 61692
+ },
+ {
+  "file": "ped_ped_130_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with black hair, seen from the front, wearing a forest green hoodie, and khaki formal trousers, carrying wearing a baseball cap.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 62238
+ },
+ {
+  "file": "coco_259097.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 62536
+ },
+ {
+  "file": "ped_ped_150_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the side, wearing a grey puffer jacket, and black sweatpants, carrying wearing sunglasses.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 62608
+ },
+ {
+  "file": "ped_ped_1_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with black hair, seen from the side, wearing a navy blue knit sweater, and khaki sweatpants, carrying a brown leather handbag.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 62763
+ },
+ {
+  "file": "coco_206487.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 62855
+ },
+ {
+  "file": "coco_114884.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 63137
+ },
+ {
+  "file": "coco_33854.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 63150
+ },
+ {
+  "file": "ped_ped_17_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the side, wearing a white knit sweater, and dark grey leggings, carrying wearing a baseball cap.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 63446
+ },
+ {
+  "file": "coco_7511.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 63704
+ },
+ {
+  "file": "coco_226802.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 63655
+ },
+ {
+  "file": "coco_202339.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 63950
+ },
+ {
+  "file": "coco_115245.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 64132
+ },
+ {
+  "file": "ped_ped_81_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the front, wearing a forest green puffer jacket, and dark grey shorts, carrying wearing a baseball cap.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 64750
+ },
+ {
+  "file": "coco_203294.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 64727
+ },
+ {
+  "file": "ped_ped_191_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a black hoodie, and khaki sweatpants, carrying a black backpack.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 65237
+ },
+ {
+  "file": "ped_ped_103_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a yellow tank top, and blue formal trousers, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 65029
+ },
+ {
+  "file": "ped_ped_8_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a forest green hoodie, and khaki denim jeans, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 65197
+ },
+ {
+  "file": "ped_ped_102_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a black puffer jacket, and black cargo pants, carrying holding a smartphone.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 65370
+ },
+ {
+  "file": "ped_ped_7_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the side, wearing a white leather jacket, and khaki cargo pants, carrying a colorful umbrella.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 65536
+ },
+ {
+  "file": "ped_ped_101_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the side, wearing a yellow puffer jacket, and white formal trousers, carrying a black backpack.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 66267
+ },
+ {
+  "file": "coco_161879.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 66313
+ },
+ {
+  "file": "coco_32334.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 66586
+ },
+ {
+  "file": "coco_250619.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 66914
+ },
+ {
+  "file": "coco_283785.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 66841
+ },
+ {
+  "file": "ped_ped_110_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with black hair, seen from the front, wearing a black knit sweater, and blue cargo pants, carrying wearing sunglasses.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 66916
+ },
+ {
+  "file": "ped_ped_42_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the back, wearing a white knit sweater, and dark grey denim jeans.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 67196
+ },
+ {
+  "file": "ped_ped_59_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with blonde hair, seen from the front, wearing a black knit sweater, and dark grey leggings, carrying wearing a baseball cap.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 67795
+ },
+ {
+  "file": "ped_ped_138_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the front, wearing a white tank top, and khaki leggings, carrying a brown leather handbag.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 67970
+ },
+ {
+  "file": "ped_ped_81_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the front, wearing a forest green puffer jacket, and dark grey shorts, carrying wearing a baseball cap.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 68112
+ },
+ {
+  "file": "coco_227399.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 68284
+ },
+ {
+  "file": "coco_233771.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 68387
+ },
+ {
+  "file": "ped_ped_150_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with brown hair, seen from the side, wearing a grey puffer jacket, and black sweatpants, carrying wearing sunglasses.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 68537
+ },
+ {
+  "file": "ped_ped_86_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a navy blue t-shirt, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 68834
+ },
+ {
+  "file": "coco_213605.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 68921
+ },
+ {
+  "file": "coco_153529.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 69412
+ },
+ {
+  "file": "coco_11197.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 69497
+ },
+ {
+  "file": "ped_ped_100_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with red hair, seen from the back, wearing a forest green leather jacket, and blue denim jeans, carrying holding a smartphone.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 69335
+ },
+ {
+  "file": "ped_ped_182_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the back, wearing a navy blue leather jacket, and dark grey denim jeans, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 69904
+ },
+ {
+  "file": "ped_ped_69_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with black hair, seen from the back, wearing a navy blue knit sweater, and dark grey denim jeans, carrying a brown leather handbag.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 70126
+ },
+ {
+  "file": "ped_ped_178_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with brown hair, seen from the front, wearing a white knit sweater, and khaki formal trousers, carrying wearing sunglasses.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 70275
+ },
+ {
+  "file": "coco_91406.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 70485
+ },
+ {
+  "file": "coco_281759.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 70721
+ },
+ {
+  "file": "ped_ped_39_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly man with grey hair, seen from the front, wearing a yellow knit sweater, and khaki shorts, carrying wearing a baseball cap.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 70777
+ },
+ {
+  "file": "ped_ped_34_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with shaved hair, seen from the back, wearing a grey hoodie, and dark grey denim jeans, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 71136
+ },
+ {
+  "file": "ped_ped_113_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with shaved hair, seen from the front, wearing a navy blue t-shirt, and white formal trousers, carrying a colorful umbrella.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 71481
+ },
+ {
+  "file": "coco_17207.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 71489
+ },
+ {
+  "file": "ped_ped_22_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with blonde hair, seen from the front, wearing a bright red knit sweater, and khaki shorts, carrying a black backpack.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 71595
+ },
+ {
+  "file": "ped_ped_1_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with brown hair, seen from the side, wearing a white leather jacket, with dark grey denim jeans, and dress shoes, carrying a black backpack.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 71916
+ },
+ {
+  "file": "coco_204186.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 71848
+ },
+ {
+  "file": "coco_184324.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 72238
+ },
+ {
+  "file": "ped_ped_182_img3.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult woman with blonde hair, seen from the back, wearing a navy blue leather jacket, and dark grey denim jeans, carrying a colorful umbrella.",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 72704
+ },
+ {
+  "file": "ped_ped_183_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the back, wearing a yellow hoodie, and dark grey shorts, carrying a colorful umbrella.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 72623
+ },
+ {
+  "file": "coco_277005.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 72889
+ },
+ {
+  "file": "ped_ped_86_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A young adult man with brown hair, seen from the back, wearing a navy blue t-shirt, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 73449
+ },
+ {
+  "file": "coco_32861.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 73547
+ },
+ {
+  "file": "ped_ped_102_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A elderly woman with grey hair, seen from the side, wearing a black puffer jacket, and black cargo pants, carrying holding a smartphone.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 73719
+ },
+ {
+  "file": "coco_124798.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 73534
+ },
+ {
+  "file": "ped_ped_19_img1.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with red hair, seen from the front, wearing a forest green tank top, and black shorts.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 74023
+ },
+ {
+  "file": "ped_ped_69_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager man with black hair, seen from the back, wearing a navy blue knit sweater, and dark grey denim jeans, carrying a brown leather handbag.",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 74349
+ },
+ {
+  "file": "coco_147740.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 74201
+ },
+ {
+  "file": "ped_ped_41_img5.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged woman with brown hair, seen from the front, wearing a white tank top, and khaki shorts, carrying a brown leather handbag.",
+  "camera": "1号摄像头·江滩一号门",
+  "ts_today": 74357
+ },
+ {
+  "file": "ped_ped_183_img2.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A middle-aged man with blonde hair, seen from the back, wearing a yellow hoodie, and dark grey shorts, carrying a colorful umbrella.",
+  "camera": "2号摄像头·步行街北口",
+  "ts_today": 75073
+ },
+ {
+  "file": "coco_84270.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "3号摄像头·地铁站B口",
+  "ts_today": 74986
+ },
+ {
+  "file": "ped_ped_184_img4.jpg",
+  "source": "Pedestrian-1K（Simuletic，CC BY-NC 4.0，合成 CCTV）",
+  "desc": "A teenager woman with brown hair, seen from the back, wearing a grey knit sweater, and blue denim jeans.",
+  "camera": "4号摄像头·广场东侧",
+  "ts_today": 75147
+ },
+ {
+  "file": "coco_125572.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "5号摄像头·黎黄陂路口",
+  "ts_today": 75542
+ },
+ {
+  "file": "coco_57760.jpg",
+  "source": "COCO val2017（CC BY 4.0 标注，图片版权归 Flickr 原作者）",
+  "camera": "6号摄像头·轮渡码头",
+  "ts_today": 75974
+ }
+]

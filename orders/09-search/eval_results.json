@@ -1,0 +1,433 @@
+{
+ "generated": "2026-12-19 05:08",
+ "hardware": "x86_64 CPU 4 线程，无 GPU",
+ "model": "Chinese-CLIP ViT-B/16（OFA-Sys，MIT）INT8 ONNX + YOLO11m（AGPL-3.0）",
+ "coco_cn": {
+  "name": "COCO-CN 人工中文描述检索（整图语义）",
+  "gallery": 1000,
+  "queries": 185,
+  "R@1": 0.465,
+  "R@5": 0.708,
+  "R@10": 0.832,
+  "note": "COCO-CN（Li et al. 2019）人工撰写中文描述；图库为 COCO val2017 中前 1000 张；仅整图语义，不含时间/颜色条件"
+ },
+ "duty": {
+  "name": "值班式描述：Pedestrian-1K 合成 CCTV 图库（前 100 人、约 500 张），40 句按属性生成的中文描述，答案按标注属性自动判定",
+  "gallery": 505,
+  "queries": 40,
+  "index_s_per_image": 0.05,
+  "fused": {
+   "top1": "16/40",
+   "top5_hit": "24/40",
+   "top5_hit_colour_only": "32/40",
+   "top5_precision": 0.32,
+   "query_s_max": 0.5,
+   "rows": [
+    {
+     "q": "穿藏青色毛衣、深灰色牛仔裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣蓝色",
+      "下装灰色"
+     ],
+     "s": 0.5
+    },
+    {
+     "q": "穿白色毛衣的人",
+     "answers": 30,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣白色"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿黄色卫衣的人",
+     "answers": 15,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣黄色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "白色西裤、拿棕色手提包的人",
+     "answers": 5,
+     "top5_correct": 3,
+     "conditions": [
+      "下装白色",
+      "棕色手提包"
+     ],
+     "s": 0.09
+    },
+    {
+     "q": "穿白色T恤的人",
+     "answers": 20,
+     "top5_correct": 5,
+     "conditions": [
+      "上衣白色"
+     ],
+     "s": 0.06
+    },
+    {
+     "q": "穿黄色皮夹克的人",
+     "answers": 15,
+     "top5_correct": 5,
+     "conditions": [
+      "上衣黄色"
+     ],
+     "s": 0.11
+    },
+    {
+     "q": "穿灰色皮夹克、深灰色西裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣灰色",
+      "下装灰色"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿灰色羽绒服、卡其色短裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣灰色",
+      "下装棕色"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿白色背心、蓝色紧身裤、背黑色双肩包的人",
+     "answers": 5,
+     "top5_correct": 2,
+     "conditions": [
+      "上衣白色",
+      "下装蓝色",
+      "黑色双肩包"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿墨绿色羽绒服、白色紧身裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 1,
+     "conditions": [
+      "上衣绿色",
+      "下装白色",
+      "伞"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿黑色皮夹克的人",
+     "answers": 10,
+     "top5_correct": 1,
+     "conditions": [
+      "上衣黑色"
+     ],
+     "s": 0.09
+    },
+    {
+     "q": "穿墨绿色皮夹克、蓝色短裤的人",
+     "answers": 5,
+     "top5_correct": 2,
+     "conditions": [
+      "上衣绿色",
+      "下装蓝色"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿白色卫衣的人",
+     "answers": 20,
+     "top5_correct": 1,
+     "conditions": [
+      "上衣白色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿黑色卫衣、黑色运动裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣黑色",
+      "下装黑色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿藏青色卫衣、深灰色牛仔裤的人",
+     "answers": 5,
+     "top5_correct": 1,
+     "conditions": [
+      "上衣蓝色",
+      "下装灰色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿白色毛衣、深灰色牛仔裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣白色",
+      "下装灰色"
+     ],
+     "s": 0.09
+    },
+    {
+     "q": "蓝色运动裤、拿彩色雨伞的人",
+     "answers": 10,
+     "top5_correct": 1,
+     "conditions": [
+      "下装蓝色",
+      "伞"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿墨绿色毛衣、卡其色牛仔裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 4,
+     "conditions": [
+      "上衣绿色",
+      "下装棕色",
+      "伞"
+     ],
+     "s": 0.16
+    },
+    {
+     "q": "穿灰色T恤的人",
+     "answers": 15,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣灰色"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿灰色羽绒服、背黑色双肩包的人",
+     "answers": 5,
+     "top5_correct": 4,
+     "conditions": [
+      "上衣灰色",
+      "黑色双肩包"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿黄色毛衣的人",
+     "answers": 20,
+     "top5_correct": 5,
+     "conditions": [
+      "上衣黄色"
+     ],
+     "s": 0.06
+    },
+    {
+     "q": "穿黑色毛衣、深灰色紧身裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣黑色",
+      "下装灰色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "白色短裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "下装白色",
+      "伞"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "深灰色牛仔裤、背黑色双肩包的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "下装灰色",
+      "黑色双肩包"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿黄色皮夹克、黑色牛仔裤的人",
+     "answers": 5,
+     "top5_correct": 2,
+     "conditions": [
+      "上衣黄色",
+      "下装黑色"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "白色牛仔裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 2,
+     "conditions": [
+      "下装白色",
+      "伞"
+     ],
+     "s": 0.11
+    },
+    {
+     "q": "穿灰色毛衣的人",
+     "answers": 20,
+     "top5_correct": 2,
+     "conditions": [
+      "上衣灰色"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿红色毛衣、黑色工装裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 2,
+     "conditions": [
+      "上衣红色",
+      "下装黑色",
+      "伞"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿墨绿色毛衣的人",
+     "answers": 20,
+     "top5_correct": 4,
+     "conditions": [
+      "上衣绿色"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿黑色卫衣、拿棕色手提包的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣黑色",
+      "棕色手提包"
+     ],
+     "s": 0.12
+    },
+    {
+     "q": "穿墨绿色羽绒服、白色紧身裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣绿色",
+      "下装白色"
+     ],
+     "s": 0.09
+    },
+    {
+     "q": "穿藏青色羽绒服、白色紧身裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣蓝色",
+      "下装白色"
+     ],
+     "s": 0.11
+    },
+    {
+     "q": "黑色西裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "下装黑色",
+      "伞"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿白色卫衣、卡其色工装裤、拿棕色手提包的人",
+     "answers": 5,
+     "top5_correct": 4,
+     "conditions": [
+      "上衣白色",
+      "下装棕色",
+      "棕色手提包"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "黑色短裤、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 3,
+     "conditions": [
+      "下装黑色",
+      "伞"
+     ],
+     "s": 0.07
+    },
+    {
+     "q": "穿白色皮夹克、拿彩色雨伞的人",
+     "answers": 5,
+     "top5_correct": 5,
+     "conditions": [
+      "上衣白色",
+      "伞"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "蓝色短裤、拿棕色手提包的人",
+     "answers": 5,
+     "top5_correct": 1,
+     "conditions": [
+      "下装蓝色",
+      "棕色手提包"
+     ],
+     "s": 0.08
+    },
+    {
+     "q": "穿黄色毛衣、卡其色牛仔裤的人",
+     "answers": 5,
+     "top5_correct": 1,
+     "conditions": [
+      "上衣黄色",
+      "下装棕色"
+     ],
+     "s": 0.09
+    },
+    {
+     "q": "穿黑色背心、黑色牛仔裤、背黑色双肩包的人",
+     "answers": 5,
+     "top5_correct": 3,
+     "conditions": [
+      "上衣黑色",
+      "下装黑色",
+      "黑色双肩包"
+     ],
+     "s": 0.1
+    },
+    {
+     "q": "穿白色皮夹克、卡其色工装裤的人",
+     "answers": 5,
+     "top5_correct": 0,
+     "conditions": [
+      "上衣白色",
+      "下装棕色"
+     ],
+     "s": 0.09
+    }
+   ]
+  },
+  "clip_only": {
+   "top1": "7/40",
+   "top5_hit": "19/40",
+   "top5_hit_colour_only": "26/40",
+   "top5_precision": 0.215,
+   "query_s_max": 0.11,
+   "rows": null
+  }
+ }
+}

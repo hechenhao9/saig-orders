@@ -22,8 +22,8 @@ main{grid-template-columns:minmax(0,1fr) 330px;max-width:1600px}
 .drop.on{background:#eef2ff}
 .bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#2563eb}
 #viewer{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:9}
-#viewer[hidden]{display:none}#viewer .box{max-width:92vw;max-height:92vh;display:flex;gap:14px;background:#fff;border-radius:10px;padding:12px}
-#viewer .pv{position:relative}#viewer .pv img{max-width:64vw;max-height:86vh;display:block}
+#viewer[hidden]{display:none}#viewer .box{max-width:92vw;max-height:92vh;display:flex;gap:14px;background:var(--card);color:var(--ink);border-radius:10px;padding:12px}
+#viewer .pv{position:relative;align-self:flex-start;line-height:0}#viewer .pv img{max-width:64vw;max-height:86vh;display:block}
 #viewer .pv i{position:absolute;border:2px solid #22c55e}#viewer .pv i.hit{border:3px solid #facc15}
 #viewer .side{width:280px;font-size:13px;overflow:auto;max-height:86vh}
 .empty{color:#6b7280;text-align:center;padding:50px 0}
@@ -38,7 +38,8 @@ main{grid-template-columns:minmax(0,1fr) 330px;max-width:1600px}
     <div class="flt">摄像头 <select id="cam"><option value="">全部</option></select>
       从 <input type="datetime-local" id="from"> 到 <input type="datetime-local" id="to"> <button id="clr">清除时间</button>
       显示前 <select id="top"><option>10</option><option selected>20</option><option>50</option></select> 张
-      <label><input type="checkbox" id="parse" checked> 拆解时间/颜色条件</label></div>
+      <label><input type="checkbox" id="parse" checked> 拆解时间/颜色条件</label>
+      <label title="只把这句话（文字）发给大模型帮忙理解，图片始终不出本机；未配置或断网时自动用本地规则"><input type="checkbox" id="ai"> 大模型辅助理解问句</label></div>
   </div>
   <div class="row" id="acts" hidden><span class="note" id="info"></span>
     <span style="margin-left:auto"></span><button id="selAll">全选前 5</button><button id="exp" class="primary">⬇ 导出所选（原图+清单）</button><button id="push">推送到预警看板复核</button></div>
@@ -59,6 +60,7 @@ main{grid-template-columns:minmax(0,1fr) 330px;max-width:1600px}
 </aside>
 </main>
 <div id="viewer" hidden></div>
+<script src="/common/guide.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const EX = ['下午3点后穿红外套、背黑色双肩包的人', '穿黄色雨衣的人', '拉着行李箱的人', '白色的汽车', '穿粉色裙子拿白色手提包的女人', '骑自行车的人', '穿灰色卫衣背蓝色书包的人', '一群人在过马路'];
@@ -81,12 +83,12 @@ async function go() {
   $('grid').innerHTML = '<div class="empty">查询中…</div>';
   const t = performance.now();
   const r = await fetch('/api/search', {method: 'POST', headers: {'content-type': 'application/json'},
-    body: JSON.stringify({q, top: +$('top').value, camera: $('cam').value, from: $('from').value, to: $('to').value, parse: $('parse').checked})});
+    body: JSON.stringify({q, top: +$('top').value, camera: $('cam').value, from: $('from').value, to: $('to').value, parse: $('parse').checked, ai: $('ai').checked})});
   if (!r.ok) { $('grid').innerHTML = `<div class="empty">${(await r.json()).detail}</div>`; return; }
   R = await r.json(); sel = new Set();
   const c = R.cond;
   $('conds').innerHTML = '识别到的条件：' + (R.conditions.map((x) => `<b>${x}</b>`).join('') || '<span class="note">无硬条件</span>') +
-    ` <b class="clip">语义：${c.clip_text}</b>` + (c.notes || []).map((n) => `<span class="note">（${n}）</span>`).join('');
+    ` <b class="clip">语义：${c.clip_text}</b>` + (c.notes || []).map((n) => `<span class="note">（${n}）</span>`).join('') + (c.ai ? ` <span class="note">· ${c.ai.used ? '🤖 ' : ''}${c.ai.why}</span>` : '');
   $('acts').hidden = !R.results.length;
   $('info').textContent = `图库 ${R.total} 张，按时间/摄像头筛选后 ${R.candidates ?? 0} 张，耗时 ${(R.ms / 1000).toFixed(2)} 秒（页面 ${((performance.now() - t) / 1000).toFixed(2)} 秒）`;
   if (!R.results.length) { $('grid').innerHTML = `<div class="empty">没有符合的图片（时间筛掉 ${R.filtered.time} 张，摄像头筛掉 ${R.filtered.camera} 张）</div>`; return; }
@@ -146,4 +148,11 @@ dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('on'); }; dz.ondra
 dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('on'); upload(e.dataTransfer.files); };
 $('samples').onclick = async () => { await post('/api/samples', {}); stats(); };
 poll();
-</script></body></html>
+SAIGGuide('09', [
+  {sel: '#drop', title: '① 导入图片', text: '把抓拍文件夹拖进来；文件名如 CAM-01_20261219_163021.jpg 或附 metadata.csv 时，自动读出摄像头和时间，否则读 EXIF。'},
+  {sel: '#q', title: '② 说一句话', text: '像对同事说话一样写：“下午3点后穿红外套、背黑色双肩包的人”。时间、摄像头先筛，颜色和衣着再排序。'},
+  {sel: '#conds', title: '③ 核对条件', text: '这里显示系统听懂的条件；勾选“大模型辅助理解”时只发送这句话的文字，图片不出本机。'},
+  {sel: '#exp', title: '④ 导出与推送', text: '勾选结果后导出 ZIP（含清单和 metadata.csv），或推送到 #10 看板人工复核。'},
+]);
+</script>
+</body></html>
