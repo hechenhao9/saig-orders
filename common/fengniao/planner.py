@@ -730,3 +730,97 @@ def recompute(project: dict, prices: dict | None = None) -> dict:
     project["bom"] = bom(pts, project.get("extras", []), prices)
     project["quote"] = quote(project["bom"], prices, project["stats"])
     return project
+
+
+# ---------------------------------------------------------------- large-model brief reading
+def ai_brief(text: str) -> dict:
+    """大模型读客户需求：先用规则抽字段，再让大模型补出规则没抓到的（人数、类型、标题、日期、主色、风格、预算、场地、需求）。
+
+    大模型给出的数字（人数、预算）必须能在原话里找到；类型、主色、风格、需求只能取本系统支持的选项；否则丢弃。
+    """
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from saig import llm  # noqa: PLC0415
+
+    b = parse_brief(text)
+    if not llm.enabled() or not (text or "").strip():
+        return b
+    data = llm.chat_json([
+        {"role": "system", "content": "你是活动布置公司的客户经理，从客户的话里提取活动需求。只提取原话里有的，没有就填 null。输出 JSON："
+                                      "{\"guests\": 人数整数, \"type\": \"ceremony开幕式|launch发布会|forum论坛会议|banquet年会晚宴 之一的英文键\", "
+                                      "\"title\": \"活动标题\", \"date\": \"X月X日\", \"color_names\": [\"从 科技蓝/中国红/金/绿/紫/橙/青/粉/黑/白 里选\"], "
+                                      "\"style\": \"从 科技/国潮/简约/喜庆/商务/清新/复古/极简/未来 里选\", \"budget_yuan\": 预算元整数, "
+                                      "\"place\": \"场地名\", \"needs\": [\"从 signin签到/photowall拍照墙/tea茶歇/carpet红毯/flags吊旗/roadguide路引/livestream直播 里选英文键\"], "
+                                      "\"no_needs\": [\"客户明确不要的，同上英文键\"], \"summary\": \"一句话复述客户需求，40字内\"}"},
+        {"role": "user", "content": text[:1500]}], temperature=0.1, max_tokens=500, order="26", purpose="读需求")
+    if not isinstance(data, dict):
+        return b
+    nums = set(re.findall(r"\d+(?:\.\d+)?", text))
+    filled = []
+    first = {k: v for k, v in b.items()}
+    asked = " ".join(b.get("questions", []))
+
+    def missing(_key, word):
+        return word in asked  # 规则没抓到、正在用默认值的字段才让大模型补
+
+    try:
+        g = int(data.get("guests") or 0)
+    except (TypeError, ValueError):
+        g = 0
+    if g and missing("guests", "来宾") and str(g) in nums:
+        b["guests"] = g
+        filled.append("人数")
+    if data.get("type") in TYPE_NAME and missing("type", "类型"):
+        b["type"] = data["type"]
+        filled.append("活动类型")
+    t = str(data.get("title") or "").strip()
+    if t and missing("title", "标题") and t in text:
+        b["title"] = t
+        filled.append("标题")
+    d = str(data.get("date") or "").strip()
+    if d and missing("date", "日期") and all(n in nums for n in re.findall(r"\d+", d)):
+        b["date"] = d
+        filled.append("日期")
+    cn = [c for c in (data.get("color_names") or []) if c in [x[0] for x in COLORS]]
+    kw_in = all(any(k in text for k in next(kws for n, _, kws in COLORS if n == c)) for c in cn)
+    if cn and kw_in and (missing("colors", "主色") or cn[:2] != (first.get("color_names") or [])[:2]):
+        b["colors"] = [next(h for n, h, _ in COLORS if n == c) for c in cn[:2]]
+        b["color_names"] = cn[:2]
+        filled.append("主色")
+    if data.get("style") in STYLES and data["style"] != first.get("style") and data["style"] in text:
+        b["style"] = data["style"]
+        filled.append("风格")
+    try:
+        bud = int(float(data.get("budget_yuan") or 0))
+    except (TypeError, ValueError):
+        bud = 0
+    if bud and missing("budget", "预算") and (str(bud) in nums or str(bud // 10000) in nums or str(bud // 1000) in nums):
+        b["budget_fen"] = bud * 100
+        filled.append("预算")
+    p = str(data.get("place") or "").strip()
+    if p and not b.get("place") and p in text:
+        b["place"] = p
+        filled.append("场地")
+    extra = [n for n in (data.get("needs") or []) if n in NEEDS]
+    nope = [n for n in (data.get("no_needs") or []) if n in NEEDS]
+    if extra or nope:
+        b["needs"] = sorted((set(b.get("needs") or []) | set(extra)) - set(nope))
+        filled.append("需求")
+    # re-run defaults/questions on the merged brief: fields still defaulted go back to None so the agent still asks
+    for word, label, keys in (("来宾", "人数", ("guests",)), ("类型", "活动类型", ("type",)), ("标题", "标题", ("title",)),
+                              ("日期", "日期", ("date",)), ("主色", "主色", ("colors", "color_names")),
+                              ("预算", "预算", ("budget_fen",))):
+        if word in asked and label not in filled:
+            for k in keys:
+                b[k] = None
+    for k in ("questions", "type_name"):
+        b.pop(k, None)
+    if "风格" not in filled and not first.get("raw", "").count(first.get("style") or "\0"):
+        b["style"] = None
+    b = complete_brief(b)
+    b["needs"] = sorted(set(b["needs"]) - set(nope))
+    b["ai"] = {"model": llm.status()["model"], "filled": filled,
+               "summary": str(data.get("summary") or "")[:80]}
+    return b
