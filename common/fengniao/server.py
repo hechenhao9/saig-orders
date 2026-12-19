@@ -50,6 +50,7 @@ def _install_ai(app, order):
 
 def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
     app = FastAPI(title="蜂鸟活动工作台")
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     _install_ai(app, "26-29")
     app.state.port = port
     store.ensure_samples()

@@ -120,6 +120,7 @@ def _install_ai(app, order):
 def create_app() -> FastAPI:
     db.init()
     app = FastAPI(title="陶仙居小店后台")
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     _install_ai(app, "17-21")
     app.mount("/shop", StaticFiles(directory=HERE / "static"), name="shop")
     pages = HERE / "static"
