@@ -1,5 +1,10 @@
 /* SAIG 共用界面层：明暗主题切换（左下角按钮，快捷键 Alt+T）。说明见 ui.css。 */
 (function () {
+  // 朗读声音（common/ui/voice.js）：会出声的页面自动换成本机神经网络人声
+  if ("speechSynthesis" in window && !document.querySelector('script[src*="/_ui/voice.js"]')) {
+    var vs = document.createElement("script"); vs.src = "/_ui/voice.js"; document.head.appendChild(vs);
+  }
+
   var KEY = "saig-theme";            // "light" | "dark"，不设则按页面原生配色
   var root = document.documentElement;
 
@@ -70,4 +75,71 @@
   document.addEventListener("keydown", function (e) { if (e.altKey && (e.key === "t" || e.key === "T")) toggle(); });
   window.addEventListener("storage", function (e) { if (e.key === KEY) apply(); });   // 多标签页同步
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+
+/* 细节体验：加载进度条、出错提示、断网提示。不改页面自己的逻辑，只在 fetch 外面包一层观察。
+   - 请求超过 0.3 秒没回来：顶部走细进度条，回来后收起；
+   - 后端连不上或返回 500：右上角提示“没有完成，请重试”，6 秒内同类提示只出一次，页面原有的提示照常；
+   - 点按钮发起的请求超过 0.3 秒：按钮转圈、暂不可重复点；
+   - 浏览器断网 / 恢复：各提示一次。 */
+(function () {
+  if (window.__saigFeedback || !window.fetch) return;
+  window.__saigFeedback = true;
+  var bar, box, inflight = 0, timer = null, lastToast = {};
+
+  function ready(fn) { if (document.body) fn(); else document.addEventListener("DOMContentLoaded", fn); }
+  function progress(on) {
+    ready(function () {
+      if (!bar) { bar = document.createElement("div"); bar.className = "saig-progress"; bar.setAttribute("aria-hidden", "true"); document.body.appendChild(bar); }
+      if (on) { bar.className = "saig-progress"; void bar.offsetWidth; bar.className = "saig-progress on"; }
+      else if (bar.className.indexOf(" on") > 0) { bar.className = "saig-progress done"; }
+    });
+  }
+  function toast(text, kind, ms) {
+    var now = Date.now();
+    if (lastToast[text] && now - lastToast[text] < 6000) return;
+    lastToast[text] = now;
+    ready(function () {
+      if (!box) { box = document.createElement("div"); box.className = "saig-toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+      var t = document.createElement("div"), msg = document.createElement("span"), x = document.createElement("button");
+      t.className = "saig-toast " + (kind || ""); msg.textContent = text; x.textContent = "×"; x.setAttribute("aria-label", "关闭提示");
+      function close() { t.className += " out"; setTimeout(function () { t.remove(); }, 260); }
+      x.addEventListener("click", close); t.appendChild(msg); t.appendChild(x); box.appendChild(t);
+      setTimeout(close, ms || 5000);
+    });
+  }
+  window.saigToast = toast;
+
+  var QUIET = /\/api\/(tts|llm)|\/health/;       // 自带兜底的接口不打扰用户
+  var nativeFetch = window.fetch.bind(window);
+  // 按钮点下去后请求超过 0.3 秒：按钮上转圈并暂时不能再点，防止重复提交，请求回来立即恢复
+  var clicked = null, clickedAt = 0;
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("button,.btn,input[type=submit]");
+    if (b && !b.classList.contains("saig-theme-btn")) { clicked = b; clickedAt = Date.now(); }
+  }, true);
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || "";
+    inflight++;
+    var btn = clicked && Date.now() - clickedAt < 80 ? clicked : null;      // 这次请求是刚才那次点击发起的
+    clicked = null;
+    var busyTimer = btn && setTimeout(function () { btn.classList.add("saig-busy"); btn.setAttribute("aria-busy", "true"); }, 300);
+    if (!timer) timer = setTimeout(function () { if (inflight > 0) progress(true); }, 300);
+    function settle() {
+      if (btn) { clearTimeout(busyTimer); btn.classList.remove("saig-busy"); btn.removeAttribute("aria-busy"); }
+      inflight = Math.max(0, inflight - 1);
+      if (inflight === 0) { clearTimeout(timer); timer = null; progress(false); }
+    }
+    return nativeFetch(input, init).then(function (r) {
+      settle();
+      if (r.status === 500 && !QUIET.test(url)) toast("服务器处理出错，这一步没有完成，请重试一次。", "err");
+      return r;
+    }, function (e) {
+      settle();
+      if (!(e && e.name === "AbortError") && !QUIET.test(url)) toast(navigator.onLine === false ? "网络已断开，这一步没有完成。" : "连不上本机服务，请确认程序还在运行后重试。", "err");
+      throw e;
+    });
+  };
+  window.addEventListener("offline", function () { toast("网络已断开。已保存的数据都在本机数据库里，不会丢。", "err", 8000); });
+  window.addEventListener("online", function () { toast("网络已恢复。", "ok", 3000); });
 })();

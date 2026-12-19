@@ -16,12 +16,17 @@ COMMON_STATIC = ROOT / "common" / "static"
 
 
 def _offline_docs(app):
-    """/docs 用仓库自带的 Swagger UI（common/ui/apidocs.py），离线可用。"""
+    """共用界面层的后端部分（common/ui/）：离线接口文档页 /docs、本机语音合成 /api/tts。"""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("saig_apidocs", ROOT / "common" / "ui" / "apidocs.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    mod.add_offline_docs(app)
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(f"saig_ui_{name}", ROOT / "common" / "ui" / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    load("apidocs").add_offline_docs(app)
+    load("tts").add_tts(app)
 
 def make_app(order_dir: Path, title: str) -> FastAPI:
     app = FastAPI(title=title, docs_url=None, redoc_url=None)

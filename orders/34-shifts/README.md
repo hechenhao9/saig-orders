@@ -76,15 +76,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/34-shifts/` 共 14 次提交（12-18 15:39 至 12-19 05:28，UTC 时间），完整记录 `git log -- orders/34-shifts`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/34-shifts/` 共 15 次提交（12-18 15:39 至 12-19 05:29，UTC 时间），完整记录 `git log -- orders/34-shifts`。
 - **最近提交**：
 
+  - `150e9dd` 12-19 05:29　#08 补技术说明、AI 使用与引用声明、启动日志、后台界面截图、一页说明 PDF；验收索引重出
   - `02b509a` 12-19 05:28　接口文档页 /docs 离线可用（自带 Swagger UI，Apache-2.0）；每题补后台界面截图 screenshots/6_后台接口文档.png（to
   - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `6de8cc2` 12-19 05:00　代码规范：加入 ruff（pyproject.toml）并进 CI；清理 61 处未用导入、9 处未用变量；README 模型名改为直接读取 llm.py 默认
   - `1fb0ee7` 12-19 04:49　手机页面：主题按钮与右下角 AI 状态条自动抬到底部标签栏、输入框之上，不再挡住「豚豚 / 日记 / 我的」和发送按钮；#24 扫码签到多策略解二维码（原图 /
-  - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 24 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -121,6 +121,7 @@ orders/34-shifts/
 
 **1. 用到的 AI 模型与用途**
 
+- 本机模型：Matcha-TTS 中文女声 + Vocos 声码器（sherpa-onnx 本机合成朗读语音，接口 `/api/tts`；兜底为浏览器语音），在本机 CPU 推理，不上传数据
 - 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（问答与解析 `qwen3.8-flash`、长文写作 `qwen4-max`、看图 `qwen4-max`、画图 `qwen-image-2.0`、备用 `deepseek-v4.1-flash`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：语音指令理解；事实、金额由本地数据校验，调用失败自动退回规则
 
 **2. 技术来源、数据与许可**
@@ -128,11 +129,14 @@ orders/34-shifts/
 - 约束排班与独立校验自写（`shiftcore/`）
 - 无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比
 - [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
+- 朗读声音：[Matcha-TTS 中文女声](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)（k2-fsa 发布的 matcha-icefall-zh-baker，用标贝中文标准女声音库训练，该音库限非商用）+ [Vocos 声码器](https://github.com/gemelo-ai/vocos)（MIT），由 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）在本机合成，不联网；模型在 `models/tts-zh-baker/`，没有模型时自动退回浏览器自带语音
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
 
 **3. 参考文献**
 
 1. W3C. Web Content Accessibility Guidelines (WCAG) 2.1, 2018.
+2. Mehta S. et al. Matcha-TTS: A Fast TTS Architecture with Conditional Flow Matching. ICASSP 2024.
+3. Siuzdak H. Vocos: Closing the Gap Between Time-Domain and Fourier-Based Neural Vocoders for High-Quality Audio Synthesis. ICLR 2024.
 
 **4. AI 辅助开发声明**
 

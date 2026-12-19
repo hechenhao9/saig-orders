@@ -1,4 +1,4 @@
-/* SAIG 共用界面层：明暗主题 + 手机端适配。
+/* SAIG 共用界面层：明暗主题 + 手机端适配 + 统一的细节质感（文末）。
    所有页面在 <head> 引入 /_ui/ui.css 与 /_ui/ui.js；后端由 common/ui/__init__.py 的 mount_ui(app) 挂载。
 
    明暗主题：页面本身有亮色或暗色的原生配色，ui.js 读出原生底色后，
@@ -14,7 +14,8 @@ html{transition:filter .2s}
 
 .saig-theme-btn{position:fixed;left:14px;bottom:14px;z-index:2147483000;width:40px;height:40px;border-radius:50%;
   border:1px solid rgba(0,0,0,.15);background:#fff;color:#111;font-size:18px;line-height:38px;text-align:center;
-  box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;padding:0;opacity:.85}
+  box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;padding:0!important;opacity:.85;
+  display:flex!important;align-items:center;justify-content:center;min-width:0!important;min-height:0!important;font-family:system-ui,sans-serif}
 .saig-theme-btn:hover,.saig-theme-btn:focus-visible{opacity:1;outline:2px solid #2563eb;outline-offset:2px}
 @media print{.saig-theme-btn{display:none}html[data-theme-flip]{filter:none}}
 
@@ -36,3 +37,52 @@ img,video,canvas,svg{max-width:100%}
   aside,.side,.sidebar{width:auto!important;position:static!important}
   .saig-theme-btn{left:10px;bottom:10px}
 }
+
+/* ---------- 统一的细节质感：只调字体、反馈和状态，不改任何页面的结构和文字 ---------- */
+html body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei",
+  "Noto Sans SC","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+table{font-variant-numeric:tabular-nums}
+::selection{background:rgba(37,99,235,.22)}
+*{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.45) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(128,128,128,.4);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.65)}
+
+/* 操作反馈：悬停、按下、键盘焦点、不可用 */
+button,.btn,a.btn,[role=button],input[type=submit],input[type=button],summary,label[for]{cursor:pointer}
+button,.btn,a.btn,input[type=submit],input[type=button]{transition:transform .08s ease,filter .15s ease,box-shadow .15s ease,
+  background-color .15s ease,border-color .15s ease,opacity .15s ease}
+button:not(:disabled):hover,.btn:not(.disabled):hover,a.btn:hover{filter:brightness(1.05)}
+button:not(:disabled):active,.btn:not(.disabled):active,a.btn:active{transform:scale(.97);filter:brightness(.96)}
+button:disabled,.btn.disabled,input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;opacity:.55}
+a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-visible,[tabindex]:not([tabindex="-1"]):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.28)}
+input,select,textarea{transition:box-shadow .15s ease,border-color .15s ease}
+::placeholder{opacity:.6}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+
+/* 加载状态：有请求超过 0.3 秒没回来时，页面顶部走一条细进度条（ui.js 控制） */
+.saig-progress{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483001;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,#2563eb,#06b6d4);box-shadow:0 0 6px rgba(37,99,235,.5);transition:width .25s ease,opacity .3s ease}
+.saig-progress.on{opacity:1;width:82%;transition:width 8s cubic-bezier(.1,.6,.2,1),opacity .15s ease}
+.saig-progress.done{opacity:0;width:100%}
+
+/* 按钮等待中：右侧转圈，暂不可重复点（ui.js 在请求超过 0.3 秒时加上，回来就去掉） */
+.saig-busy{pointer-events:none;opacity:.8}
+.saig-busy::after{content:"";display:inline-block;width:.8em;height:.8em;margin-left:.5em;vertical-align:-.08em;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:saig-spin .7s linear infinite}
+@keyframes saig-spin{to{transform:rotate(360deg)}}
+
+/* 出错与断网提示：右上角轻提示，说清发生了什么、接下来怎么办 */
+.saig-toasts{position:fixed;right:14px;top:14px;z-index:2147483001;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 28px));pointer-events:none}
+.saig-toast{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.5;
+  background:#1f2937;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.22);animation:saig-toast-in .2s ease}
+.saig-toast.err{background:#b91c1c}.saig-toast.ok{background:#15803d}
+.saig-toast button{all:unset;cursor:pointer;opacity:.75;font-size:16px;line-height:1.3;padding:0 2px}
+.saig-toast button:hover{opacity:1}
+.saig-toast.out{opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .25s ease}
+@keyframes saig-toast-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media print{.saig-progress,.saig-toasts{display:none}}

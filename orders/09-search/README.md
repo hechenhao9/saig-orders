@@ -79,7 +79,7 @@
 | 运行 | `python run.py 09` → `http://127.0.0.1:8009/`；Docker：`docker compose up -d search09` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 09` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/09-search/tests`（10 个用例）；`python orders/09-search/backend/evaluate.py` 按验收标准自测 |
+| 测试 | `python -m pytest orders/09-search/tests`（11 个用例）；`python orders/09-search/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -91,18 +91,18 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 6 次提交（12-19 04:08 至 12-19 05:28，UTC 时间），完整记录 `git log -- orders/09-search`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 8 次提交（12-19 04:08 至 12-19 05:42，UTC 时间），完整记录 `git log -- orders/09-search`。
 - **最近提交**：
 
+  - `2914ad0` 12-19 05:42　feat(09): 按服装款式二次排序，严格口径前 5 命中 24/40 → 29/40
+  - `150e9dd` 12-19 05:29　#08 补技术说明、AI 使用与引用声明、启动日志、后台界面截图、一页说明 PDF；验收索引重出
   - `02b509a` 12-19 05:28　接口文档页 /docs 离线可用（自带 Swagger UI，Apache-2.0）；每题补后台界面截图 screenshots/6_后台接口文档.png（to
   - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `7cbc2b2` 12-19 05:13　feat(07): 人与物跨摄像头轨迹溯源——ReID 外观检索 + 平面图轨迹
-  - `515becb` 12-19 05:09　feat(09): 一句话查抓拍图片——中文 CLIP + 衣着/包/车辆条件检索
-  - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 10 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 11 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 

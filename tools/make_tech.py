@@ -183,6 +183,16 @@ def git_log(paths: list[str]) -> tuple[int, str, str, list[str]]:
 
 
 # 本机运行的 AI 模型（不含云端大模型，云端大模型从代码自动识别）
+# 朗读声音：#17 长辈模式读菜单与后厨播报、#23 语音讲解、#34 朗读班表共用（common/ui/tts.py + voice.js）
+VOICE_SRC = ("朗读声音：[Matcha-TTS 中文女声](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)（k2-fsa 发布的 matcha-icefall-zh-baker，"
+             "用标贝中文标准女声音库训练，该音库限非商用）+ [Vocos 声码器](https://github.com/gemelo-ai/vocos)（MIT），"
+             "由 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）在本机合成，不联网；模型在 `models/tts-zh-baker/`，"
+             "没有模型时自动退回浏览器自带语音")
+VOICE_AI = "Matcha-TTS 中文女声 + Vocos 声码器（sherpa-onnx 本机合成朗读语音，接口 `/api/tts`；兜底为浏览器语音）"
+VOICE_REFS = ["Mehta S. et al. Matcha-TTS: A Fast TTS Architecture with Conditional Flow Matching. ICASSP 2024.",
+              "Siuzdak H. Vocos: Closing the Gap Between Time-Domain and Fourier-Based Neural Vocoders for High-Quality Audio Synthesis. ICLR 2024."]
+VOICE_ORDERS = (17, 23, 34)
+
 LOCAL_AI = {
     1: ["Ultralytics YOLO11s（人体检测）", "DM-Count（人群密度回归，INT8 ONNX）"],
     2: ["Ultralytics YOLO11m（车辆、非机动车、行人检测）"],
@@ -226,6 +236,11 @@ REFS = {
     33: ["NIST SP 800-38D. Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM)."],
     34: ["W3C. Web Content Accessibility Guidelines (WCAG) 2.1, 2018."],
 }
+
+for _n in VOICE_ORDERS:
+    SOURCES.setdefault(_n, []).append(VOICE_SRC)
+    LOCAL_AI.setdefault(_n, []).append(VOICE_AI)
+    REFS.setdefault(_n, []).extend(VOICE_REFS)
 
 AI_DEV = ("本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；"
           "参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，"
