@@ -37,8 +37,20 @@ def lan_ip() -> str:
         return "127.0.0.1"
 
 
+
+def _install_ai(app, order):
+    """右下角 AI 小标与 /api/ai/*（common/saig/llm.py）。"""
+    import sys as _s
+    from pathlib import Path as _P
+    _c = str(_P(__file__).resolve().parents[1])
+    if _c not in _s.path:
+        _s.path.insert(0, _c)
+    from saig import llm as _llm
+    _llm.install(app, order)
+
 def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
     app = FastAPI(title="蜂鸟活动工作台")
+    _install_ai(app, "26-29")
     app.state.port = port
     store.ensure_samples()
     app.mount("/fn", StaticFiles(directory=STATIC), name="fn")

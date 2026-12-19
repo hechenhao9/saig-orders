@@ -84,15 +84,19 @@ function setupVoice() {
 
 // ---------- 解析与确认
 const sentences = () => ['#s1', '#s2', '#s3'].map(s => $(s).value.trim());
+let aiTimer = null;
 function scheduleParse() {
-  clearTimeout(parseTimer);
-  parseTimer = setTimeout(doParse, 350);
+  clearTimeout(parseTimer); clearTimeout(aiTimer);
+  parseTimer = setTimeout(() => doParse(false), 350);   // 边打字边出草稿（本地规则，毫秒级）
+  aiTimer = setTimeout(() => doParse(true), 1800);      // 停手后交给大模型补全商品和介绍
 }
-async function doParse() {
+async function doParse(ai) {
   const ss = sentences();
   if (!ss.some(Boolean)) return;
-  const d = await post('/api/parse', {sentences: ss});
-  $('#parse-ms').textContent = `自动识别用时 ${d.parse_ms} 毫秒`;
+  const d = await post('/api/parse', {sentences: ss, ai: !!ai});
+  if (JSON.stringify(ss) !== JSON.stringify(sentences())) return;  // 已经又改了，丢弃旧结果
+  $('#parse-ms').textContent = `自动识别用时 ${d.parse_ms} 毫秒` + (d.ai ? `（AI ${d.ai.model} 补全商品介绍${d.ai.added ? '，补出 ' + d.ai.added + ' 样商品' : ''}）` : '');
+  window.dispatchEvent(new Event('ai-called'));
   draft = d;
   renderForm();
 }
@@ -281,7 +285,7 @@ $('#sample').addEventListener('change', e => {
   if (!s) return;
   startTimer();
   s.sentences.forEach((t, i) => ($('#s' + (i + 1)).value = t));
-  doParse();
+  doParse(true);
 });
 $('#publish').addEventListener('click', publish);
 $('#done-close').addEventListener('click', () => ($('#done').hidden = true));

@@ -234,25 +234,72 @@ def _s(m: dict) -> dict:
     return {"id": m["id"], "name": m["name"], "price": m["price"], "qty": 1}
 
 
-def llm_polish(question: str, result: dict, menu: list[dict]) -> str | None:
-    """Optional: let a configured model rephrase the rule answer. Falls back silently."""
-    base, key = os.environ.get("SHOP_LLM_BASE_URL"), os.environ.get("SHOP_LLM_API_KEY")
-    if not base or not key:
-        return None
-    try:
-        import httpx
+BANNED = re.compile(r"(最正宗|最好吃|第一|顶级|唯一|治|疗效|保健|延年|养生功效)")
 
-        slim = [{k: m[k] for k in ("name", "price", "category", "spicy", "veg", "allergens", "sold_out")} for m in menu]
-        msg = [{"role": "system", "content": "你是面馆点单助手。只能使用给出的菜单 JSON 和规则答案里的信息，价格单位是分，"
-                                              "回答时换算成元。不准编造菜单外的菜、价格或功效，不用“最”“第一”等字眼。60 字以内。"},
-               {"role": "user", "content": f"菜单：{json.dumps(slim, ensure_ascii=False)}\n顾客问：{question}\n"
-                                           f"规则答案：{result['text']}\n请把规则答案说得自然一点，内容不能变。"}]
-        r = httpx.post(base.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {key}"},
-                       json={"model": os.environ.get("SHOP_LLM_MODEL", "deepseek-chat"), "messages": msg,
-                             "temperature": 0.3, "max_tokens": 160}, timeout=8)
-        out = r.json()["choices"][0]["message"]["content"].strip()
-        if re.search(r"(最|第一|正宗|顶级|唯一)", out):
-            return None
-        return out
-    except Exception:
+
+def llm_answer(question: str, menu: list[dict], shop: dict, history: list[dict] | None = None) -> dict | None:
+    """大模型点单助手：听懂顾客的话，按当前菜单推荐。
+
+    模型只决定"推荐哪几样、各几份、怎么说"；菜名必须能对上菜单、售罄的剔除、价格和合计由服务端按菜单重算，
+    回复里出现的金额若与菜单不符、或出现极限词/功效说法，整条作废并退回规则答案。
+    """
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "common"))
+    from saig import llm  # noqa: PLC0415
+
+    if not llm.enabled() or not question.strip():
         return None
+    slim = [{"name": m["name"], "price_yuan": m["price"] / 100, "unit": m["unit"], "category": m["category"],
+             "spicy": m["spicy"], "veg": bool(m["veg"]), "allergens": m.get("allergens") or "",
+             "descr": m.get("descr") or "", "sold_out": bool(m["sold_out"])} for m in menu]
+    sysmsg = (f"你是「{shop.get('name', '本店')}」的扫码点单助手，像店里热情的服务员一样说话，简短口语。"
+              f"营业时间：{shop.get('hours', '')}；地址：{shop.get('address', '')}。\n"
+              "只能用下面菜单 JSON 里的菜和价格；sold_out=true 的菜今天没有，不能推荐；spicy 0=不辣 1=微辣 2=中辣 3=特辣。"
+              "顾客说了人数就按人数配份量（一般每人一碗面，可加小菜饮品），说了预算合计不能超。"
+              "有过敏或忌口要避开 allergens 里的成分。菜单里没有的东西直接说没有，不要编。"
+              "不准用“最”“第一”“正宗”等极限词，不准说任何功效。\n"
+              "只输出 JSON：{\"reply\": \"给顾客的话，60字以内\", \"suggest\": [{\"name\": \"菜名\", \"qty\": 份数}]}，"
+              "不需要推荐时 suggest 为空数组。\n菜单：" + json.dumps(slim, ensure_ascii=False))
+    msgs = [{"role": "system", "content": sysmsg}]
+    for h in (history or [])[-6:]:
+        if h.get("role") in ("user", "assistant") and isinstance(h.get("content"), str):
+            msgs.append({"role": h["role"], "content": h["content"][:300]})
+    msgs.append({"role": "user", "content": question[:300]})
+    data = llm.chat_json(msgs, temperature=0.4, max_tokens=400, order="17", purpose="点单问答")
+    if not isinstance(data, dict) or not isinstance(data.get("reply"), str):
+        return None
+    reply = data["reply"].strip()
+    if not reply or BANNED.search(reply):
+        return None
+    by_name = {}
+    for m in menu:
+        for n in [m["name"]] + [a for a in (m.get("aliases") or "").split(",") if a]:
+            by_name[n] = m
+    pick = []
+    for sg in data.get("suggest") or []:
+        if not isinstance(sg, dict):
+            continue
+        m = by_name.get(str(sg.get("name", "")).strip())
+        if not m or m["sold_out"]:
+            continue
+        try:
+            q = max(1, min(int(sg.get("qty") or 1), 20))
+        except (TypeError, ValueError):
+            q = 1
+        pick.append({"id": m["id"], "name": m["name"], "price": m["price"], "qty": q})
+    total = sum(x["price"] * x["qty"] for x in pick)
+    allowed = {round(m["price"] / 100, 2) for m in menu} | {round(total / 100, 2)}
+    allowed |= {round(x["price"] * x["qty"] / 100, 2) for x in pick}
+    for v in re.findall(r"(\d+(?:\.\d+)?)\s*(?:元|块)", reply):
+        if round(float(v), 2) not in allowed:
+            if pick:  # 模型算错钱：保留推荐，金额改成服务端算的
+                reply = re.sub(r"(合计|一共|共|总共)?\s*\d+(?:\.\d+)?\s*(?:元|块)[钱]?", "", reply).rstrip("，,。 ")
+                reply += f"。合计 {_yuan(total)} 元。"
+                break
+            return None
+    out = {"text": reply, "suggest": pick, "by": "llm", "model": llm.status()["model"]}
+    if pick:
+        out["total"] = total
+    return out

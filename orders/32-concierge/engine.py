@@ -363,18 +363,36 @@ def answer(text: str, lang_hint: str | None = None) -> dict:
 
 
 def polish(ans: dict) -> dict:
-    """Optional: let the LLM smooth the grounded answer's wording. Facts must not change; falls back silently."""
+    """大模型住客助手：在全部 41 条已核实的住客问答里找依据，用前台口吻回答（中英自动）。
+
+    紧急情况（急救、火警等）始终走规则，立即转人工并给出电话；大模型回答必须引用问答条目，
+    数字/时间必须出现在引用条目里，含广告违规词即作废；找不到依据时转前台工单。失败退回规则答案。
+    """
     try:
         from saig import llm
     except Exception:  # pragma: no cover
         return ans
-    if not llm.enabled() or ans.get("urgent") or ans.get("intent") == "unknown":
-        return ans
-    lang = "简体中文" if ans["lang"] == "zh" else "natural English"
-    txt = llm.chat([
-        {"role": "system", "content": f"You are a hotel concierge. Rewrite the given answer in {lang}, warmer and concise. "
-                                      "Keep every fact, number and time exactly; add no new facts; no superlatives."},
-        {"role": "user", "content": ans["answer"]}], max_tokens=300)
-    if txt and not ad_violations(txt) and all(n in txt for n in re.findall(r"\d+", ans["answer"])):
-        ans = dict(ans, answer=txt, polished=True)
-    return ans
+    if not llm.enabled() or ans.get("urgent"):
+        return {**ans, "by": "rule"}
+    lang = ans["lang"]
+    cards = [{"id": e["id"], "text": e[lang]} for e in kb.FAQ]
+    g = llm.grounded_answer(ans["clean_text"], cards,
+                            "You are the front-desk concierge of Ba Gong House (巴公房子), a heritage hotel in Wuhan. "
+                            "Warm, concise, helpful. 你是武汉巴公房子酒店的前台住客助手。", lang, order="32",
+                            history=ans.get("_history"),
+                            extra_rules="涉及房价房态、退款投诉、报修、身体不适、要求人工的，提醒会转前台同事处理。不要索取证件号码。")
+    if not g or ad_violations(g["text"]):
+        return {**ans, "by": "rule"}
+    if g["status"] == "no_record":
+        if ans.get("intent") == "unknown":
+            return {**ans, "answer": g["text"] + ("\n" + MSG["low"][lang] if MSG["low"][lang] not in g["text"] else ""),
+                    "by": "llm", "model": g["model"]}
+        return {**ans, "by": "rule"}
+    es = [INDEX.by_id[i] for i in g["ids"] if i in INDEX.by_id]
+    src = []
+    for e in es:
+        src += [x for x in e.get("src", []) if x not in src]
+    return {**ans, "answer": g["text"], "intent": es[0]["id"], "category": es[0]["cat"],
+            "handoff": any(e.get("handoff") for e in es), "suggest_handoff": any(e.get("suggest_handoff") for e in es),
+            "sources": _sources(src), "rules": "rules" in src, "estimate": "estimate" in src,
+            "polished": True, "by": "llm", "model": g["model"]}

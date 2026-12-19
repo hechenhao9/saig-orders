@@ -74,6 +74,33 @@ def get_building(bid: str):
     return b
 
 
+def _ai_narrate(q, ctx, r, history=None):
+    """大模型讲解：在规则引擎找到的建筑范围内，由大模型用讲解员口吻组织回答，并标出引用的史实卡片。
+
+    规则引擎的拒答（无记载 / 超出范围）一律保留，那是陷阱题的防线；大模型只在可回答时接手，
+    回答必须引用资料卡、出现的年份数字必须在引用的卡片里，否则退回逐句史实。
+    """
+    from common.saig import llm
+
+    if not llm.enabled() or (r["refusal"] and r["status"] != "need_building"):
+        return {**r, "by": "rule"}
+    b, _, facts = engine.load()
+    en = r["lang"] == "en"
+    ids = r["buildings"] or ([ctx] if ctx and engine.building(ctx) else [x["id"] for x in b])
+    names = {x["id"]: (x["name_en"] if en else x["name"]) for x in b}
+    cards = [{"id": f["id"], "text": f"{names[f['building']]}：{f['en' if en else 'zh']}"}
+             for f in facts.values() if f["building"] in ids]
+    g = llm.grounded_answer(q, cards, "你是武汉江岸老街的讲解员，面向游客讲建筑故事，亲切有画面感。", "en" if en else "zh",
+                            order="23", history=history if isinstance(history, list) else None,
+                            extra_rules="不要推测动机、原话或传闻。")
+    if not g:
+        return {**r, "by": "rule"}
+    if g["status"] == "no_record":
+        return {**r, "by": "rule"} if not r["refusal"] else {**r, "by": "llm", "model": g["model"]}
+    ok = engine._ok([facts[i] for i in g["ids"]], ids, en, q, bool(ctx and not r["buildings"]), r.get("note"))
+    return {**ok, "narration": g["text"], "by": "llm", "model": g["model"]}
+
+
 @app.post("/api/ask")
 def ask(body: dict):
     q = str(body.get("q", "")).strip()[:300]
@@ -81,6 +108,7 @@ def ask(body: dict):
         raise HTTPException(400, "请输入问题")
     ctx = body.get("building") or None
     r = engine.answer(q, ctx, body.get("lang"))
+    r = _ai_narrate(q, ctx, r, body.get("history"))
     if r["refusal"] and r["status"] != "need_building":
         log_gap(r, ctx)
     return r

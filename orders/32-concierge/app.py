@@ -82,12 +82,15 @@ def chat(body: dict):
         out["bot_msg"] = store.add_message(sid, "system", note, {"intent": "to_staff"})
         out["ticket"] = t
         return out
+    if isinstance(body.get("history"), list):
+        ans["_history"] = body["history"]
     ans = engine.polish(ans)
+    ans.pop("_history", None)
     if ans["handoff"]:
         t, _ = store.create_ticket(sid, ans["lang"], _reason(ans), body.get("room", ""), ans.get("urgent"), ans["clean_text"])
         out["ticket"] = t
     meta = {k: ans.get(k) for k in ("intent", "confidence", "sources", "rules", "estimate", "handoff",
-                                    "suggest_handoff", "urgent", "emergency", "warning", "lang", "polished")}
+                                    "suggest_handoff", "urgent", "emergency", "warning", "lang", "polished", "by", "model")}
     out["bot_msg"] = store.add_message(sid, "bot", ans["answer"], meta)
     ans.pop("clean_text", None)
     out["answer"] = ans

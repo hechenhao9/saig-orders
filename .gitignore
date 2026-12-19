@@ -10,3 +10,4 @@ orders/*/samples/sht/
 models/asr-paraformer-zh/
 *.part
 !orders/19-review-reply/data/
+llm.env
