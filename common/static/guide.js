@@ -21,7 +21,7 @@
       let r = el ? el.getBoundingClientRect() : {left: innerWidth / 2 - 1, top: innerHeight / 2 - 1, width: 2, height: 2};
       if (el && (r.bottom > innerHeight || r.top < 0)) { el.scrollIntoView({block: 'center'}); r = el.getBoundingClientRect(); }
       Object.assign(hole.style, {left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px'});
-      box.innerHTML = `<b>${i + 1} / ${steps.length}　${s.title || ''}</b>${s.text}<div class="r"><button data-a="x">跳过</button>${i ? '<button data-a="b">上一步</button>' : ''}<button class="p" data-a="n">${i < steps.length - 1 ? '下一步' : '开始使用'}</button></div>`;
+      box.innerHTML = `<b>${i + 1} / ${steps.length}　${s.title || ''}</b>${s.text}<div class="r"><button data-a="x" title="也可以按 Esc">跳过引导</button>${i ? '<button data-a="b">上一步</button>' : ''}<button class="p" data-a="n">${i < steps.length - 1 ? '下一步' : '开始使用'}</button></div>`;
       document.body.append(hole, box);
       const bw = 320, bh = box.offsetHeight;
       let x = r.left + r.width + 16, y = r.top;
@@ -32,6 +32,7 @@
       box.onclick = (e) => { const a = e.target.dataset.a; if (a === 'x') close(); if (a === 'b') { i--; show(); } if (a === 'n') { if (++i >= steps.length) close(); else show(); } };
     }
     help.onclick = () => { i = 0; show(); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box && box.isConnected) close(); });
     if (!localStorage.getItem(k)) setTimeout(show, 600);
   };
 })();
