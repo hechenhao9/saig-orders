@@ -75,7 +75,7 @@ Market-1501 等真实校园监控数据集按本题“不得使用真实监控�
 | 运行 | `python run.py 07` → `http://127.0.0.1:8007/`；Docker：`docker compose up -d trace07` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 07` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
-| 测试 | `python -m pytest orders/07-trace/tests`（4 个用例）；`python orders/07-trace/backend/evaluate.py` 按验收标准自测 |
+| 测试 | `python -m pytest orders/07-trace/tests`（5 个用例）；`python orders/07-trace/backend/evaluate.py` 按验收标准自测 |
 
 ### 部署
 
@@ -87,18 +87,18 @@ Market-1501 等真实校园监控数据集按本题“不得使用真实监控�
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/07-trace/` 共 6 次提交（12-19 04:08 至 12-19 05:28，UTC 时间），完整记录 `git log -- orders/07-trace`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/07-trace/` 共 8 次提交（12-19 04:08 至 12-19 06:12，UTC 时间），完整记录 `git log -- orders/07-trace`。
 - **最近提交**：
 
+  - `271f3ac` 12-19 06:12　fix: 全新安装缺 tokenizers 导致 #08 #09 报 500；#07 近景人头打码范围
+  - `150e9dd` 12-19 05:29　#08 补技术说明、AI 使用与引用声明、启动日志、后台界面截图、一页说明 PDF；验收索引重出
   - `02b509a` 12-19 05:28　接口文档页 /docs 离线可用（自带 Swagger UI，Apache-2.0）；每题补后台界面截图 screenshots/6_后台接口文档.png（to
   - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `7cbc2b2` 12-19 05:13　feat(07): 人与物跨摄像头轨迹溯源——ReID 外观检索 + 平面图轨迹
-  - `515becb` 12-19 05:09　feat(09): 一句话查抓拍图片——中文 CLIP + 衣着/包/车辆条件检索
-  - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
-- **质量保证**：`tests/` 4 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+- **质量保证**：`tests/` 5 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
 
 ### 完整文件目录
 
@@ -115,7 +115,7 @@ orders/07-trace/
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （241 个文件）
-├── saves/  （0 个文件）
+├── saves/  （运行时生成，不入库）
 ├── screenshots/  （6 个文件）
 ├── tests/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。

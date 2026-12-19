@@ -150,6 +150,24 @@ def doc1(f: Path) -> str:
     return (d or "").strip().splitlines()[0][:60] if d else ""
 
 
+def tracked_files() -> set[Path]:
+    """Git 已收录的文件。目录树只数这些，不把本机运行留下的缓存、导出件算进去。"""
+    try:
+        r = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return {ROOT / n for n in r.decode("utf-8").split("\0") if n}
+
+
+TRACKED = tracked_files()
+
+
+def count_files(d: Path) -> int:
+    """目录下的文件数：有 Git 记录时只数已收录的，没有（例如下载的压缩包）时数磁盘上的。"""
+    files = [f for f in d.rglob("*") if f.is_file() and "__pycache__" not in f.parts]
+    return sum(1 for f in files if f in TRACKED) if TRACKED else len(files)
+
+
 def tree(base: Path, prefix: str = "", depth: int = 0, max_items: int = 14) -> list[str]:
     items = sorted((x for x in base.iterdir() if x.name not in SKIP and not x.name.startswith(".")),
                    key=lambda x: (x.is_file(), x.name))
@@ -158,9 +176,9 @@ def tree(base: Path, prefix: str = "", depth: int = 0, max_items: int = 14) -> l
         last = i == len(items[:max_items]) - 1 and len(items) <= max_items
         branch = "└── " if last else "├── "
         if x.is_dir():
-            n = sum(1 for _ in x.rglob("*") if _.is_file() and "__pycache__" not in _.parts)
+            n = count_files(x)
             if depth >= 1 or x.name in ("screenshots", "samples", "output", "testset", "data", "kb", "saves"):
-                out.append(f"{prefix}{branch}{x.name}/  （{n} 个文件）")
+                out.append(f"{prefix}{branch}{x.name}/  （{n} 个文件）" if n else f"{prefix}{branch}{x.name}/  （运行时生成，不入库）")
             else:
                 out.append(f"{prefix}{branch}{x.name}/")
                 out += tree(x, prefix + ("    " if last else "│   "), depth + 1, max_items)

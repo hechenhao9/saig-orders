@@ -89,9 +89,11 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/04-fight/` 共 2 次提交（12-19 05:30 至 12-19 05:31，UTC 时间），完整记录 `git log -- orders/04-fight`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/04-fight/` 共 4 次提交（12-19 05:30 至 12-19 06:37，UTC 时间），完整记录 `git log -- orders/04-fight`。
 - **最近提交**：
 
+  - `2e4ef9e` 12-19 06:37　perf(01,04,06,08): 启动预热走完整流程并显示进度，批量逐批出结果
+  - `4dc24c6` 12-19 05:33　#04 补 AI 使用与引用声明、后台界面截图、一页说明 PDF；#08 一页说明按最终数字重出；验收索引与演示脚本含全部 34 题
   - `1d06340` 12-19 05:31　docs(04): 技术说明、启动日志；模型与数据来源改为现用数据（不含 RWF-2000）
   - `ac7453d` 12-19 05:30　feat(04): 打架斗殴（激烈肢体冲突）识别——单张判别 + 连续抓拍确认
 
@@ -112,14 +114,15 @@ orders/04-fight/
 ├── logs/
 │   └── 启动日志.log
 ├── samples/  （82 个文件）
-├── saves/  （0 个文件）
+├── saves/  （运行时生成，不入库）
 ├── screenshots/  （6 个文件）
 ├── tests/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_04.py  # #04: per-still contract, series logic (2 consecutive, one pr
 ├── README.md
 ├── eval_results.json
-└── fight_model.json
+├── fight_model.json
+└── 一页说明.pdf
 ```
 
 ## AI 使用与引用声明
