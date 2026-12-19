@@ -35,3 +35,23 @@ th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
 .alert-item{border-left:4px solid var(--orange);padding:6px 10px;margin:6px 0;background:#fffaf3;border-radius:4px}
 .muted{color:var(--mute)}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:16px}
+/* ---- 明暗主题（html[data-theme=dark]，由 /common/theme.js 切换并记住） ---- */
+html[data-theme=dark]{color-scheme:dark;--bg:#0f141c;--card:#18202b;--ink:#e5e9f0;--mute:#9aa4b2;--line:#2c3644;--acc:#4f8cff}
+html[data-theme=dark] header{background:#0a0e14;border-bottom:1px solid #222b38}
+html[data-theme=dark] button,html[data-theme=dark] .btn,html[data-theme=dark] input,html[data-theme=dark] select,html[data-theme=dark] textarea{background:#1f2935;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+html[data-theme=dark] button.on{background:#27335a;border-color:#6273d8}
+html[data-theme=dark] .warn{background:#2a1d10;border-color:#6b3d12;color:#fdba74}
+html[data-theme=dark] .alert-item{background:#251d12}
+html[data-theme=dark] [style*="background:#fff"],html[data-theme=dark] [style*="background:#f3f4f6"],html[data-theme=dark] [style*="background:#f9fafb"]{background:var(--card)!important}
+html[data-theme=dark] img{opacity:.96}
+.theme-btn{margin-left:8px;background:transparent!important;border:1px solid #4b5563!important;color:#e5e7eb!important;border-radius:999px;padding:3px 10px;font-size:12px}
+/* ---- 手机端 ---- */
+@media (max-width:640px){
+  header{flex-wrap:wrap;padding:10px 12px;gap:6px}header h1{font-size:16px;width:100%}header .right{margin-left:0}
+  main{padding:10px;gap:10px}.card{padding:10px 12px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  table{display:block;overflow-x:auto;white-space:nowrap}
+  button,.btn{padding:9px 14px}input[type=text],input[type=number],select{min-height:36px}
+  .view{grid-template-columns:1fr!important}
+}

@@ -1,0 +1,90 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#06 管制刀具类物品识别</title><link rel="stylesheet" href="/common/saig.css">
+<style>
+.banner{display:flex;align-items:center;gap:16px;border-radius:12px;padding:12px 18px;margin-bottom:12px;color:#fff;background:#6b7280}
+.banner.ok{background:var(--green)}.banner.hit{background:var(--red)}.banner .big{font-size:24px;font-weight:800}
+.banner .tag2{margin-left:auto;background:rgba(0,0,0,.18);border-radius:999px;padding:4px 12px;font-size:12px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.view img{max-width:100%;max-height:640px;display:block;margin:auto;border-radius:8px}
+.zoom{background:#111827;border-radius:10px;padding:10px;color:#fff;text-align:center}.zoom img{width:100%;border-radius:6px;border:3px solid #ef4444}
+.meter{height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:6px 0}.meter i{display:block;height:100%}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs figure{margin:0;text-align:center;font-size:11px;color:#6b7280}.thumbs img{height:64px}
+table td img{height:54px;border-radius:4px}.y{color:var(--red);font-weight:700}.n{color:var(--green)}
+@media (max-width:640px){.banner{flex-wrap:wrap;gap:6px}.banner .big{font-size:19px;width:100%}.banner .tag2{margin-left:0}}
+</style><script src="/common/theme.js"></script></head><body>
+<header><h1>#06 管制刀具类物品识别</h1><span class="tag">本机离线 · 只看手中物品 · 头部自动打码</span><span class="right">所有提示都要值班人员人工复核</span></header>
+<main>
+<section>
+  <div class="banner" id="banner"><div class="big" id="bm">选一张示例图或上传图片</div><div id="bs" style="font-size:13px"></div><span class="tag2">辅助提示 · 待人工复核</span></div>
+  <div class="card">
+    <div class="row"><label class="btn">上传图片<input id="file" type="file" accept="image/*" hidden></label>
+      <label>提示阈值 <input id="th" type="range" min="0.3" max="0.9" step="0.05" style="width:140px"> <b id="thv"></b></label>
+      <label><input id="ledger" type="checkbox" checked> 命中写入复核台账（#10 看板可见）</label>
+      <label>机位 <input id="cam" type="text" value="地铁站B口" style="width:120px"></label></div>
+    <div class="view"><div id="pic" class="stage" style="background:#f3f4f6;min-height:300px"></div>
+      <div><div class="zoom" id="zoom"><div class="note" style="color:#9ca3af;padding:40px 0">局部放大图</div></div>
+        <div class="card" style="margin-top:10px"><b>置信度</b><div class="meter"><i id="mt" style="width:0"></i></div><div id="why" class="note"></div>
+          <div class="note" id="ms"></div></div></div></div>
+    <div class="row" style="margin-top:8px"><b>示例图片</b><span class="note">刀具 + 雨伞、球拍、球棒、手机、瓶子、滑雪板等长条物；鼠标停在图上看标准答案</span></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="card"><h2>批量测试 <span class="note">导师换图时可一次传几十张，自动统计</span></h2>
+    <div class="row"><button class="primary" id="runAll">全部示例跑一遍</button><label class="btn">批量上传<input id="files" type="file" accept="image/*" multiple hidden></label><span id="bstat" class="note"></span></div>
+    <table id="tbl"></table></div>
+</section>
+<aside>
+  <div class="card"><h2>自测结果</h2><div id="ev" class="note">加载中…</div></div>
+  <div class="card"><h2>怎么判断</h2><p class="note">先用姿态模型找到每个人的手腕，在手边截取局部窗口；再加上检测器低阈值找到的刀形物体。每个窗口用 CLIP 编码，和“刀具、收拢的雨伞、自拍杆、长面包、折扇、钢尺、手机、提包、瓶子、空手”等描述比对，再由训练好的分类器给出刀具概率。只有手中或露出的刀才会提示，并附放大图供复核。</p></div>
+</aside>
+</main>
+<script src="/common/guide.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let M = null, TH = 0.6;
+const post = async (u, b) => { const r = await fetch(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)}); if (!r.ok) throw new Error((await r.json()).detail); return r.json(); };
+function show(r, truth) {
+  $('pic').innerHTML = `<img src="${r.image}">`;
+  $('zoom').innerHTML = r.zoom ? `<img src="${r.zoom}"><div style="margin-top:6px">${r.blade ? '疑似刀具（放大）' : '最可疑处（放大）'}</div>` : '<div class="note" style="color:#9ca3af;padding:40px 0">没有可疑物</div>';
+  const p = r.p * 100; $('mt').style.width = p + '%'; $('mt').style.background = r.blade ? '#dc2626' : (p > 35 ? '#f59e0b' : '#16a34a');
+  $('why').textContent = r.why; $('ms').textContent = `本张 ${r.ms} 毫秒 · ${r.people} 人 · ${r.windows} 个候选窗口`;
+  $('banner').className = 'banner ' + (r.blade ? 'hit' : 'ok');
+  $('bm').textContent = r.blade ? `疑似手持刀具 ${p.toFixed(0)}%` : `未发现刀具（最高 ${p.toFixed(0)}%）`;
+  $('bs').textContent = (truth ? `标准答案：${truth}　` : '') + (r.alert ? `已写入复核台账 #${r.alert}` : '');
+}
+const cfg = () => ({threshold: TH});
+async function run(item, truth) { $('bm').textContent = '识别中…'; show(await post('/api/analyze', {...item, cfg: cfg(), ledger: $('ledger').checked, camera: $('cam').value}), truth); }
+async function init() {
+  M = await (await fetch('/api/manifest')).json(); TH = M.defaults.threshold; $('th').value = TH; $('thv').textContent = TH;
+  $('thumbs').innerHTML = M.images.map((x, i) => `<figure><img src="/samples/${x.file}" title="标准答案：${x.truth}｜${x.source}" data-i="${i}"><figcaption>${x.truth}</figcaption></figure>`).join('');
+  document.querySelectorAll('#thumbs img').forEach((e) => e.onclick = () => run({sample: M.images[+e.dataset.i].file}, M.images[+e.dataset.i].truth));
+  const ev = M.eval;
+  if (ev) {
+    const c = ev.cv;
+    $('ev').innerHTML = `<p>5 折交叉验证（阈值 ${c.threshold}）：<br><b>刀具召回 ${c.blade_recall}</b><br><b>长条物误报 ${c.long_object_fp}</b></p>
+      <table>${Object.entries(c.per_category_fp).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+      ${ev.extra ? `<p>未参与训练的 ${ev.extra.name}：误报 ${ev.extra.fp}</p>` : ''}
+      ${ev.speed ? `<p>单张平均 ${ev.speed.ms_mean} 毫秒，最长 ${ev.speed.ms_max} 毫秒</p>` : ''}<p>${ev.data}</p>`;
+  }
+  run({sample: M.images[0].file}, M.images[0].truth);
+}
+$('th').oninput = () => { TH = +$('th').value; $('thv').textContent = TH.toFixed(2); };
+$('file').onchange = () => { const f = $('file').files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => run({image: rd.result}); rd.readAsDataURL(f); };
+function table(r) {
+  const rows = r.rows, withT = rows.filter((x) => x.truth);
+  const kn = withT.filter((x) => x.truth === '刀具'), ng = withT.filter((x) => x.truth !== '刀具');
+  $('bstat').innerHTML = `共 ${rows.length} 张，用时 ${r.s} 秒；提示 ${rows.filter((x) => x.blade).length} 张` +
+    (withT.length ? `；刀具召回 <b>${kn.filter((x) => x.blade).length}/${kn.length}</b>，长条物误报 <b>${ng.filter((x) => x.blade).length}/${ng.length}</b>` : '');
+  $('tbl').innerHTML = '<tr><th>放大图</th><th>图片</th><th>答案</th><th>结果</th><th>置信度</th><th>毫秒</th></tr>' + rows.map((x) => `<tr><td>${x.zoom ? `<img src="${x.zoom}">` : ''}</td><td>${x.name}</td><td>${x.truth || '—'}</td>
+    <td class="${x.blade ? 'y' : 'n'}">${x.blade ? '疑似刀具' : '未提示'}</td><td>${(x.p * 100).toFixed(0)}%</td><td>${x.ms}</td></tr>`).join('');
+}
+$('runAll').onclick = async () => { $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file.split('/')[1]})), cfg: cfg()})); };
+$('files').onchange = async () => {
+  const fs = [...$('files').files]; $('bstat').textContent = `读取 ${fs.length} 张…`;
+  const items = await Promise.all(fs.map((f) => new Promise((ok) => { const rd = new FileReader(); rd.onload = () => ok({image: rd.result, name: f.name}); rd.readAsDataURL(f); })));
+  $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items, cfg: cfg()}));
+};
+init().then(() => SAIGGuide('06', [
+  {sel: '#thumbs', title: '换图测试', text: '点示例图，或上传任意图片；图中手持或露出的刀会被红框标出。'},
+  {sel: '#zoom', title: '置信度和放大图', text: '右侧是最可疑处的局部放大图、置信度和判断依据，供人工复核。'},
+  {sel: '#runAll', title: '批量统计', text: '一次跑完全部示例或批量上传，自动统计召回和误报。'},
+]));
+</script></body></html>
