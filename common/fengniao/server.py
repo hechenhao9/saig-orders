@@ -10,6 +10,7 @@ import io
 import json
 import os
 import socket
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -155,6 +156,45 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
         p.update(plan)
         p["brief"] = b
         return store.save(p)
+
+    @app.post("/api/projects/{pid}/adjust")
+    def adjust_project(pid: str, body: dict):
+        """一句话改方案：apply=false 只预览（点位、座位、金额差、校验），apply=true 才保存；保存前的版本进撤销栈。"""
+        from . import adjust
+        try:
+            p = store.load(pid)
+        except KeyError:
+            raise HTTPException(404, "项目不存在") from None
+        text = str(body.get("text", "")).strip()
+        if not text:
+            raise HTTPException(400, "说一句要怎么改，例如：舞台往后移一米，加两个易拉宝")
+        new, pv = adjust.preview(p, text)
+        if body.get("apply"):
+            if not pv["changed"]:
+                raise HTTPException(400, "这句话里没有听懂要改什么：" + "；".join(pv["unknown"]))
+            hist = p.get("history", [])
+            snap = {k: v for k, v in p.items() if k != "history"}
+            new["history"] = (hist + [{"ts": time.time(), "text": text, "snapshot": snap}])[-10:]
+            new.setdefault("adjust_log", []).append({"ts": time.time(), "text": text, "ops": pv["ops"]})
+            store.save(new)
+            pv["project"] = new
+        pv["undo_n"] = len((new if body.get("apply") else p).get("history", []))
+        return pv
+
+    @app.post("/api/projects/{pid}/undo")
+    def undo_project(pid: str):
+        p = store.load(pid)
+        hist = p.get("history", [])
+        if not hist:
+            raise HTTPException(400, "没有可以撤销的改动")
+        last = hist[-1]
+        # 只恢复方案本身；撤销期间新增的现场打卡、照片、效果图都保留
+        keys = ("brief", "points", "extras", "warnings", "stats", "checks", "bom", "quote", "log", "budget_advice")
+        old = {**p, **{k: last["snapshot"][k] for k in keys if k in last["snapshot"]}}
+        old["history"] = hist[:-1]
+        old.setdefault("adjust_log", p.get("adjust_log", [])).append({"ts": time.time(), "text": "撤销：" + last["text"], "ops": []})
+        store.save(old)
+        return {"project": old, "undone": last["text"], "undo_n": len(old["history"])}
 
     @app.post("/api/projects/{pid}/slim")
     def slim(pid: str):

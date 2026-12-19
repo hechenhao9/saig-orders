@@ -128,3 +128,33 @@ def test_saved_render_is_marked():
         assert img[8:40, 8:300].max() > 200  # white label text in the top-left corner
     finally:
         c.delete(f"/api/projects/{pid}")
+
+
+def test_one_sentence_adjust_preview_apply_undo():
+    """一句话改方案：预览不落盘；确认后点位/座位/金额按说的改；撤销恢复原方案，打卡等现场数据不丢。"""
+    from fastapi.testclient import TestClient
+
+    from fengniao.server import create_app
+
+    c = TestClient(create_app())
+    p = c.post("/api/projects", json={"venue": "saig-hall", "text": "12月20日开幕式 100 人，主色科技蓝，需要签到和拍照墙"}).json()
+    pid = p["id"]
+    try:
+        t = "增加两个易拉宝，拍照墙往右挪1米"
+        pv = c.post(f"/api/projects/{pid}/adjust", json={"text": t}).json()
+        assert pv["changed"] and not pv["unknown"] and pv["after"]["points"] == pv["before"]["points"] + 2
+        assert pv["delta_fen"] > 0 and any("拍照墙" in m for m in pv["diff"]["moved"])
+        assert len(c.get(f"/api/projects/{pid}").json()["points"]) == len(p["points"])  # 预览不保存
+        r = c.post(f"/api/projects/{pid}/adjust", json={"text": t, "apply": True}).json()
+        assert len(r["project"]["points"]) == len(p["points"]) + 2 and r["undo_n"] == 1
+        r = c.post(f"/api/projects/{pid}/adjust", json={"text": "改成120人，不要红毯", "apply": True}).json()
+        q = r["project"]
+        assert q["stats"]["guests"] == 120 and q["stats"]["seats"] >= 120 and not any(x["kind"] == "carpet" for x in q["points"])
+        assert c.post(f"/api/projects/{pid}/adjust", json={"text": "今天天气不错", "apply": True}).status_code == 400
+        u = c.post(f"/api/projects/{pid}/undo").json()
+        assert u["project"]["stats"]["guests"] == 100 and len(u["project"]["points"]) == len(p["points"]) + 2
+        u = c.post(f"/api/projects/{pid}/undo").json()
+        assert len(u["project"]["points"]) == len(p["points"]) and u["undo_n"] == 0
+        assert c.post(f"/api/projects/{pid}/undo").status_code == 400
+    finally:
+        c.delete(f"/api/projects/{pid}")

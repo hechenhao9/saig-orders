@@ -45,6 +45,9 @@ table.mini input,table.mini select{width:64px;padding:2px 4px}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .steps span{font-size:12px;border-radius:6px;padding:2px 8px;background:#f1f5f9;color:#64748b}
 .steps span.done{background:#dcfce7;color:#166534}.steps span.run{background:#fef3c7;color:#92400e}
+.adj{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fbfaf7}
+.adj ul{margin:6px 0 0 18px;padding:0}.adj .d{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.adj .up{color:var(--red)}.adj .dn{color:var(--green)}
 </style>
 </head>
 <body>
@@ -104,6 +107,13 @@ table.mini input,table.mini select{width:64px;padding:2px 4px}
         <span class="note">拖动任一点位即可微调，松手后自动重新校验、出清单和报价；点一下看详情</span>
         <span style="margin-left:auto"></span>
         <a class="btn" id="dl-png">PNG</a><a class="btn" id="dl-svg">SVG</a><a class="btn" id="dl-dxf">DXF（CAD）</a>
+      </div>
+      <div class="adj" id="adj">
+        <div class="row" style="gap:6px"><b style="white-space:nowrap">一句话改方案</b>
+          <input id="adjText" style="flex:1;min-width:200px" placeholder="例：把签到台放到入口左边，增加两个易拉宝，舞台往后移动一米，保持120个座位，总预算控制在15000以内">
+          <button id="adjPrev">预览改动</button><button class="fnp" id="adjApply" disabled>确认应用</button><button id="adjUndo" disabled title="Ctrl+Z">撤销</button></div>
+        <div class="note">前 / 后按舞台方向（后 = 靠舞台那面墙），左 / 右按观众面向舞台。先预览点位和金额差，确认才落地，可以连续撤销 10 步。</div>
+        <div id="adjOut"></div>
       </div>
       <div id="planWarn"></div>
       <div id="svgbox"></div>
@@ -295,6 +305,7 @@ $('#go').onclick = async () => {
 async function loadProject(pid) { const p = await FN.api(`/api/projects/${pid}`); await show(p); }
 async function show(p) {
   P = p; FN.setPid(p.id);
+  if ($('#adjUndo')) $('#adjUndo').disabled = !(p.history || []).length;
   if (!$('#brief').value) { $('#brief').value = p.brief.raw || ''; parseBrief(); }
   $('#k-pts').textContent = p.points.length;
   $('#k-seats').innerHTML = `${p.stats.seats} / ${p.stats.guests}`;
@@ -640,6 +651,41 @@ window.__fn = {V, capture, get P() { return P; }};
 await loadVenues();
 pickVenue('saig-hall');
 await FN.header('plan', '#26 活动布置方案智能体', pid => loadProject(pid));
+
+// ---------- 一句话改方案：预览 → 确认 → 可撤销
+let ADJ = null;
+function adjRender(pv) {
+  const a = pv.before, b = pv.after, d = pv.diff;
+  const arrow = (x, y, f = v => v) => x === y ? f(y) : `${f(x)} → <b>${f(y)}</b>`;
+  const money = v => FN.yuan(v);
+  $('#adjOut').innerHTML = (pv.ops.length ? '<ul>' + pv.ops.map(o => `<li>${esc(o)}</li>`).join('') + '</ul>' : '') +
+    (pv.unknown.length ? `<div class="warn" style="margin-top:6px">没听懂，不会改：${pv.unknown.map(esc).join('；')}</div>` : '') +
+    (pv.changed ? `<div class="d"><span>点位 ${arrow(a.points, b.points)}</span><span>座位 ${arrow(a.seats, b.seats)}</span>
+      <span>校验 ${arrow(a.checks_ok + '/' + a.checks_n, b.checks_ok + '/' + b.checks_n)}</span>
+      <span>价税合计 ${arrow(a.total_fen, b.total_fen, money)} 元 <span class="${pv.delta_fen > 0 ? 'up' : 'dn'}">${pv.delta_fen ? (pv.delta_fen > 0 ? '+' : '') + money(pv.delta_fen) : ''}</span></span>
+      ${b.budget_fen ? `<span>预算 ${money(b.budget_fen)} 元：${b.total_fen <= b.budget_fen ? '在预算内' : '<span class="up">仍超 ' + money(b.total_fen - b.budget_fen) + '</span>'}</span>` : ''}</div>
+      <div class="d note">${d.added.length ? '新增：' + d.added.map(esc).join('、') : ''} ${d.removed.length ? '　去掉：' + d.removed.map(esc).join('、') : ''} ${d.moved.length ? '　挪动：' + d.moved.map(esc).join('、') : ''}</div>
+      ${d.failed_checks.length ? `<div class="warn">应用后有校验不通过：${d.failed_checks.map(esc).join('；')}</div>` : ''}` : '');
+}
+async function adjPreview() {
+  if (!P) return FN.toast ? FN.toast('先生成方案') : null;
+  try { ADJ = await FN.post(`/api/projects/${P.id}/adjust`, {text: $('#adjText').value, apply: false}); adjRender(ADJ); $('#adjApply').disabled = !ADJ.changed; }
+  catch (e) { $('#adjOut').innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
+}
+async function adjApply() {
+  const r = await FN.post(`/api/projects/${P.id}/adjust`, {text: $('#adjText').value, apply: true});
+  $('#adjApply').disabled = true; $('#adjUndo').disabled = !r.undo_n;
+  $('#adjOut').innerHTML = '<div class="note">已应用。不满意可以点「撤销」。</div>';
+  await show(r.project);
+}
+async function adjUndo() {
+  const r = await FN.post(`/api/projects/${P.id}/undo`, {});
+  $('#adjUndo').disabled = !r.undo_n; $('#adjOut').innerHTML = `<div class="note">已撤销：${esc(r.undone)}</div>`;
+  await show(r.project);
+}
+$('#adjPrev').onclick = adjPreview; $('#adjApply').onclick = adjApply; $('#adjUndo').onclick = adjUndo;
+$('#adjText').addEventListener('keydown', e => { if (e.key === 'Enter') adjPreview(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !$('#adjUndo').disabled && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); adjUndo(); } });
 </script>
 </body>
 </html>
