@@ -92,6 +92,31 @@ async def check(source: str = Form("project"), pid: str = Form(""), points_sourc
     return _run(s)
 
 
+@router.post("/api/quote/{sid}/ai_note")
+def ai_note(sid: str):
+    """大模型把问题清单写成一段发给报价员的整改说明（按单元格逐条、先错后提醒）；数字必须出自问题清单。"""
+    import json as _json
+    import sys as _s
+    from pathlib import Path as _P
+    _s.path.insert(0, str(_P(__file__).resolve().parents[1]))
+    from saig import llm
+    s = SESS.get(sid)
+    if not s or "result" not in s:
+        raise HTTPException(404, "核对结果已过期，请重新核对")
+    if not llm.enabled():
+        raise HTTPException(400, "没有配置大模型（右下角 AI 面板里配置）")
+    iss = [{k: i.get(k) for k in ("cell", "type_name", "msg", "fix", "severity")} for i in s["result"]["issues"][:40]]
+    ev = _json.dumps(iss, ensure_ascii=False) + _json.dumps(s["result"].get("corrected", {}), ensure_ascii=False, default=str)
+    out = llm.chat([{"role": "system", "content": "你是活动布置公司的报价审核。根据核对系统给出的问题清单，写一段发给报价员的整改说明："
+                                                  "先一句话总结，再按单元格逐条写要改什么、应改成多少；只用清单里的信息和数字，不加评论，300字以内。"},
+                    {"role": "user", "content": _json.dumps(iss, ensure_ascii=False)}],
+                   temperature=0.2, max_tokens=700, order="27", purpose="整改说明")
+    if not out:
+        raise HTTPException(502, "大模型没有响应：" + llm.status()["last_error"][:100])
+    ok = llm.numbers_supported(out, ev + " " + " ".join(str(n) for n in range(1, 41)))
+    return {"text": out, "numbers_checked": ok, "model": llm.status()["model"]}
+
+
 @router.post("/api/quote/exam")
 def exam(body: dict):
     """考题：把当前项目的报价单随机改错 n 处（导师现场改错的模拟），答案先藏起来。"""

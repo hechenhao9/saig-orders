@@ -76,7 +76,31 @@ def login(body: dict):
 
 @app.post("/api/voice/parse")
 def voice_parse(body: dict):
-    return voice.parse(str(body.get("text", ""))[:100])
+    text = str(body.get("text", ""))[:100]
+    r = voice.parse(text)
+    if r["intent"] is None and r.get("reason") == "没有听懂":
+        r = _ai_intent(text, r)
+    return r
+
+
+def _ai_intent(text: str, r: dict) -> dict:
+    """规则没听懂时（口音、说法不同、表达不完整），让大模型从固定的操作清单里选一个；选不出就仍然“没听懂”，绝不执行清单外的操作。"""
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parents[2] / "common"))
+    from saig import llm
+    if not llm.enabled() or not text.strip():
+        return r
+    menu = {i: (l, ph[:4]) for i, l, ph in voice.INTENTS}
+    data = llm.chat_json([
+        {"role": "system", "content": "你在帮一位残障伙伴用语音操作咖啡厅远程上岗系统。把他说的话对应到下面某一个操作上，"
+                                      "拿不准、或者话里有否定（不要、别）就填 null。只输出 JSON：{\"intent\": \"操作键或null\"}\n操作清单：\n"
+                                      + "\n".join(f"{k}: {v[0]}（例：{'、'.join(v[1])}）" for k, v in menu.items())},
+        {"role": "user", "content": text}], temperature=0, max_tokens=40, order="34", purpose="语音指令理解")
+    it = data.get("intent") if isinstance(data, dict) else None
+    if it in menu:
+        return {"intent": it, "label": menu[it][0], "confidence": r["confidence"], "matched": "大模型理解",
+                "normalized": r["normalized"], "by": "llm", "model": llm.status()["model"]}
+    return r
 
 
 @app.get("/api/modules")

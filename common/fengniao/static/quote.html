@@ -107,7 +107,7 @@ table.tot td{padding:5px 6px}table.tot td.num{font-weight:600}
     <ol class="answer" id="ans"></ol>
   </div>
   <div class="card">
-    <h2>③ 问题清单 <span class="note" id="iss-n"></span></h2>
+    <h2>③ 问题清单 <span class="note" id="iss-n"></span> <button id="ainote" type="button" style="font-size:12px">AI 写整改说明</button></h2><div id="ainote-out" class="note" style="white-space:pre-wrap"></div>
     <div class="iss-list" id="issues"><div class="muted">—</div></div>
   </div>
 </aside>
@@ -181,6 +181,13 @@ function renderSheet() {
   $('#sheet').scrollTo(0, 0);
   $('#sheet').querySelectorAll('td[data-i]').forEach(td => td.onclick = () => flashIssue(+td.dataset.i));
 }
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'ainote' || !R) return;
+  const b = e.target; b.disabled = true; b.textContent = 'AI 写作中…';
+  try { const r = await FN.post(`/api/quote/${R.sid}/ai_note`, {}); window.dispatchEvent(new Event('ai-called'));
+    $('#ainote-out').textContent = `🤖 ${r.model}${r.numbers_checked ? '（数字已与问题清单核对）' : '（有数字不在问题清单里，请人工核对）'}：\n` + r.text; }
+  catch (err) { FN.toast(err.message); } finally { b.disabled = false; b.textContent = 'AI 写整改说明'; }
+});
 function renderIssues() {
   const is = R.issues;
   $('#iss-n').textContent = `${R.counts.error} 错 · ${R.counts.warn} 提醒 · ${R.counts.info} 提示`;
