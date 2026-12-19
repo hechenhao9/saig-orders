@@ -4,7 +4,6 @@ import io
 import json
 import os
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from fastapi import HTTPException  # noqa: E402
 from PIL import Image  # noqa: E402
 from saig import db  # noqa: E402
 from saig.io import load_image  # noqa: E402
-from saig.server import add_ops_routes, make_app, run  # noqa: E402
+from saig.server import add_ops_routes, add_warmup, make_app, run  # noqa: E402
 
 import engine  # noqa: E402
 
@@ -68,10 +67,7 @@ def batch(body: dict):
     return {"rows": out, "s": round(time.perf_counter() - t0, 1)}
 
 
-def _warm():
-    threading.Thread(target=engine.warmup, daemon=True).start()
-
-app.router.on_startup.append(_warm)  # FastAPI 启动钩子（后台预热，服务先就绪）
+add_warmup(app, engine.warmup)  # 启动时后台预热模型，/api/warm 报告进度
 
 
 if __name__ == "__main__":

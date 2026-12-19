@@ -120,6 +120,7 @@
 </main>
 <footer>SAIG #01 · 检测 Ultralytics YOLO11s（AGPL-3.0）· 密度回归 DM-Count（MIT，INT8 量化）· 示例 COCO 2017（CC BY 4.0）</footer>
 <script src="/common/saig.js"></script>
+<script src="/common/warm.js"></script>
 <script>
 const $ = SAIG.$;
 const st = new SAIG.Stage($('#cv'));
@@ -198,12 +199,12 @@ async function loadList() { const l = await SAIG.api('/api/saves'); $('#loads').
 function clearTruth() { $('#truth').value = ''; $('#truth-out').textContent = '输入真值后自动算误差（按整幅画面人数）。'; }
 async function runSeq(frames, names) {
   clearTruth();
-  const b = $('#b-seq'); b.disabled = true; const old = b.textContent; b.textContent = `分析中…（${frames.length} 张）`;
+  const b = $('#b-seq'); b.disabled = true; const old = b.textContent; const stop = SAIGBusy(b, `分析中（共 ${frames.length} 张）`);
   try {
     seq = await SAIG.postJSON('/api/sequence', {frames, cfg: cfg()}); seq.names = names; drawSeq();
     $('#scrub').max = seq.frames.length - 1; $('#scrub').value = seq.frames.length - 1; showFrame(seq.frames.length - 1);
     $('#b-batchcsv').disabled = false;
-  } catch (e) { alert(e.message); } finally { b.disabled = false; b.textContent = old; }
+  } catch (e) { alert(e.message); } finally { stop(); b.disabled = false; b.textContent = old; }
 }
 function drawSeq() {
   const th = thCounts();

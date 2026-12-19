@@ -152,3 +152,8 @@ def warmup():
     vision.detect(blank, classes=[0], model="yolo11s-pose.pt")
     vision.detect(blank, classes=[43], model="yolo11m.pt")
     clip.embed([blank])
+    # then one real picture through the whole pipeline, so the first click pays for nothing (model sizes, text vectors, classifier)
+    sample = next(iter(sorted((Path(__file__).resolve().parents[1] / "samples").rglob("*.jpg"))), None)
+    if sample:
+        img = Image.open(sample).convert("RGB")
+        analyze(img)

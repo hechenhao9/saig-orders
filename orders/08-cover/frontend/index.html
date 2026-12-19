@@ -50,6 +50,7 @@
 </aside>
 </main>
 <script src="/common/guide.js"></script>
+<script src="/common/warm.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let M = null, S = null;
@@ -92,6 +93,10 @@ $('clearc').onclick = async () => { await post('/api/candidates/clear', {}); $('
 const rd = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
 $('file').onchange = async () => { const f = $('file').files[0]; if (f) run1({image: await rd(f)}); };
 $('file2').onchange = async () => { const fs = [...$('file2').files].slice(0, 2); if (fs.length) run2(await Promise.all(fs.map(async (f, k) => ({image: await rd(f), dt: 5 * k}))) ); };
+// 批量：每 2 张发一次请求，做完一批就把结果行和进度显示出来
+async function batch(items) {
+  await SAIGChunks(items, 2, (part) => post('/api/batch', {items: part}), (all, k, n) => { table(all); if (k < n) $('bstat').innerHTML = `已完成 ${k}/${n} 张… ` + $('bstat').innerHTML; });
+}
 function table(r) {
   const rows = r.rows, pos = rows.filter((x) => x.truth && M.positive.includes(x.truth)), neg = rows.filter((x) => x.truth && !M.positive.includes(x.truth));
   const hit = (x) => x.kinds.includes(x.truth), any = (x) => x.kinds.length > 0;
@@ -99,8 +104,8 @@ function table(r) {
   $('tbl').innerHTML = '<tr><th>图片</th><th>类别</th><th>结果</th><th>遮挡</th><th>包裹</th><th>最像</th><th>毫秒</th></tr>' + rows.map((x) => `<tr><td>${(x.name || '').split('/').pop()}</td><td>${x.truth || '—'}</td>
     <td class="${x.kinds.length ? 'y' : 'n'}">${x.kinds.join('、') || '不提示'}</td><td>${pct(x.cover_p)}</td><td>${pct(x.big_p)}</td><td class="note">${x.looks}</td><td>${x.ms}</td></tr>`).join('');
 }
-$('runAll').onclick = async () => { $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file}))})); };
-$('files').onchange = async () => { const fs = [...$('files').files]; $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: await Promise.all(fs.map(async (f) => ({image: await rd(f), name: f.name})))})); };
+$('runAll').onclick = async () => { $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file}))); };
+$('files').onchange = async () => { const fs = [...$('files').files]; $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(await Promise.all(fs.map(async (f) => ({image: await rd(f), name: f.name})))); };
 async function init() {
   M = await (await fetch('/api/manifest')).json(); M.positive = ['全脸遮挡', '超大件包裹'];
   $('thumbs').innerHTML = M.images.map((x, i) => `<figure><img src="/samples/${x.file}" data-i="${i}" title="${x.truth}｜${x.source}"><figcaption>${x.truth}${M.positive.includes(x.truth) ? ` · <a href="#" data-two="${i}">连续两帧</a>` : ''}</figcaption></figure>`).join('');

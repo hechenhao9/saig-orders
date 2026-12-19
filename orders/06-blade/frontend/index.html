@@ -37,6 +37,7 @@ table td img{height:54px;border-radius:4px}.y{color:var(--red);font-weight:700}.
 </aside>
 </main>
 <script src="/common/guide.js"></script>
+<script src="/common/warm.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let M = null, TH = 0.6;
@@ -68,6 +69,10 @@ async function init() {
 }
 $('th').oninput = () => { TH = +$('th').value; $('thv').textContent = TH.toFixed(2); };
 $('file').onchange = () => { const f = $('file').files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => run({image: rd.result}); rd.readAsDataURL(f); };
+// 批量：每 2 张发一次请求，做完一批就把结果行和进度显示出来
+async function batch(items) {
+  await SAIGChunks(items, 2, (part) => post('/api/batch', {items: part, cfg: cfg()}), (all, k, n) => { table(all); if (k < n) $('bstat').innerHTML = `已完成 ${k}/${n} 张… ` + $('bstat').innerHTML; });
+}
 function table(r) {
   const rows = r.rows, withT = rows.filter((x) => x.truth);
   const kn = withT.filter((x) => x.truth === '刀具'), ng = withT.filter((x) => x.truth !== '刀具');
@@ -76,11 +81,11 @@ function table(r) {
   $('tbl').innerHTML = '<tr><th>放大图</th><th>图片</th><th>答案</th><th>结果</th><th>置信度</th><th>毫秒</th></tr>' + rows.map((x) => `<tr><td>${x.zoom ? `<img src="${x.zoom}">` : ''}</td><td>${x.name}</td><td>${x.truth || '—'}</td>
     <td class="${x.blade ? 'y' : 'n'}">${x.blade ? '疑似刀具' : '未提示'}</td><td>${(x.p * 100).toFixed(0)}%</td><td>${x.ms}</td></tr>`).join('');
 }
-$('runAll').onclick = async () => { $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items: M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file.split('/')[1]})), cfg: cfg()})); };
+$('runAll').onclick = async () => { $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(M.images.map((x) => ({sample: x.file, truth: x.truth, name: x.file.split('/')[1]}))); };
 $('files').onchange = async () => {
   const fs = [...$('files').files]; $('bstat').textContent = `读取 ${fs.length} 张…`;
   const items = await Promise.all(fs.map((f) => new Promise((ok) => { const rd = new FileReader(); rd.onload = () => ok({image: rd.result, name: f.name}); rd.readAsDataURL(f); })));
-  $('bstat').textContent = '运行中…'; table(await post('/api/batch', {items, cfg: cfg()}));
+  $('bstat').textContent = '运行中…（每 2 张更新一次）'; await batch(items);
 };
 init().then(() => SAIGGuide('06', [
   {sel: '#thumbs', title: '换图测试', text: '点示例图，或上传任意图片；图中手持或露出的刀会被红框标出。'},
