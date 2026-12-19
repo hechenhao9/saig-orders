@@ -114,6 +114,12 @@ def manifest():
     return m
 
 
+@app.post("/api/validate")
+def validate(body: dict):
+    """页面每次改阈值、面积或画区域都先来这里校验：errors 为空才重新研判，否则把原因显示在设置旁边。"""
+    return {"errors": engine.validate({**engine.DEFAULT_CFG, **body})}
+
+
 @app.post("/api/analyze")
 def analyze(body: dict):
     if PRODUCTION and body.get("sample"):

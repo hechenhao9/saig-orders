@@ -210,10 +210,10 @@ def count_thresholds(cfg) -> list[float]:
 
 def validate(cfg: dict) -> list[str]:
     errs = []
-    for key in ("thresholds", "count_thresholds"):
+    for key, label in (("thresholds", "密度阈值"), ("count_thresholds", "人数阈值")):
         v = cfg.get(key) or []
         if len(v) != 3 or any(x <= 0 for x in v) or not (v[0] < v[1] < v[2]):
-            errs.append(f"{key} 需要 3 个递增的正数（黄 < 橙 < 红）")
+            errs.append(f"{label}需要 3 个递增的正数（黄 < 橙 < 红）")
     if float(cfg.get("zone_area_m2") or 0) <= 0:
         errs.append("区域面积必须大于 0")
     return errs

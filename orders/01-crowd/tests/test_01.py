@@ -143,3 +143,32 @@ def test_manifest_lists_only_sample_images_that_exist(tmp_path, monkeypatch):
     assert [c["file"] for c in m["coco"]] == ["coco/a.jpg"]
     assert m["extra"] == []
     assert m["sequence"] == {"frames": []} and "defaults" in m  # 其余字段原样返回
+
+
+# ---------- 接口：页面用到的每个地址后端都有 ----------
+def test_api_validate_gates_the_re_evaluation():
+    """页面改阈值、面积或画区域后先请求 /api/validate，拿到空的 errors 才重新研判。"""
+    from fastapi.testclient import TestClient
+
+    import app as appmod
+    c = TestClient(appmod.app)
+    assert c.post("/api/validate", json={"metric": "count", "count_thresholds": [5, 10, 20]}).json() == {"errors": []}
+    bad = c.post("/api/validate", json={"count_thresholds": [20, 10, 5]}).json()["errors"]
+    assert bad and "人数阈值" in bad[0] and "count_thresholds" not in bad[0]   # 提示用中文叫法
+    assert c.post("/api/validate", json={"zone_area_m2": 0}).json()["errors"]
+
+
+def test_every_api_the_page_calls_has_a_route():
+    """页面里写到的 /api/... 地址逐个对照后端路由表：少一个，页面上对应的操作就没有反应。"""
+    import re
+
+    import app as appmod
+    routes = [re.compile("^" + re.sub(r"\\\{[^}]*\\\}", "[^/]+", re.escape(r.path)) + "$")
+              for r in appmod.app.routes if getattr(r, "methods", None)]
+    page = (HERE / "frontend" / "index.html").read_text("utf-8")
+    called = {m.group(2).split("?")[0] for m in re.finditer(r"""(['"`])(/api/[^'"`]*)\1""", page)}
+    assert "/api/validate" in called and "/api/analyze" in called
+    for path in sorted(called):
+        sample = re.sub(r"\$\{[^}]*\}", "x", path) + ("x" if path.endswith("/") else "")
+        assert any(r.match(sample) for r in routes), f"页面调用了 {path}，后端没有这个路由"
+
