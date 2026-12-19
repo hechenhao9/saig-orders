@@ -394,6 +394,8 @@ def send(rid: int, body: dict):
     chk = R.check(text, r)
     if chk["privacy"]:
         raise HTTPException(400, "回复里有顾客信息，已拦住：" + "、".join(chk["privacy"]))
+    if chk.get("rules"):
+        raise HTTPException(400, "回复违反外卖平台规则，已拦住：" + "、".join(chk["rules"]))
     now = time.time()
     db.x("UPDATE reviews19 SET status='已回复', reply=?, replied_ts=?, needs_check=0 WHERE id=?", text, now, rid)
     _log(rid, "确认发出", text)

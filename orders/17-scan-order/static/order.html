@@ -25,6 +25,7 @@ body{background:#f7f1e8;padding-bottom:96px}
 .sec h3{margin:14px 14px 4px;font-size:15px;color:#6b5443}
 .it{display:flex;gap:10px;background:#fff;margin:8px 12px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);align-items:center}
 .it .info{flex:1;min-width:0}
+.it .pic{width:84px;height:63px;object-fit:cover;border-radius:8px;flex:none;margin-right:10px}
 .it .n{font-weight:700;font-size:16px}
 .it .d{font-size:12px;color:var(--mute);margin:2px 0}
 .it .p{color:#c8462b;font-weight:700;font-size:17px}
@@ -165,7 +166,7 @@ function render() {
   $('#list').innerHTML = cats.map(c => `<div class="sec ${minor.has(c) ? 'minor' : ''}" id="sec-${esc(c)}"><h3>${esc(c)}</h3>` +
     MENU.filter(m => m.category === c).map(m => `
     <div class="it ${m.sold_out ? 'so' : ''}" data-id="${m.id}">
-      <div class="info"><div class="n">${esc(m.name)}</div><div class="d">${esc(m.descr)}</div><div>${tags(m)}</div></div>
+      ${m.photo ? `<img class="pic" src="${m.photo}" alt="${esc(m.name)}" loading="lazy">` : ''}<div class="info"><div class="n">${esc(m.name)}</div><div class="d">${esc(m.descr)}</div><div>${tags(m)}</div></div>
       <div style="text-align:right"><div class="p">¥${money(m.price)}<small>/${esc(m.unit)}</small></div>
       <div class="step">${m.sold_out ? '' : `<button class="minus" aria-label="减一份">−</button><span>${cart.get(m.id)?.qty || ''}</span><button class="add" aria-label="加一份">+</button>`}</div></div>
     </div>`).join('') + '</div>').join('');

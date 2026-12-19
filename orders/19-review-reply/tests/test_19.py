@@ -102,3 +102,14 @@ def test_blind_test_set_untouched():
         assert hashlib.sha256((HERE / "data" / name).read_bytes()).hexdigest() == h
     res = json.loads((HERE / "eval_results.json").read_text("utf-8"))
     assert res["test_set"] == "test3_set.jsonl" and res["rules+model"]["accuracy"] >= 0.9
+
+
+def test_platform_rule_violations_blocked():
+    """诱导好评、返现、引导加微信、要求删评：检查报出，且后端拒绝发出。"""
+    import o19_reply as R
+    bad = ["加我微信 abc12345 给您退款", "好评返现 5 元", "麻烦您把差评删掉，我们送您一份面", "五星好评送卤蛋"]
+    for t in bad:
+        c = R.check(t + "，面里有头发的事我们已经查了后厨", {"text": "面里有头发", "nickname": ""})
+        assert c["rules"] and not c["ok"], t
+    ok = R.check("面里有头发这件事是我们的错，后厨已经全员戴帽，下次来店直接找老板", {"text": "面里有头发"})
+    assert not ok["rules"]

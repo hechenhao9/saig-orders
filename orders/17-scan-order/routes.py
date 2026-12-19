@@ -16,7 +16,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "common"))
 sys.path.insert(0, str(HERE))
 
-from fastapi import APIRouter, Depends, HTTPException, Request  # noqa: E402
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.responses import FileResponse, Response, StreamingResponse  # noqa: E402
 
 import o17_chat  # noqa: E402
@@ -35,10 +35,19 @@ def _today0() -> float:
     return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
 
 
+PHOTOS = db.DATA / "menu_photos"
+
+
+def photo_url(iid: int) -> str:
+    """店主给这道菜传过照片就返回地址（带修改时间，换图后手机不会用旧缓存）。"""
+    f = PHOTOS / f"{iid}.jpg"
+    return f"/m/photo/{iid}.jpg?v={int(f.stat().st_mtime)}" if f.exists() else ""
+
+
 def public_menu() -> list[dict]:
     keep = ("id", "name", "category", "price", "unit", "descr", "spicy", "veg", "signature", "allergens", "sold_out",
             "sort", "aliases", "active")
-    return [{k: m[k] for k in keep} for m in db.menu()]
+    return [{**{k: m[k] for k in keep}, "photo": photo_url(m["id"])} for m in db.menu()]
 
 
 def order_view(o: dict) -> dict:
@@ -250,7 +259,8 @@ async def m_stream(request: Request, orders: str = ""):
 
     def keep(msg):
         if msg["kind"] == "menu":
-            return msg
+            it = msg.get("item")
+            return {**msg, "item": {**it, "photo": photo_url(it["id"])}} if it else msg
         if msg["kind"] in ("order", "new_order") and msg["order"]["id"] in mine:
             o = msg["order"]
             return {"kind": "order", "order": {k: o[k] for k in ("id", "no", "status", "wait_s")}}
@@ -352,6 +362,7 @@ def admin_menu():
                 ON o.id=oi.order_id WHERE o.created_ts>=? AND o.status!='已取消' GROUP BY oi.name""", _today0())}
     for r in rows:
         r["today"] = sold.get(r["name"], 0)
+        r["photo"] = photo_url(r["id"])
     return {"menu": rows, "history": hist, "version": db.menu_version()}
 
 
@@ -369,6 +380,48 @@ def admin_menu_add(body: dict):
         return db.add_item(**body)
     except (ValueError, Exception) as e:
         raise HTTPException(400, f"没加上：{e}")
+
+
+@router.get("/m/photo/{iid}.jpg")
+def menu_photo(iid: int):
+    f = PHOTOS / f"{int(iid)}.jpg"
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
+def _touch_menu(iid: int) -> dict:
+    db.x("UPDATE menu_items SET updated_ts=? WHERE id=?", time.time(), iid)
+    item = db.q1("SELECT * FROM menu_items WHERE id=?", iid)
+    db.publish("menu", {"item": item, "version": db.menu_version()})
+    return {**item, "photo": photo_url(iid)}
+
+
+@router.post("/api/admin/menu/{iid}/photo", dependencies=[Depends(owner)])
+async def admin_menu_photo(iid: int, file: UploadFile = File(...)):
+    """店主拍一张菜品照片上传：转正方向、去掉 EXIF（含拍摄地点）、裁成 4:3、压到 800 像素宽，已打开的手机 1 秒内换上。"""
+    from PIL import Image, ImageOps
+    if not db.q1("SELECT 1 FROM menu_items WHERE id=?", iid):
+        raise HTTPException(404, "没有这道菜")
+    raw = await file.read()
+    if len(raw) > 15 * 1024 * 1024:
+        raise HTTPException(400, "照片太大（超过 15 MB）")
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
+    except Exception:
+        raise HTTPException(400, "不是能识别的图片（支持 JPG / PNG / WebP）")
+    im = ImageOps.fit(im, (800, 600), method=Image.LANCZOS)
+    PHOTOS.mkdir(parents=True, exist_ok=True)
+    tmp = PHOTOS / f"{iid}.tmp"
+    im.save(tmp, "JPEG", quality=85, optimize=True)  # 重新编码，不带原图 EXIF
+    os.replace(tmp, PHOTOS / f"{iid}.jpg")
+    return _touch_menu(iid)
+
+
+@router.delete("/api/admin/menu/{iid}/photo", dependencies=[Depends(owner)])
+def admin_menu_photo_delete(iid: int):
+    (PHOTOS / f"{iid}.jpg").unlink(missing_ok=True)
+    return _touch_menu(iid)
 
 
 @router.post("/api/admin/soldout/reset", dependencies=[Depends(owner)])

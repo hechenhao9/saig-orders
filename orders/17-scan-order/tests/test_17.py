@@ -212,3 +212,25 @@ def test_kitchen_push_latency(client):
 def teardown_module(_):
     out = ROOT / "orders" / "17-scan-order" / "test_results.json"
     out.write_text(json.dumps(RESULTS, ensure_ascii=False, indent=2), "utf-8")
+
+
+def test_owner_uploads_dish_photo_and_phone_sees_it(client):
+    """店主传菜品照片：去 EXIF、裁成 800×600，顾客菜单带图片地址；删除后消失。"""
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    im = Image.new("RGB", (1600, 1600), (200, 120, 60))
+    exif = Image.Exif()
+    exif[0x010F] = "PhoneMaker"  # 相机厂商，代表原图带 EXIF
+    im.save(buf, "JPEG", exif=exif)
+    iid = client.get("/api/m/menu").json()["menu"][0]["id"]
+    r = client.post(f"/api/admin/menu/{iid}/photo", files={"file": ("a.jpg", buf.getvalue(), "image/jpeg")})
+    assert r.status_code == 200, r.text
+    m = {x["id"]: x for x in client.get("/api/m/menu").json()["menu"]}
+    url = m[iid]["photo"]
+    assert url.startswith(f"/m/photo/{iid}.jpg")
+    got = Image.open(io.BytesIO(client.get(url).content))
+    assert got.size == (800, 600) and not got.getexif()
+    assert client.post(f"/api/admin/menu/{iid}/photo", files={"file": ("x.txt", b"hello", "text/plain")}).status_code == 400
+    assert client.delete(f"/api/admin/menu/{iid}/photo").status_code == 200
+    assert {x["id"]: x for x in client.get("/api/m/menu").json()["menu"]}[iid]["photo"] == ""

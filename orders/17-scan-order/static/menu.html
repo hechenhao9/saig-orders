@@ -11,6 +11,8 @@ tr.off td{opacity:.5}
 .saved{color:var(--ok);font-size:12px;position:absolute;right:2px;bottom:-14px;white-space:nowrap}
 td.pc{position:relative;white-space:nowrap}
 #tb td:nth-child(2),#tb th{white-space:nowrap}
+.ph{width:64px;height:48px;flex:none;border:1px dashed #c9b8a6;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:12px;color:#8a7a6a;background:#faf6f1}
+.ph img{width:100%;height:100%;object-fit:cover}
 </style></head><body>
 <div class="wrap">
   <div class="side">
@@ -45,7 +47,7 @@ async function load() {
   const r = await api('/api/admin/menu');
   $('#ver').textContent = '菜单版本 ' + r.version;
   $('#tb tbody').innerHTML = r.menu.map(m => `<tr data-id="${m.id}" class="${m.sold_out ? 'so' : ''} ${m.active ? '' : 'off'}">
-    <td><b>${esc(m.name)}</b><div class="note">${esc(m.descr)}</div></td><td>${esc(m.category)}</td>
+    <td><div style="display:flex;gap:8px;align-items:center"><label class="ph" title="点击拍照或选图，顾客页立即换上">${m.photo ? `<img src="${m.photo}" alt="">` : '<span>＋照片</span>'}<input type="file" accept="image/*" capture="environment" class="phf" hidden></label><div><b>${esc(m.name)}</b><div class="note">${esc(m.descr)}</div>${m.photo ? '<a href="#" class="phdel note">删除照片</a>' : ''}</div></div></td><td>${esc(m.category)}</td>
     <td class="num pc"><input class="price" value="${yuan(m.price)}" inputmode="decimal"> <span class="saved"></span></td>
     <td><label class="sw"><input type="checkbox" class="so" ${m.sold_out ? 'checked' : ''}><span></span></label></td>
     <td class="num">${m.today}</td>
@@ -62,6 +64,12 @@ async function load() {
     };
     p.addEventListener('change', save); p.addEventListener('keydown', e => e.key === 'Enter' && p.blur());
     $('.so', tr).onchange = async e => { await api(`/api/admin/menu/${id}`, {sold_out: e.target.checked ? 1 : 0}); tr.classList.toggle('so', e.target.checked); toast(e.target.checked ? '已标记售罄，顾客页已同步' : '已恢复供应'); };
+    $('.phf', tr).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const fd = new FormData(); fd.append('file', f);
+      try { await api(`/api/admin/menu/${id}/photo`, fd); toast('照片已换上，顾客页已同步'); load(); } catch (err) { toast(err.message); }
+    };
+    const pd = $('.phdel', tr); if (pd) pd.onclick = async e => { e.preventDefault(); await api(`/api/admin/menu/${id}/photo`, undefined, 'DELETE'); toast('已删除照片'); load(); };
     $('.act', tr).onchange = async e => { await api(`/api/admin/menu/${id}`, {active: e.target.checked ? 1 : 0}); tr.classList.toggle('off', !e.target.checked); };
   });
   loadHist(r.history);

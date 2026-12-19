@@ -144,9 +144,9 @@ async function draft(llm) {
 }
 async function check() { const c = await api(`/api/admin/reviews/${SEL.id}/check`, {text: $('#reply').value}); showCheck(c); }
 function showCheck(c, engine) {
-  $('#chk').innerHTML = (c.privacy.length ? `<div class="no">✗ 有顾客信息，不能发：${esc(c.privacy.join('、'))}</div>` : '<div class="ok">✓ 没有顾客昵称、电话、地址、订单号</div>') +
+  $('#chk').innerHTML = ((c.rules || []).length ? `<div class="no">✗ 违反平台规则，不能发：${esc(c.rules.join('、'))}</div>` : '<div class="ok">✓ 没有诱导好评、返现、引导加微信、要求删评</div>') + (c.privacy.length ? `<div class="no">✗ 有顾客信息，不能发：${esc(c.privacy.join('、'))}</div>` : '<div class="ok">✓ 没有顾客昵称、电话、地址、订单号</div>') +
     (c.style.length ? `<div class="no">△ ${esc(c.style.join('；'))}</div>` : '<div class="ok">✓ 回应了顾客说的具体内容，没有套话和极限词</div>') + (engine ? `<div class="note">草稿来源：${engine}，可以直接改</div>` : '');
-  $('#b-send').disabled = c.privacy.length > 0;
+  $('#b-send').disabled = c.privacy.length > 0 || (c.rules || []).length > 0;
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) {

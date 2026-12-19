@@ -233,10 +233,24 @@ def style_issues(reply: str, review_text: str) -> list[str]:
     return out
 
 
+# 外卖平台规则明令禁止的回复：诱导好评/返现、引导私下联系、要求删改差评、刷单
+RULES = [
+    (re.compile(r"(加|添加|私信|联系).{0,4}(微信|vx|VX|wx|威信|QQ|qq)|微信号|vx[:：]?\s*\w{5,}"), "引导顾客私下联系（加微信/QQ）"),
+    (re.compile(r"返现|返钱|返红包|红包返|好评.{0,6}(送|返|领|奖励)|(送|返).{0,6}好评|五星.{0,4}(送|返)"), "用好处换好评（返现/送东西换好评）"),
+    (re.compile(r"(删|撤|改|修改|追评).{0,4}(差评|评价|评论)|(差评|评价).{0,4}(删掉|撤掉|改成好评)"), "要求顾客删除或修改评价"),
+    (re.compile(r"刷单|刷好评|帮.{0,3}好评"), "刷单/刷好评"),
+]
+
+
+def rule_issues(reply: str) -> list[str]:
+    return [why for rx, why in RULES if rx.search(reply)]
+
+
 def check(reply: str, review: dict) -> dict:
     p = privacy_issues(reply, review)
     s = style_issues(reply, review.get("text", ""))
-    return {"privacy": p, "style": s, "ok": not p}
+    r = rule_issues(reply)
+    return {"privacy": p, "style": s, "rules": r, "ok": not p and not r}
 
 
 def scrub(text: str) -> str:
