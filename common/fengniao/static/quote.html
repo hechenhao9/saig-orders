@@ -78,6 +78,12 @@ table.tot td{padding:5px 6px}table.tot td.num{font-weight:600}
         <label>税率 <input id="p-tax" type="text" style="width:70px"></label>
         <button class="fnp" id="p-save">保存价格表</button><button id="p-reset">恢复示例价格</button></div>
       <div class="note">#26 出报价和这里核对用的是同一张价格表；改完后重新核对即生效。</div>
+      <div class="row pbook" style="margin:6px 0;gap:6px;flex-wrap:wrap"><b>企业物料库</b>
+        <label class="btn">导入公司价格表（Excel / CSV）<input id="p-file" type="file" accept=".xlsx,.xlsm,.csv,.txt" hidden></label>
+        <label class="note"><input type="checkbox" id="p-replace"> 整表替换（默认只更新同编号/同名称、追加新物料）</label>
+        <a class="btn" href="/api/prices.xlsx" download="物料库.xlsx">导出物料库 Excel</a>
+        <select id="p-ver" style="width:auto"><option value="">历史版本…</option></select><button id="p-restore">恢复这一版</button></div>
+      <div id="p-imp"></div>
       <div class="sheet-wrap"><table class="ptable" id="ptable"></table></div>
     </div>
   </div>
@@ -242,7 +248,30 @@ $('#p-save').onclick = async () => {
   P.mgmt_rate = $('#p-mgmt').value.trim(); P.tax_rate = $('#p-tax').value.trim();
   try { await FN.post('/api/prices', P, 'PUT'); FN.toast('价格表已保存，重新核对即按新价格'); } catch (e) { FN.toast(e.message, 5000); }
 };
-$('#p-reset').onclick = async () => { await FN.post('/api/prices/reset', {}); loadPrices(); FN.toast('已恢复示例价格表'); };
+$('#p-reset').onclick = async () => { await FN.post('/api/prices/reset', {}); loadPrices(); loadVers(); FN.toast('已恢复示例价格表（之前的版本已备份）'); };
+async function loadVers() {
+  const v = await FN.api('/api/prices/versions');
+  $('#p-ver').innerHTML = '<option value="">历史版本（' + v.length + '）…</option>' + v.map(x => `<option value="${FN.esc(x.name)}">${FN.esc(x.name.replace('.json', ''))} · ${x.items} 项</option>`).join('');
+}
+async function importPrices(apply) {
+  const f = $('#p-file').files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('file', f); fd.append('mode', $('#p-replace').checked ? 'replace' : 'merge'); fd.append('apply', apply ? '1' : '0');
+  try {
+    const r = await FN.api('/api/prices/import', {method: 'POST', body: fd});
+    const li = (t, a) => a.length ? `<div><b>${t}（${a.length}）</b>：${a.slice(0, 12).map(FN.esc).join('；')}${a.length > 12 ? ' …' : ''}</div>` : '';
+    $('#p-imp').innerHTML = `<div class="${apply ? 'ok' : 'warn'}" style="padding:6px 8px">${apply ? '✓ 已导入并保存（导入前的版本已备份，可在“历史版本”里恢复）' : `读到「${FN.esc(r.sheet)}」第 ${r.header_row} 行表头，共 ${r.rows} 行物料。确认无误再点保存：`}
+      ${li('单价有变化', r.changed)}${li('新增物料', r.added)}${r.removed.length ? li('整表替换将删除', r.removed) : `<div class="note">原有 ${r.kept} 项未出现在导入表里，保留不动</div>`}
+      <div class="note">管理费率 ${FN.esc(r.mgmt_rate)}，税率 ${FN.esc(r.tax_rate)}</div>
+      ${apply ? '' : '<button class="fnp" id="p-imp-ok" style="margin-top:6px">确认保存为当前价格表</button>'}</div>`;
+    if (!apply) $('#p-imp-ok').onclick = () => importPrices(true); else { loadPrices(); loadVers(); }
+  } catch (e) { $('#p-imp').innerHTML = `<div class="warn">${FN.esc(e.message)}</div>`; }
+}
+$('#p-file').onchange = () => importPrices(false);
+$('#p-restore').onclick = async () => {
+  const n = $('#p-ver').value; if (!n) return FN.toast('先选一个历史版本');
+  await FN.post(`/api/prices/restore/${encodeURIComponent(n)}`, {}); loadPrices(); loadVers(); FN.toast('已恢复，恢复前的版本也备份了');
+};
+loadVers();
 
 FN.header('quote', '#27 报价核算 · 本机处理，报价单不外传', pid => { if (R && src !== 'upload') go(); });
 </script>

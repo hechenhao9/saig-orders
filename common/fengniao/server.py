@@ -76,13 +76,55 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
     @app.put("/api/prices")
     def put_prices(body: dict):
         try:
+            from . import pricebook
+            pricebook.backup("手动保存")
             return catalog.save_prices(body)
         except Exception as e:  # noqa: BLE001
             raise HTTPException(400, f"价格表有误：{e}") from e
 
     @app.post("/api/prices/reset")
     def reset_prices():
+        from . import pricebook
+        pricebook.backup("恢复示例前")
         return catalog.reset_prices()
+
+    # ---- 企业物料库：Excel/CSV 导入导出、版本备份与恢复
+    @app.get("/api/prices.xlsx")
+    def prices_xlsx():
+        from . import pricebook
+        return Response(pricebook.export_xlsx(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": "attachment; filename*=UTF-8''%E7%89%A9%E6%96%99%E5%BA%93.xlsx"})
+
+    @app.post("/api/prices/import")
+    async def prices_import(file: UploadFile = File(...), mode: str = Form("merge"), apply: str = Form("0")):
+        """先预览（apply=0）：读到多少行、哪些价格变了、新增了什么；apply=1 才保存（保存前自动备份上一版）。"""
+        from . import pricebook
+        data = await file.read()
+        try:
+            imp = pricebook.parse_file(data, file.filename or "")
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(400, f"读不了这个价格表：{e}") from e
+        new, summary = pricebook.merge(catalog.load_prices(), imp, replace=(mode == "replace"))
+        summary.update(rows=len(imp["items"]), sheet=imp["sheet"], header_row=imp["header_row"],
+                       mgmt_rate=new.get("mgmt_rate"), tax_rate=new.get("tax_rate"))
+        if apply == "1":
+            pricebook.backup("导入前")
+            catalog.save_prices(new)
+            summary["saved"] = True
+        return summary
+
+    @app.get("/api/prices/versions")
+    def prices_versions():
+        from . import pricebook
+        return pricebook.versions()
+
+    @app.post("/api/prices/restore/{name}")
+    def prices_restore(name: str):
+        from . import pricebook
+        try:
+            return pricebook.restore(name)
+        except FileNotFoundError:
+            raise HTTPException(404, "没有这个版本") from None
 
     # ---- venues and briefs
     @app.get("/api/venues")

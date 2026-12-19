@@ -163,3 +163,57 @@ def test_api_session_is_memory_only_and_deletable():
     assert c.get(f"/api/quote/{r['sid']}/annotated.xlsx").status_code == 200
     assert c.delete(f"/api/quote/{r['sid']}").json()["deleted"]
     assert c.get(f"/api/quote/{r['sid']}/annotated.xlsx").status_code == 404
+
+
+def test_company_pricebook_import_export_versions(tmp_path, monkeypatch):
+    """企业物料库：导入公司自己的价格表（表头不在第一行、列名不同、GB18030 CSV 也行），先预览后保存，
+    保存前自动备份、可恢复；导出的 Excel 再导入完全一致。用临时目录，不动正式价格表。"""
+    import io
+
+    from fastapi.testclient import TestClient
+    from openpyxl import Workbook
+
+    from fengniao import catalog, pricebook
+    from fengniao.server import create_app
+
+    monkeypatch.setattr(catalog, "DATA", tmp_path)
+    monkeypatch.setattr(pricebook, "VER", tmp_path / "prices_versions")
+    c = TestClient(create_app())
+    base = c.get("/api/prices").json()
+    bjb = next(i for i in base["items"] if i["code"] == "BJB")
+    # 公司表：前两行是抬头，列顺序打乱、列名不同；改一项单价、加一项新物料、带税率
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["某某活动公司 2026 物料价格表"])
+    ws.append([])
+    ws.append(["序号", "物料名称", "计量单位", "含税单价", "物料编号", "备注"])
+    ws.append([1, bjb["name"], bjb["unit"], 99, "BJB", ""])
+    ws.append([2, "LED 租赁屏", "㎡", "260.00", "", "P3.9 户内"])
+    ws.append([])
+    ws.append(["税率", "6%"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    pv = c.post("/api/prices/import", files={"file": ("公司价格表.xlsx", buf.getvalue())}, data={"apply": "0"}).json()
+    assert pv["rows"] == 2 and pv["header_row"] == 3 and len(pv["changed"]) == 1 and len(pv["added"]) == 1
+    assert c.get("/api/prices").json()["items"][0]["price"] == base["items"][0]["price"]  # 预览不保存
+    r = c.post("/api/prices/import", files={"file": ("公司价格表.xlsx", buf.getvalue())}, data={"apply": "1"}).json()
+    assert r["saved"]
+    now = c.get("/api/prices").json()
+    assert next(i for i in now["items"] if i["code"] == "BJB")["price"] == "99.00"
+    assert any(i["name"] == "LED 租赁屏" for i in now["items"]) and len(now["items"]) == len(base["items"]) + 1
+    assert now["tax_rate"] == "0.06"
+    # GB18030 编码的 CSV
+    csv_bytes = "名称,单位,单价\nLED 租赁屏,㎡,280\n".encode("gb18030")
+    r = c.post("/api/prices/import", files={"file": ("p.csv", csv_bytes)}, data={"apply": "0"}).json()
+    assert r["changed"] and "280.00" in r["changed"][0]
+    # 版本：导入前自动备份了一版，恢复后回到导入前
+    vers = c.get("/api/prices/versions").json()
+    assert vers
+    c.post(f"/api/prices/restore/{vers[0]['name']}")
+    assert next(i for i in c.get("/api/prices").json()["items"] if i["code"] == "BJB")["price"] == bjb["price"]
+    # 导出再导入：没有任何变化
+    x = c.get("/api/prices.xlsx").content
+    r = c.post("/api/prices/import", files={"file": ("物料库.xlsx", x)}, data={"apply": "0"}).json()
+    assert r["rows"] == len(base["items"]) and not r["changed"] and not r["added"]
+    bad = "名称,单位,单价\n背景板,㎡,八十\n".encode()
+    assert c.post("/api/prices/import", files={"file": ("b.csv", bad)}, data={"apply": "0"}).status_code == 400
