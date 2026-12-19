@@ -45,11 +45,53 @@ def fall():
             get(f"{HF}{repo}/resolve/main/{f}", d / "simuletic" / f.split("/", 1)[1])
 
 
+def knife():
+    """#06: Simuletic CCTV knife (CC BY 4.0) + rifles-vs-umbrellas (CC BY-NC 4.0, umbrella images for local eval only)."""
+    for repo, top, local in (("Simuletic/cctv-knife-detection-dataset", "Knife_Dataset/", "cctv-knife-d"),
+                             ("Simuletic/CCTV_Weapon_Detection_Rifles_vs_Umbrellas", "Simuletic_Weapon_Umbrella_Dataset/", "CCTV_Weapon_")):
+        info = json.load(urllib.request.urlopen(f"https://huggingface.co/api/datasets/{repo}"))
+        for s in info["siblings"]:
+            f = s["rfilename"]
+            if f.startswith(top):
+                get(f"{HF}{repo}/resolve/main/{f}", OUT / "knife" / local / f[len(top):])
+
+
+def cococn():
+    """COCO-CN human-written Chinese captions (AIMClab-RUC, research use) for #09 evaluate.py part A."""
+    import tarfile
+    d = OUT / "coco-cn"
+    t = d / "coco-cn.tar.gz"
+    get(HF + "AIMClab-RUC/COCO-CN/resolve/main/coco-cn-version1805v1.1.tar.gz", t)
+    with tarfile.open(t) as tf:
+        m = tf.getmember("coco-cn-version1805v1.1/imageid.human-written-caption.txt")
+        (d / "imageid.human-written-caption.txt").write_bytes(tf.extractfile(m).read())
+
+
+def ped1k():
+    """Pedestrian-1K (Simuletic, CC BY-NC 4.0): 996 synthetic CCTV images, 200 people, attributes (#07 / #09)."""
+    base = HF + "Simuletic/CCTV-Pedestrian-1K-Person-Attribute-Dataset/resolve/main/pedestrian_1k/"
+    d = OUT / "ped1k"
+    get(base + "metadata.jsonl", d / "metadata.jsonl")
+    for ln in (d / "metadata.jsonl").read_text("utf-8").splitlines():
+        if ln.strip():
+            f = json.loads(ln)["image"]
+            get(base + f, d / f)
+            if (d / f).stat().st_size < 1000:  # one listed image is missing upstream ("Entry not found")
+                (d / f).unlink()
+
+
+def market():
+    """Market-1501 (Zheng et al. 2015, research use only; not redistributed) for #07 evaluate.py part A."""
+    get(HF + "aveocr/Market-1501-v15.09.15.zip/resolve/main/Market-1501-v15.09.15.zip", OUT / "market" / "market.zip")
+
+
 if __name__ == "__main__":
     want = sys.argv[1:] or ["crowd", "coco", "fall"]
     for k in want:
         if k == "fall":
             fall()
+        elif k in ("cococn", "ped1k", "market", "knife"):
+            globals()[k]()
         else:
             for local, url in FILES[k].items():
                 get(url, OUT / local)

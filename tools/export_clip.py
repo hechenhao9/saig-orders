@@ -1,6 +1,6 @@
 """Export OpenAI CLIP ViT-B/32 (MIT) image tower to INT8 ONNX + precompute text prompt embeddings.
 
-python tools/export_clip.py <hf_clip_dir>   ->  models/clip/clip_b32_image_int8.onnx, models/clip/text_prompts.json
+python tools/export_clip.py <hf_clip_dir> [--text-only]   ->  models/clip/clip_b32_image_int8.onnx, models/clip/text_prompts.json
 Prompts are embedded once here, so the runtime needs no tokenizer and no torch for CLIP.
 """
 import json
@@ -27,6 +27,18 @@ PROMPTS = {
     "dancing": ["a photo of people dancing", "a street performance"],
     "playing": ["children playing together", "friends joking and playing around"],
     "normal": ["people walking on the street", "people talking to each other", "a normal crowd scene"],
+    # #06 blades vs long objects (hand windows)
+    "knife": ["a photo of a hand holding a knife", "a kitchen knife", "a dagger blade", "a person holding a machete",
+              "a sharp knife in someone's hand"],
+    "umbrella": ["a hand holding a folded umbrella", "a closed umbrella"],
+    "stick": ["a selfie stick", "a walking stick", "a metal rod"],
+    "bread": ["a long baguette bread"],
+    "fan": ["a folding hand fan"],
+    "ruler": ["a steel ruler", "a long ruler"],
+    "phone": ["a hand holding a smartphone"],
+    "bag": ["a hand holding a bag", "a shopping bag"],
+    "bottle": ["a hand holding a bottle"],
+    "empty_hand": ["an empty hand", "a person's hand", "a person's arm and jacket"],
 }
 
 
@@ -51,6 +63,9 @@ with torch.no_grad():
         texts[k] = (e / e.norm()).tolist()
     (OUT / "text_prompts.json").write_text(json.dumps({"prompts": PROMPTS, "emb": texts,
                                                        "logit_scale": float(m.logit_scale.exp())}), "utf-8")
+    if "--text-only" in sys.argv:  # keep the shipped image model byte-identical
+        print("prompts updated")
+        sys.exit(0)
     fp32 = OUT / "clip_b32_image.onnx"
     torch.onnx.export(Img(m), torch.zeros(1, 3, 224, 224), str(fp32), input_names=["pixel_values"],
                       output_names=["emb"], dynamic_axes={"pixel_values": {0: "n"}, "emb": {0: "n"}}, opset_version=17,

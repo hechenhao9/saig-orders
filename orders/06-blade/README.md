@@ -1,0 +1,64 @@
+# #06 管制刀具类物品识别 · 一页说明
+
+**一句话**：上传或批量导入图片，本机离线找出**手中握着或露出的长刀**，同时把雨伞、球棒、球拍、自拍杆、长面包、扇子、手机、瓶子等长条物排除在外。每条提示带**置信度、局部放大图和判断依据**，写入复核台账（#10 看板可见），由值班人员人工复核。画面中的头部自动打码，不做人脸识别。
+
+## 怎么运行（约 1 分钟，首次安装 5–10 分钟）
+
+| 系统 | 操作 |
+|---|---|
+| Windows 10/11 | 双击仓库根目录 `start.cmd 06`，浏览器打开 `http://127.0.0.1:8006/` |
+| macOS / Linux | `./start.sh 06`（等同 `python run.py 06`） |
+| Docker | `docker build -t saig . && docker run -p 8006:8006 saig 06` |
+
+- 硬件：普通 x86 CPU 即可（实测 4 线程、无 GPU），内存 ≥4 GB。首次安装联网一次，之后完全离线。
+- `/health` 查看服务和模型文件校验；`SAIG_PRODUCTION=1` 停用示例图；`SAIG_HOST=0.0.0.0` 后同一 Wi-Fi 的手机可访问（页面已适配手机，右上角可切换明暗主题）。
+- 数据持久化：每条命中提示（标注图、放大图、置信度、机位、时间）写入本机 SQLite `data/saig.db`，复核记录追加式保存并带 SHA-256 校验链。
+
+## 五分钟演示
+
+1. 点第一张示例图：手持刀具被红框标出，横幅显示“疑似手持刀具 91%”，右侧是局部放大图、置信度条和判断依据，并写入复核台账（截图 1）。
+2. 点一张**手持雨伞**的图：最可疑处给出黄框和较低概率，说明“最像收拢的雨伞”，不提示（截图 2）。
+3. 点**球棒 / 球拍 / 滑雪板**等图：同样不提示，并写明最像什么（截图 3）。
+4. 点「全部示例跑一遍」或「批量上传」：导师换几十张图一次跑完，自动统计召回和误报，每行带放大图（截图 4）。
+5. 拖动阈值滑块看召回和误报的取舍；右侧是自测结果面板（截图 5）。
+
+## 对照验收标准（实测）
+
+| 验收标准 | 分 | 做法 | 实测结果 |
+|---|---|---|---|
+| 道具刀具露出时召回 ≥80% | 35 | 姿态模型找手腕，在每只手边截两种尺度的窗口；检测器低阈值框出的刀形物也作为候选；CLIP 编码 + 零样本描述比对 + 逻辑回归 | 5 折交叉验证 **88/99 = 88.9%**（按图计，必须是刀所在的手部窗口超过阈值才算召回） |
+| 常见长条物误报 ≤5% | 30 | 分类器训练时专门加入雨伞、球棒、球拍、手机、瓶子、热狗、牙刷、滑雪板等负样本；零样本描述包括自拍杆、长面包、折扇、钢尺 | 交叉验证 **7/258 = 2.7%**；另取**未参与训练**的 Pedestrian-1K 手持雨伞 40 张 + 手机 20 张：**0/60** |
+| 提示带置信度和放大图 | 15 | 横幅、置信度条、局部放大图、判断依据（“最像什么、刀具相似度多少”） | 每次分析都返回；pytest 检查字段 |
+| 单张图片处理 ≤1 秒 | 10 | 姿态 YOLO11s-pose + YOLO11m 刀具框（960 输入）+ CLIP INT8 ONNX | 30 张实测平均 **683 毫秒**，最长 726 毫秒（不含首次加载模型） |
+| 说明完整 | 10 | 本页 + 一键启动 + Docker + `/health` | — |
+
+阈值曲线（交叉验证）：0.4 → 召回 95/99、误报 16/258；0.5 → 94/99、10/258；**0.6（默认）→ 88/99、7/258**；0.7 → 75/99、1/258。复跑：`python orders/06-blade/evaluate.py`（明细写入 `eval_results.json`）；自测：`python -m pytest orders/06-blade/tests -q`。
+
+## 技术说明（前后端）
+
+- **后端**：FastAPI（`app.py`），接口 `/api/manifest`、`/api/analyze`（单张）、`/api/batch`（批量），命中结果经 `common/saig/db.py` 写入 SQLite 台账。
+- **识别引擎**（`engine.py`）：① YOLO11s-pose 找人和手腕，沿小臂方向外推截取手部窗口；② YOLO11m 以 0.05 低阈值找 knife/scissors 框；③ 每个窗口用 CLIP ViT-B/32（INT8 ONNX）编码，与 10 类描述做零样本比对；④ 逻辑回归（`blade_model.json`，`train.py` 训练）输出刀具概率，取最高窗口；⑤ 头部像素化后再出图。
+- **前端**：原生 HTML/JS（`static/index.html`），共用样式 `common/static/saig.css`、明暗主题 `theme.js`、首次打开引导 `guide.js`。
+
+## 模型、数据和许可
+
+| 内容 | 来源 | 许可 |
+|---|---|---|
+| 人体姿态 YOLO11s-pose、检测 YOLO11m | [Ultralytics](https://github.com/ultralytics/ultralytics)（[模型文档](https://docs.ultralytics.com/models/yolo11/)） | AGPL-3.0（本仓库同样以 AGPL-3.0 开源） |
+| CLIP ViT-B/32 | [OpenAI CLIP](https://github.com/openai/CLIP)，本仓库 `tools/export_clip.py` 导出为 INT8 ONNX | MIT |
+| 刀具图片（训练 + 评测 + 示例） | [Simuletic CCTV Knife Detection](https://huggingface.co/datasets/Simuletic/cctv-knife-detection-dataset)（合成 CCTV） | CC BY 4.0 |
+| 手持雨伞（训练负样本，本地评测） | [Simuletic Rifles vs Umbrellas](https://huggingface.co/datasets/Simuletic/CCTV_Weapon_Detection_Rifles_vs_Umbrellas) | CC BY-NC 4.0 |
+| 长条物负样本、示例 | [COCO val2017](https://cocodataset.org/)（[HF 镜像](https://huggingface.co/datasets/detection-datasets/coco)） | 标注 CC BY 4.0，图片版权归 Flickr 原作者 |
+| 未参与训练的雨伞/手机测试、示例 | [Simuletic Pedestrian-1K](https://huggingface.co/datasets/Simuletic/CCTV-Pedestrian-1K-Person-Attribute-Dataset) | CC BY-NC 4.0 |
+
+下载评测数据：`python tools/get_eval_data.py knife coco ped1k`。未使用任何真实监控图片。
+
+## 红线自查
+
+- 不做人脸识别、不做身份比对、不输出身份信息：只分析手部窗口，出图前头部自动打码（pytest 检查打码确实改变了头部像素）。
+- 所有结果只作“辅助提示 · 待人工复核”，系统不定性、不处置；复核在 #10 看板完成并留痕。
+
+## 已知局限
+
+- 训练和评测图片以合成 CCTV 为主，真实现场的光照、角度会不同；上线前应在本地自拍道具图上重新校阈值（批量上传可直接统计）。
+- 刀被身体完全挡住、或人手不可见时不会提示；收拢的长柄雨伞仍是最主要的误报来源（7/82）。

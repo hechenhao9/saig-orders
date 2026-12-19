@@ -1,9 +1,16 @@
-"""Projects on local disk: data/fengniao/projects/<pid>/project.json plus its files. Nothing leaves the machine."""
+"""蜂鸟项目存储：项目数据在 SQLite（data/fengniao/fengniao.db），图片和导出文件在 data/fengniao/projects/<pid>/。
+
+表结构：
+    projects(id 主键, name, title, venue, total_fen, points, created, updated, data JSON)
+    project_log(id 自增, pid, at, action, total_fen)   —— 每次保存追加一行，可追溯报价变化
+WAL 模式，多页面并发读写安全；旧版本留下的 project.json 首次启动时自动导入。数据不出本机。
+"""
 from __future__ import annotations
 
 import json
 import re
 import secrets
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -12,47 +19,109 @@ from . import art, catalog, planner
 
 DATA = catalog.DATA
 PROJ = DATA / "projects"
+DB_PATH = DATA / "fengniao.db"
 _lock = threading.Lock()
+_con: sqlite3.Connection | None = None
+
+SCHEMA = """
+create table if not exists projects(
+  id text primary key, name text, title text, venue text, total_fen integer, points integer,
+  created real, updated real, data text not null);
+create index if not exists projects_updated on projects(updated desc);
+create table if not exists project_log(
+  id integer primary key autoincrement, pid text not null, at real not null, action text, total_fen integer);
+create index if not exists project_log_pid on project_log(pid, at);
+"""
+
+
+def db() -> sqlite3.Connection:
+    global _con
+    if _con is None:
+        with _lock:
+            if _con is None:
+                DATA.mkdir(parents=True, exist_ok=True)
+                c = sqlite3.connect(DB_PATH, check_same_thread=False, isolation_level=None, timeout=10)
+                c.row_factory = sqlite3.Row
+                c.execute("pragma journal_mode=wal")
+                c.executescript(SCHEMA)
+                _con = c
+                _import_legacy_json(c)
+    return _con
+
+
+def _import_legacy_json(c: sqlite3.Connection) -> None:
+    """一次性导入旧版 data/fengniao/projects/<pid>/project.json（导入后改名为 .imported 备查）。"""
+    if not PROJ.exists():
+        return
+    for f in PROJ.glob("*/project.json"):
+        try:
+            p = json.loads(f.read_text("utf-8"))
+            _write(c, p, "导入旧版 JSON")
+            f.rename(f.with_suffix(".json.imported"))
+        except (json.JSONDecodeError, KeyError, OSError):
+            continue
+
+
+def _write(c: sqlite3.Connection, p: dict, action: str) -> None:
+    total = p.get("quote", {}).get("total_fen")
+    c.execute("insert into projects(id,name,title,venue,total_fen,points,created,updated,data) values(?,?,?,?,?,?,?,?,?) "
+              "on conflict(id) do update set name=excluded.name,title=excluded.title,venue=excluded.venue,"
+              "total_fen=excluded.total_fen,points=excluded.points,updated=excluded.updated,data=excluded.data",
+              (p["id"], p.get("name"), p.get("brief", {}).get("title"), p.get("venue", {}).get("name"), total,
+               len(p.get("points", [])), p.get("created"), p.get("updated"), json.dumps(p, ensure_ascii=False)))
+    c.execute("insert into project_log(pid,at,action,total_fen) values(?,?,?,?)", (p["id"], time.time(), action, total))
 
 
 def pdir(pid: str) -> Path:
+    """项目的文件目录（效果图、现场照片、画面稿）。"""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", pid or ""):
         raise KeyError(pid)
     return PROJ / pid
 
 
 def list_projects() -> list[dict]:
-    out = []
-    if PROJ.exists():
-        for d in PROJ.iterdir():
-            f = d / "project.json"
-            if f.exists():
-                try:
-                    p = json.loads(f.read_text("utf-8"))
-                except json.JSONDecodeError:
-                    continue
-                out.append({"id": p["id"], "name": p.get("name"), "venue": p["venue"]["name"], "created": p.get("created"),
-                            "updated": p.get("updated"), "total_fen": p.get("quote", {}).get("total_fen"),
-                            "points": len(p.get("points", [])), "title": p.get("brief", {}).get("title")})
-    return sorted(out, key=lambda x: x.get("updated") or 0, reverse=True)
+    rows = db().execute("select id,name,venue,created,updated,total_fen,points,title from projects order by updated desc").fetchall()
+    return [dict(r) for r in rows]
+
+
+def exists(pid: str) -> bool:
+    return db().execute("select 1 from projects where id=?", (pid,)).fetchone() is not None
 
 
 def load(pid: str) -> dict:
-    f = pdir(pid) / "project.json"
-    if not f.exists():
+    pdir(pid)  # 校验 id
+    r = db().execute("select data from projects where id=?", (pid,)).fetchone()
+    if not r:
         raise KeyError(pid)
-    return json.loads(f.read_text("utf-8"))
+    return json.loads(r["data"])
 
 
-def save(p: dict) -> dict:
+def save(p: dict, action: str = "保存") -> dict:
     p["updated"] = time.time()
-    d = pdir(p["id"])
-    d.mkdir(parents=True, exist_ok=True)
-    tmp = d / "project.json.tmp"
+    pdir(p["id"]).mkdir(parents=True, exist_ok=True)
     with _lock:
-        tmp.write_text(json.dumps(p, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(d / "project.json")
+        c = db()
+        c.execute("begin immediate")
+        try:
+            _write(c, p, action)
+            c.execute("commit")
+        except Exception:
+            c.execute("rollback")
+            raise
     return p
+
+
+def delete(pid: str) -> None:
+    import shutil
+
+    with _lock:
+        db().execute("delete from projects where id=?", (pid,))
+        db().execute("insert into project_log(pid,at,action) values(?,?,?)", (pid, time.time(), "删除"))
+    shutil.rmtree(pdir(pid), ignore_errors=True)
+
+
+def history(pid: str) -> list[dict]:
+    return [dict(r) for r in db().execute("select at,action,total_fen from project_log where pid=? order by at", (pid,))]
 
 
 def new_id(prefix="P") -> str:
@@ -73,7 +142,7 @@ def create(venue: dict, brief: dict, name: str | None = None, pid: str | None = 
     p = {"id": pid or new_id(), "name": name or brief.get("title") or "未命名项目", "created": t0, "venue": venue,
          "brief": brief, **plan, "site_token": secrets.token_urlsafe(8), "timings": {"start": t0, "plan_done": time.time()},
          "renders": [], "photos": [], "checkins": [], "art_overrides": {}}
-    return save(p)
+    return save(p, "新建")
 
 
 def update_points(pid: str, points: list[dict]) -> dict:
@@ -132,7 +201,7 @@ def ensure_samples() -> list[str]:
     made = []
     for vid, v in SAMPLES.items():
         pid = f"demo-{vid}"
-        if (pdir(pid) / "project.json").exists():
+        if exists(pid):
             continue
         venue = {k: v[k] for k in ("id", "name", "width", "depth", "height", "doors", "columns", "note")}
         create(venue, planner.parse_brief(v["brief"]), pid=pid)

@@ -264,12 +264,15 @@ def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
 
     @app.delete("/api/projects/{pid}")
     def delete(pid: str):
-        import shutil
-
         if pid.startswith("demo-"):
             raise HTTPException(400, "示例项目不能删除")
-        shutil.rmtree(store.pdir(pid), ignore_errors=True)
+        store.delete(pid)
         return {"ok": True}
+
+    @app.get("/api/projects/{pid}/history")
+    def history(pid: str):
+        """项目每次保存的时间、动作和报价总额（SQLite project_log 表）。"""
+        return store.history(pid)
 
     @app.get("/api/projects/{pid}/plan.svg")
     def plan_svg(pid: str, keepout: int = 1):
