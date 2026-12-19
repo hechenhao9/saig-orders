@@ -1,0 +1,377 @@
+{
+ "images": [
+  {
+   "file": "gen/全脸遮挡_0_0.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a black balaclava ski mask covering his whole face, standing on a city sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_0_1.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a black balaclava ski mask covering his whole face, standing on a city sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_0_2.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a black balaclava ski mask covering his whole face, standing on a city sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_1_0.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person wearing a full face white halloween mask, standing still in a shopping street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_1_1.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person wearing a full face white halloween mask, standing still in a shopping street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_1_2.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person wearing a full face white halloween mask, standing still in a shopping street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_2_0.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person whose face is completely wrapped with a dark scarf and hood, only eyes visible, standing on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_2_1.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person whose face is completely wrapped with a dark scarf and hood, only eyes visible, standing on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/全脸遮挡_2_2.jpg",
+   "truth": "全脸遮挡",
+   "prompt": "high angle cctv security camera photo, full body, a person whose face is completely wrapped with a dark scarf and hood, only eyes visible, standing on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_0_0.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a man carrying a huge woven plastic sack on his shoulder, walking on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_0_1.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a man carrying a huge woven plastic sack on his shoulder, walking on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_0_2.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a man carrying a huge woven plastic sack on his shoulder, walking on a street",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_1_0.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person carrying a very large cardboard box in both arms, on a sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_1_1.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person carrying a very large cardboard box in both arms, on a sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_1_2.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person carrying a very large cardboard box in both arms, on a sidewalk",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_2_0.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person dragging an oversized bundle wrapped in black plastic, on a plaza",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_2_1.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person dragging an oversized bundle wrapped in black plastic, on a plaza",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/超大件包裹_2_2.jpg",
+   "truth": "超大件包裹",
+   "prompt": "high angle cctv security camera photo, full body, a person dragging an oversized bundle wrapped in black plastic, on a plaza",
+   "positive": true,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/汉服_0_0.jpg",
+   "truth": "汉服",
+   "prompt": "high angle cctv security camera photo, full body, a young woman wearing traditional chinese hanfu dress with hair ornaments, walking on an old street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/汉服_0_1.jpg",
+   "truth": "汉服",
+   "prompt": "high angle cctv security camera photo, full body, a young woman wearing traditional chinese hanfu dress with hair ornaments, walking on an old street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/汉服_0_2.jpg",
+   "truth": "汉服",
+   "prompt": "high angle cctv security camera photo, full body, a young woman wearing traditional chinese hanfu dress with hair ornaments, walking on an old street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/cosplay_0_0.jpg",
+   "truth": "cosplay",
+   "prompt": "high angle cctv security camera photo, full body, a cosplayer in a colorful anime costume and bright wig, posing on a street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/cosplay_0_1.jpg",
+   "truth": "cosplay",
+   "prompt": "high angle cctv security camera photo, full body, a cosplayer in a colorful anime costume and bright wig, posing on a street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/cosplay_0_2.jpg",
+   "truth": "cosplay",
+   "prompt": "high angle cctv security camera photo, full body, a cosplayer in a colorful anime costume and bright wig, posing on a street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/帽子口罩_0_0.jpg",
+   "truth": "帽子口罩",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a baseball cap and a blue surgical face mask, walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/帽子口罩_0_1.jpg",
+   "truth": "帽子口罩",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a baseball cap and a blue surgical face mask, walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/帽子口罩_0_2.jpg",
+   "truth": "帽子口罩",
+   "prompt": "high angle cctv security camera photo, full body, a man wearing a baseball cap and a blue surgical face mask, walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/墨镜_0_0.jpg",
+   "truth": "墨镜",
+   "prompt": "high angle cctv security camera photo, full body, a woman wearing sunglasses and a sun hat, walking in a shopping street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/墨镜_0_1.jpg",
+   "truth": "墨镜",
+   "prompt": "high angle cctv security camera photo, full body, a woman wearing sunglasses and a sun hat, walking in a shopping street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/墨镜_0_2.jpg",
+   "truth": "墨镜",
+   "prompt": "high angle cctv security camera photo, full body, a woman wearing sunglasses and a sun hat, walking in a shopping street",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/头盔_0_0.jpg",
+   "truth": "头盔",
+   "prompt": "high angle cctv security camera photo, full body, a delivery rider wearing a motorcycle helmet, standing next to an electric scooter",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/头盔_0_1.jpg",
+   "truth": "头盔",
+   "prompt": "high angle cctv security camera photo, full body, a delivery rider wearing a motorcycle helmet, standing next to an electric scooter",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/头盔_0_2.jpg",
+   "truth": "头盔",
+   "prompt": "high angle cctv security camera photo, full body, a delivery rider wearing a motorcycle helmet, standing next to an electric scooter",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/普通背包_0_0.jpg",
+   "truth": "普通背包",
+   "prompt": "high angle cctv security camera photo, full body, a student with a normal backpack walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/普通背包_0_1.jpg",
+   "truth": "普通背包",
+   "prompt": "high angle cctv security camera photo, full body, a student with a normal backpack walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/普通背包_0_2.jpg",
+   "truth": "普通背包",
+   "prompt": "high angle cctv security camera photo, full body, a student with a normal backpack walking on a sidewalk",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/行李箱_0_0.jpg",
+   "truth": "行李箱",
+   "prompt": "high angle cctv security camera photo, full body, a traveler pulling a normal rolling suitcase at a station entrance",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/行李箱_0_1.jpg",
+   "truth": "行李箱",
+   "prompt": "high angle cctv security camera photo, full body, a traveler pulling a normal rolling suitcase at a station entrance",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "gen/行李箱_0_2.jpg",
+   "truth": "行李箱",
+   "prompt": "high angle cctv security camera photo, full body, a traveler pulling a normal rolling suitcase at a station entrance",
+   "positive": false,
+   "source": "SD-Turbo 生成（AI生成，已加标识）"
+  },
+  {
+   "file": "coco/coco_73702.jpg",
+   "truth": "帽子",
+   "caption": "两个戴着帽子的人站在车的旁边。",
+   "positive": false,
+   "source": "COCO val2017（标注 CC BY 4.0，图片版权归 Flickr 原作者）+ COCO-CN 人工中文描述"
+  },
+  {
+   "file": "coco/coco_93261.jpg",
+   "truth": "帽子",
+   "caption": "一个穿着蓝色沙滩裤戴着蓝色帽子的男人正在拼装一个蓝色风筝",
+   "positive": false,
+   "source": "COCO val2017（标注 CC BY 4.0，图片版权归 Flickr 原作者）+ COCO-CN 人工中文描述"
+  },
+  {
+   "file": "coco/coco_152120.jpg",
+   "truth": "头盔",
+   "caption": "一个戴着头盔穿着蓝色衣服的人骑着绿色摩托车高速行驶在道路上",
+   "positive": false,
+   "source": "COCO val2017（标注 CC BY 4.0，图片版权归 Flickr 原作者）+ COCO-CN 人工中文描述"
+  },
+  {
+   "file": "coco/coco_165518.jpg",
+   "truth": "头盔",
+   "caption": "一名戴着头盔的男子骑着摩托车在雾中骑行",
+   "positive": false,
+   "source": "COCO val2017（标注 CC BY 4.0，图片版权归 Flickr 原作者）+ COCO-CN 人工中文描述"
+  },
+  {
+   "file": "ped/ped_183_img2.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_152_img2.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_53_img1.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_36_img2.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_72_img2.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_1_img3.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_168_img5.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_1_img1.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_123_img4.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_11_img5.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_179_img4.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "ped/ped_171_img1.jpg",
+   "truth": "普通行人",
+   "positive": false,
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  }
+ ]
+}
