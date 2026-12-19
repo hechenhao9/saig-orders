@@ -1,0 +1,48 @@
+# 一键部署：docker compose up -d --build        （全部服务，首次构建约 10 分钟）
+#           docker compose up -d --build shop17  （只起一题）
+# 云服务器同样适用：开放对应端口后用 http://<服务器IP>:<端口>/ 访问；数据都在 ./data（SQLite + 文件），备份这个目录即可。
+# 端口与题号对照见 docs/部署说明.md。大模型密钥写在 ./llm.env（参照 llm.env.example），不写进镜像。
+x-app: &app
+  build: .
+  image: saig-orders:latest
+  restart: unless-stopped
+  environment:
+    SAIG_HOST: 0.0.0.0
+    SHOP_HOST: 0.0.0.0
+    SAIG_NO_BROWSER: "1"
+    TUNTUN_NO_BROWSER: "1"
+  env_file:                     # 大模型配置（SAIG_LLM_PROVIDER / SAIG_LLM_API_KEY …），没有这个文件也能启动，走本地规则
+    - path: ./llm.env
+      required: false
+  volumes:
+    - ./data:/app/data
+
+services:
+  # ---- 公安视觉 AI（#01–#10，需要 YOLO/CLIP 模型，镜像已含 CPU 版 PyTorch） ----
+  crowd01:    { <<: *app, command: ["01"], ports: ["8001:8001"] }
+  traffic02:  { <<: *app, command: ["02"], ports: ["8002:8002"] }
+  fall03:     { <<: *app, command: ["03"], ports: ["8003:8003"] }
+  gather05:   { <<: *app, command: ["05"], ports: ["8005:8005"] }
+  blade06:    { <<: *app, command: ["06"], ports: ["8006:8006"] }
+  board10:    { <<: *app, command: ["10"], ports: ["8010:8010"] }
+  # ---- 青年卡豚豚 A2A（#11–#16 同一服务） ----
+  tuntun:     { <<: *app, command: ["11"], ports: ["8611:8611"] }
+  # ---- 陶仙居小店（#17–#21 共用 data/shop.db，各题一个入口端口） ----
+  shop17:     { <<: *app, command: ["17"], ports: ["8017:8017"] }
+  shop18:     { <<: *app, command: ["18"], ports: ["8018:8018"] }
+  shop19:     { <<: *app, command: ["19"], ports: ["8019:8019"] }
+  shop20:     { <<: *app, command: ["20"], ports: ["8020:8020"] }
+  shop21:     { <<: *app, command: ["21"], ports: ["8021:8021"] }
+  # ---- 墨以文化（#22–#25） ----
+  pattern22:  { <<: *app, command: ["22"], ports: ["8022:8022"] }
+  guide23:    { <<: *app, command: ["23"], ports: ["8023:8023"] }
+  event24:    { <<: *app, command: ["24"], ports: ["8024:8024"] }
+  aigc25:     { <<: *app, command: ["25"], ports: ["8025:8025"] }
+  # ---- 蜂鸟活动布置（#26–#29 同一工作台，四个入口） ----
+  fengniao:   { <<: *app, command: ["26"], ports: ["8026:8026"] }
+  # ---- 数命 SPU 社区（#30–#34） ----
+  shop30:     { <<: *app, command: ["30"], ports: ["8030:8030"] }
+  diag31:     { <<: *app, command: ["31"], ports: ["8031:8031"] }
+  hotel32:    { <<: *app, command: ["32"], ports: ["8032:8032"] }
+  capsule33:  { <<: *app, command: ["33"], ports: ["8033:8033"] }
+  shifts34:   { <<: *app, command: ["34"], ports: ["8034:8034"] }

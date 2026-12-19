@@ -50,3 +50,26 @@
 - 评价全部为模拟数据（`data/*.jsonl`），不含真实顾客信息。
 - 情感模型：uer/roberta-base-finetuned-dianping-chinese（UER-py 发布；模型页未标注许可，UER-py 代码为 Apache-2.0，商用前请向作者确认），首次运行时下载到本机 `data/models/`，仓库只带几十 KB 的合议层权重 `data/head.npz`。
 - 代码 AGPL-3.0，与仓库一致。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/19-review-reply/static/`：reviews.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/19-review-reply/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o19_classify.py`、`o19_head.py`、`o19_judge.py`、`o19_model.py`、`o19_reply.py`、`routes.py`；26 个 REST 接口，接口文档 `http://127.0.0.1:8019/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/19-review-reply/o19_reply.py`；用途：评价回复草稿；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 19` → `http://127.0.0.1:8019/`；Docker：`docker compose up -d shop19` |
+| 测试 | `python -m pytest orders/19-review-reply/tests`（9 个用例）；`python orders/19-review-reply/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [uer/roberta-base-finetuned-dianping-chinese](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese)（UER-py，Apache-2.0 代码）：评价情感，首次运行下载到本机
+- 仓库只带自训合议层权重 `data/head.npz`；评价全部为模拟数据
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

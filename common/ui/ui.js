@@ -29,6 +29,9 @@
   function toggle() { localStorage.setItem(KEY, current() === "dark" ? "light" : "dark"); apply(); }
   window.saigTheme = { toggle: toggle, current: current };
 
+  // 公安题页面（#01–#10）用 /common/theme.js 的 CSS 变量暗色主题，那里已有切换按钮，这里不再重复
+  if (document.querySelector('script[src*="/common/theme.js"]')) return;
+
   function init() {
     if (!document.querySelector(".saig-theme-btn")) {
       var b = document.createElement("button");

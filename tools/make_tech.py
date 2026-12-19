@@ -1,0 +1,193 @@
+"""生成每题 README 末尾的「技术说明」一节（前端 / 后端 / 数据库 / 大模型 / 模型与引用 / 部署 / 测试）。
+
+用法：python tools/make_tech.py          # 重写所有 README 中 <!-- tech:start --> … <!-- tech:end --> 之间的内容
+前端页面、后端模块、接口数、大模型调用位置从代码里自动统计；模型和数据来源写在下面的 SOURCES 表里。
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ORDERS = ROOT / "orders"
+START, END = "<!-- tech:start -->", "<!-- tech:end -->"
+
+# 产品线：共用引擎目录、数据库、docker compose 服务名
+LINES = {
+    "saig": ("common/saig", "`data/saig.db`（提示台账、复核记录，`common/saig/db.py`）"),
+    "tuntun": ("common/tuntun", "`data/tuntun.db`（同学、互助单、A2A 消息、担保账本、信用，`common/tuntun/store.py`）"),
+    "shop": ("common/shop", "`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`）"),
+    "fengniao": ("common/fengniao", "`data/fengniao/fengniao.db`（项目、保存记录，`common/fengniao/store.py`）+ `data/fengniao/projects/` 图片与导出"),
+}
+
+
+def line_of(num: int) -> str:
+    if 11 <= num <= 16:
+        return "tuntun"
+    if 17 <= num <= 21:
+        return "shop"
+    if 26 <= num <= 29:
+        return "fengniao"
+    return "saig"
+
+
+DB = {  # 不在产品线共用库里的题
+    22: "`orders/22-pattern-studio/data/jobs.sqlite`（设计任务、打样包记录）",
+    23: "`orders/23-oldstreet-guide/saves/gaps.sqlite`（游客问到但资料库没有的问题，供讲解员补充）；史实库 `kb/buildings.json` 随代码版本管理",
+    24: "`data/ep24.db`（活动、报名、候补、发件箱、签到、反馈、审计日志，`ep24/store.py`）",
+    25: "`saves/registry.db`（作品登记表）、`saves/checks.db`（自查记录）",
+    30: "`data/shop.db`（摊主店铺、商品、留言，`store.py`）",
+    31: "`data/diagnosis.db`（诊断会话、报告）",
+    32: "`data/32/concierge.db`（问答记录、前台工单，`store.py`）",
+    33: "`data/capsules.db`（胶囊元数据；正文在浏览器端加密后才入库）",
+    34: "`data/34/shifts.db`（人员、班次、打卡、结算，`shiftcore/store.py`）",
+}
+
+SERVICE = {1: "crowd01", 2: "traffic02", 3: "fall03", 5: "gather05", 6: "blade06", 10: "board10", 17: "shop17", 18: "shop18",
+           19: "shop19", 20: "shop20", 21: "shop21", 22: "pattern22", 23: "guide23", 24: "event24", 25: "aigc25", 30: "shop30",
+           31: "diag31", 32: "hotel32", 33: "capsule33", 34: "shifts34"}
+
+YOLO = "[Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）"
+COCO = "[COCO 2017](https://cocodataset.org/)（CC BY 4.0）"
+CLIP = "[OpenAI CLIP ViT-B/32](https://github.com/openai/CLIP)（MIT，本仓库 `tools/export_clip.py` 转 INT8 ONNX）"
+FASTAPI = "[FastAPI](https://fastapi.tiangolo.com/)（MIT）"
+QR = "[qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）"
+RL = "[ReportLab](https://www.reportlab.com/)（BSD）"
+XL = "[openpyxl](https://openpyxl.readthedocs.io/)（MIT）"
+M37 = "https://github.com/37chengshan/"
+
+SOURCES: dict[int, list[str]] = {
+    1: [YOLO + "：人体检测", "[DM-Count](https://github.com/cvlab-stonybrook/DM-Count)（Wang et al., NeurIPS 2020，MIT）：密度回归，转 INT8 ONNX（`tools/export_density.py`）",
+        "[ShanghaiTech Part A/B](https://huggingface.co/datasets/KTAEHWA/shanghaitech-crowd-counting)：盲测，学术数据集，只下载到本机不分发", COCO + "：示例与合成序列"],
+    2: [YOLO + "：机动车、非机动车、行人检测（YOLO11m）", COCO + "：示例、盲测与合成回放"],
+    3: [YOLO + "：人体检测与关键点（YOLO11s-pose）", CLIP + "：外观向量",
+        "[DeZan/fall-detection](https://huggingface.co/datasets/DeZan/fall-detection)（MIT）、[Simuletic CCTV 跌倒合成样本](https://huggingface.co/datasets/Simuletic/CCTV_Incident_Dataset_Fall_Lying_Down_Detection)（CC BY 4.0）：训练与盲测",
+        COCO + "：坐、蹲、弯腰难例"],
+    5: [YOLO + "：人体检测", COCO + "：示例与合成回放", "[scikit-learn DBSCAN 思路](https://scikit-learn.org/stable/modules/clustering.html#dbscan)：人群聚类（本仓库 numpy 实现）"],
+    6: [YOLO + "：人体姿态与检测", CLIP,
+        "[Simuletic CCTV Knife Detection](https://huggingface.co/datasets/Simuletic/cctv-knife-detection-dataset)（CC BY 4.0）等，见上文「模型、数据和许可」"],
+    10: ["汇总 #01–#09 本机提示台账，不做识别、不用模型", "[openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel"],
+    11: ["A2A 协议与 JSON Schema 自写：`orders/11-a2a-errand/protocol/`", "参考 [Google A2A 协议](https://github.com/a2aproject/A2A) 的任务/消息模型思路", QR],
+    12: ["隐私三道闸为代码规则（`common/tuntun/privacy.py`），不依赖提示词"],
+    13: ["复式记账与状态机自写（`common/tuntun/ledger.py`），全部为虚拟积分，不接真实支付"],
+    14: ["信用公式公开在页面与 `common/tuntun/credit.py`，参数即服务端参数"],
+    15: ["匹配排序自写（`common/tuntun/matching.py`）：校园路网步行距离 + 空闲 + 意愿 + 信用"],
+    16: ["性格与日记生成：`common/tuntun/persona.py`；日记每句链接到原始协议消息"],
+    17: [QR, "菜单与价格为自拟示例，店主后台可改"],
+    18: ["[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）：本机离线语音识别",
+        "[Paraformer 中文模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14)（FunASR 发布，k2-fsa 转 ONNX，Apache-2.0）",
+        "[vits-zh-hf-fanchen-C](https://huggingface.co/csukuangfj/vits-zh-hf-fanchen-C)：只用于合成 30 句测试录音",
+        "[Open-Meteo](https://open-meteo.com/)（CC BY 4.0）：天气，用于备料建议"],
+    19: ["[uer/roberta-base-finetuned-dianping-chinese](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese)（UER-py，Apache-2.0 代码）：评价情感，首次运行下载到本机",
+        "仓库只带自训合议层权重 `data/head.npz`；评价全部为模拟数据"],
+    20: ["[Stability AI sd-turbo](https://huggingface.co/stabilityai/sd-turbo)（Stability AI Community License）：菜品示意图本机生成，图上带 AI 生成标识",
+        "[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)（BSD-3-Clause）：放大到 2048 像素",
+        "[Noto Sans/Serif SC](https://github.com/notofonts/noto-cjk)、[Ma Shan Zheng](https://fonts.google.com/specimen/Ma+Shan+Zheng)（SIL OFL 1.1）：字体", RL],
+    21: [QR, "会员、订单为程序生成的模拟数据，可一键清除"],
+    22: [f"基于 [37chengshan/saig-22-laojie-pattern-studio]({M37}saig-22-laojie-pattern-studio)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进",
+         "图案由 `studio/motifs.py` 程序绘制，不用外部图片；图上史实只引用 #23 知识库原句", RL],
+    23: ["史实库 `kb/buildings.json`：10 栋文保建筑 62 条，每条带政府网站或官方媒体出处链接（见上文「十栋建筑与资料」）",
+         "大模型只负责把史实组织成讲解，事实以知识库为准，查不到答「暂无确切资料」"],
+    24: [f"基于 [37chengshan/saig-24-culture-event-planner]({M37}saig-24-culture-event-planner)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进",
+         "[GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》](https://openstd.samr.gov.cn/)：海报显式 + 隐式标识", QR, RL],
+    25: [f"基于 [37chengshan/saig-25-aigc-label-checker]({M37}saig-25-aigc-label-checker)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进",
+         "[RapidOCR](https://github.com/RapidAI/RapidOCR)（Apache-2.0）：跨平台离线文字识别",
+         "[GB 45438-2025](https://openstd.samr.gov.cn/)：显式、隐式标识核对依据",
+         "[imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)（BSD）：视频抽帧", COCO + "：自带测试集底图"],
+    26: ["布局智能体自写（`common/fengniao/planner.py`）：约束摆放 + 7 项场地校验", RL + "：方案书 PDF", XL + "：物料清单、报价单",
+         "点位图输出 PNG / SVG / DXF（DXF 自写，CAD 可打开）"],
+    27: ["报价复核规则自写（`common/fengniao/quote_check.py`）：25 类错漏定位到单元格", XL],
+    28: ["现场照片比对自写（`common/fengniao/site_check.py`）：与方案画面稿做颜色、构图比对", QR],
+    29: ["印前检查自写（`common/fengniao/prepress.py`）：出血、裁切线、分辨率", RL, "[pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)：读回校验"],
+    30: ["广告法极限词表：依据《中华人民共和国广告法》第九条", QR, "样例店铺全部虚构"],
+    31: ["诊断模型与报价规则自写（`engine.py`）；单价表为内置参考假设，可在设置里改", RL + "：PDF 报告",
+         "[python-docx 同类实现](https://python-docx.readthedocs.io/) 思路：Word 报告（本仓库自写 docx 打包）"],
+    32: ["史实出处：新华网、界面新闻、China Daily、澎湃新闻等公开报道，逐句附链接（见上文「数据说明」）", "住宿须知为自拟示例，界面标注待酒店确认"],
+    33: ["浏览器端加密：[Web Crypto API](https://developer.mozilla.org/docs/Web/API/Web_Crypto_API)（AES-GCM），服务器只存密文", "插画由本机程序绘制"],
+    34: ["约束排班与独立校验自写（`shiftcore/`）", "无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比", XL],
+}
+
+
+def llm_uses(paths: list[Path]) -> tuple[list[str], list[str]]:
+    files, purposes = [], []
+    for base in paths:
+        for f in sorted(base.rglob("*.py")) if base.is_dir() else [base]:
+            if "tests" in f.parts or f.name == "llm.py":
+                continue
+            t = f.read_text("utf-8", errors="ignore")
+            if re.search(r"\bllm\.(chat|chat_json|vision|image|image_labeled|grounded_answer|parse)\(", t):
+                files.append(str(f.relative_to(ROOT)).replace("\\", "/"))
+                purposes += re.findall(r'purpose\s*=\s*"([^"]+)"', t)
+    return files, sorted(set(purposes))
+
+
+def endpoints(paths: list[Path]) -> int:
+    n = 0
+    for base in paths:
+        for f in base.rglob("*.py") if base.is_dir() else [base]:
+            if "tests" not in f.parts:
+                n += len(re.findall(r"@(?:app|api|router|r)\.(?:get|post|put|delete|patch)\(", f.read_text("utf-8", errors="ignore")))
+    return n
+
+
+def section(d: Path) -> str:
+    num = int(d.name[:2])
+    line = line_of(num)
+    eng_dir, line_db = LINES[line]
+    eng = ROOT / eng_dir
+    pages = sorted(p.name for p in (d / "static").glob("*.html")) if (d / "static").exists() else []
+    if line in ("tuntun", "fengniao") or (line == "shop" and not pages):
+        pages = sorted(p.name for p in (eng / "static").glob("*.html"))
+        page_where = f"`{eng_dir}/static/`"
+    else:
+        page_where = f"`orders/{d.name}/static/`"
+    mods = sorted(p.name for p in d.glob("*.py") if p.name not in ("evaluate.py",) and not p.name.startswith("make_"))
+    for sub in sorted(x for x in d.iterdir() if x.is_dir() and (x / "__init__.py").exists()):
+        mods.append(sub.name + "/")
+    scope = [d, eng] if line != "saig" else [d]
+    n_ep = endpoints(scope)
+    files, purposes = llm_uses([d] + ([eng] if line != "saig" else []))
+    port = {"tuntun": 8611}.get(line, 8000 + num)
+    svc = {"tuntun": "tuntun", "fengniao": "fengniao"}.get(line) or SERVICE.get(num, f"（未列入 compose，用 python run.py {num:02d}）")
+    tests = len(re.findall(r"^def test_", "\n".join(f.read_text("utf-8") for f in (d / "tests").glob("test_*.py")), re.M)) if (d / "tests").exists() else 0
+    db = DB.get(num, line_db)
+
+    out = [START, "", "## 技术说明", "",
+           "> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。", "",
+           "| 层 | 实现 |", "|---|---|",
+           f"| 前端 | 原生 HTML + CSS + JS，{len(pages)} 个页面（{page_where}：{'、'.join(pages)}），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |",
+           f"| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/{d.name}/app.py`" + (f"，共用引擎 `{eng_dir}/`" if line != "saig" else "")
+           + (f"；本题模块 {'、'.join(f'`{m}`' for m in mods)}" if mods else "") + f"；{n_ep} 个 REST 接口，接口文档 `http://127.0.0.1:{port}/docs` |",
+           f"| 数据库 | SQLite" + ("（WAL 日志）" if line in ("tuntun", "shop", "fengniao") and num not in DB else "") + f"：{db} |"]
+    if files:
+        out.append(f"| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；"
+                   f"调用位置 {'、'.join(f'`{f}`' for f in files)}" + (f"；用途：{'、'.join(purposes)}" if purposes else "")
+                   + "；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |")
+    else:
+        out.append("| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |")
+    out += [f"| 运行 | `python run.py {num:02d}` → `http://127.0.0.1:{port}/`；Docker：`docker compose up -d {svc}` |",
+            f"| 测试 | `python -m pytest orders/{d.name}/tests`（{tests} 个用例）" + ("；`python orders/" + d.name + "/evaluate.py` 按验收标准自测" if (d / "evaluate.py").exists() else "") + " |",
+            "", "### 模型、数据与引用", ""]
+    out += [f"- {s}" for s in SOURCES.get(num, ["见上文"])]
+    out += ["- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）", "", END]
+    return "\n".join(out)
+
+
+def main() -> None:
+    for d in sorted(ORDERS.iterdir()):
+        r = d / "README.md"
+        if not (d / "app.py").exists() or not r.exists():
+            continue
+        s = r.read_text("utf-8")
+        sec = section(d)
+        if START in s:
+            s = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: sec, s, flags=re.S)
+        else:
+            s = s.rstrip() + "\n\n" + sec + "\n"
+        r.write_text(s, "utf-8")
+        print("ok", d.name)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

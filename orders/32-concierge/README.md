@@ -52,3 +52,26 @@
 - 检索基于规则和统计，不是生成式理解。超出知识库的问题（例如健身房、泳池）会转人工，不会回答。盲测里有 3 题落到了相邻意图，例如“一点钟到能先进房间吗”给出的是入住时间说明，没有给提前入住的说明。
 - 实时信息（房态、价格、展馆当天是否开放）不由助手回答，一律转前台。
 - 前台实时刷新用的是轮询（1.5 秒），没有用推送。工作台 PIN 只适合演示，正式使用需要接入酒店的账号体系。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，3 个页面（`orders/32-concierge/static/`：desk.html、index.html、selftest.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/32-concierge/app.py`；本题模块 `app.py`、`engine.py`、`kb.py`、`store.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8032/docs` |
+| 数据库 | SQLite：`data/32/concierge.db`（问答记录、前台工单，`store.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/32-concierge/engine.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 32` → `http://127.0.0.1:8032/`；Docker：`docker compose up -d hotel32` |
+| 测试 | `python -m pytest orders/32-concierge/tests`（15 个用例）；`python orders/32-concierge/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 史实出处：新华网、界面新闻、China Daily、澎湃新闻等公开报道，逐句附链接（见上文「数据说明」）
+- 住宿须知为自拟示例，界面标注待酒店确认
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

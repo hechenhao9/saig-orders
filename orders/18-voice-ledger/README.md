@@ -50,3 +50,28 @@
 - 语音识别：sherpa-onnx（Apache-2.0）；Paraformer 中文模型（FunASR 发布，k2-fsa 转为 ONNX，模型页标注 Apache-2.0）。
 - 天气：Open-Meteo（CC BY 4.0，非商用免费，商用需按其条款）。
 - 代码 AGPL-3.0，与仓库一致。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/18-voice-ledger/static/`：ledger.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/18-voice-ledger/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`get_asr_large.py`、`o18_asr.py`、`o18_ledger.py`、`o18_llm.py`、`o18_make_samples.py`、`o18_parse.py`、`routes.py`；27 个 REST 接口，接口文档 `http://127.0.0.1:8018/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/18-voice-ledger/o18_llm.py`；用途：语音记账解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 18` → `http://127.0.0.1:8018/`；Docker：`docker compose up -d shop18` |
+| 测试 | `python -m pytest orders/18-voice-ledger/tests`（10 个用例）；`python orders/18-voice-ledger/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)（Apache-2.0）：本机离线语音识别
+- [Paraformer 中文模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14)（FunASR 发布，k2-fsa 转 ONNX，Apache-2.0）
+- [vits-zh-hf-fanchen-C](https://huggingface.co/csukuangfj/vits-zh-hf-fanchen-C)：只用于合成 30 句测试录音
+- [Open-Meteo](https://open-meteo.com/)（CC BY 4.0）：天气，用于备料建议
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

@@ -48,3 +48,27 @@
 - 自由文本靠关键词规则理解，说法太特别时会请对方改为点选，这次回答不计入题数。
 - 价格区间偏宽：下限按“人日下限 × 单价下限”算，上限按“人日上限 × 单价上限”算，所以另给一个“常见落点”供参考。正式报价以供应商书面报价为准。
 - 成熟度评分规则是透明的加减分规则（`engine.py` 的 `maturity()`），不是统计模型。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/31-diagnosis/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/31-diagnosis/app.py`；本题模块 `app.py`、`catalog.py`、`engine.py`、`guard.py`、`render.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8031/docs` |
+| 数据库 | SQLite：`data/diagnosis.db`（诊断会话、报告） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/31-diagnosis/engine.py`；用途：写诊断报告、理解回答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 31` → `http://127.0.0.1:8031/`；Docker：`docker compose up -d diag31` |
+| 测试 | `python -m pytest orders/31-diagnosis/tests`（17 个用例）；`python orders/31-diagnosis/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 诊断模型与报价规则自写（`engine.py`）；单价表为内置参考假设，可在设置里改
+- [ReportLab](https://www.reportlab.com/)（BSD）：PDF 报告
+- [python-docx 同类实现](https://python-docx.readthedocs.io/) 思路：Word 报告（本仓库自写 docx 打包）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

@@ -71,3 +71,26 @@
 - 语音输入用浏览器的 Web Speech API：Chrome / Edge 的识别需联网（由浏览器厂商的服务完成），不支持的浏览器自动改为打字；朗读用系统自带语音，可离线。部分浏览器禁止页面自动发声，扫码后需点一次“开始讲解”。
 - 地址门牌以江岸区名录为准；名录与其他来源不一致处（东正教堂 38/48 号、新四军军部 332 / 332～352 号）并列给出。
 - 没有做在线地图（离线环境下无可核实的底图），建筑按列表选择或扫码进入。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/23-oldstreet-guide/static/`：admin.html、index.html、plates.html、sources.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/23-oldstreet-guide/app.py`；本题模块 `app.py`、`engine.py`；17 个 REST 接口，接口文档 `http://127.0.0.1:8023/docs` |
+| 数据库 | SQLite：`orders/23-oldstreet-guide/saves/gaps.sqlite`（游客问到但资料库没有的问题，供讲解员补充）；史实库 `kb/buildings.json` 随代码版本管理 |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/23-oldstreet-guide/app.py`；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 23` → `http://127.0.0.1:8023/`；Docker：`docker compose up -d guide23` |
+| 测试 | `python -m pytest orders/23-oldstreet-guide/tests`（11 个用例）；`python orders/23-oldstreet-guide/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 史实库 `kb/buildings.json`：10 栋文保建筑 62 条，每条带政府网站或官方媒体出处链接（见上文「十栋建筑与资料」）
+- 大模型只负责把史实组织成讲解，事实以知识库为准，查不到答「暂无确切资料」
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

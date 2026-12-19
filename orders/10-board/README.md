@@ -44,3 +44,26 @@
 - 只处理各题输出的辅助提示和截图，截图里的人头已在各题打码（#03/#04/#06）；看板本身不做任何识别。
 - 地图是虚构示意图，点位名称为演示用，不代表真实布控；演示数据带“演示数据”水印并可一键过滤。
 - 所有数据只在本机 `data/` 目录，不上传任何云端。代码 MIT 许可，自写；仅参考了 chouchiang00-code、37chengshan 作品的思路（手机扫码联动、无图大屏），未复制代码。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/10-board/static/`：index.html、m.html、report.html、screen.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/10-board/app.py`；本题模块 `app.py`、`board.py`；15 个 REST 接口，接口文档 `http://127.0.0.1:8010/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 10` → `http://127.0.0.1:8010/`；Docker：`docker compose up -d board10` |
+| 测试 | `python -m pytest orders/10-board/tests`（10 个用例） |
+
+### 模型、数据与引用
+
+- 汇总 #01–#09 本机提示台账，不做识别、不用模型
+- [openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

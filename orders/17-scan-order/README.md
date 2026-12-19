@@ -56,3 +56,26 @@
 - 菜单和价格是参考武汉同类面馆自拟的示例，店主在后台改成自己的；示例地址需改成门店真实地址。
 - 演示订单由 Playwright 脚本模拟顾客生成；首页可载入 30 天模拟流水（带「模拟」标记），正式营业前一键清除，真实订单不受影响。
 - 依赖：FastAPI、Uvicorn（MIT/BSD）、qrcode（BSD）。代码随仓库 AGPL-3.0 开源。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，4 个页面（`orders/17-scan-order/static/`：kitchen.html、menu.html、order.html、tables.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/17-scan-order/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o17_chat.py`、`routes.py`；42 个 REST 接口，接口文档 `http://127.0.0.1:8017/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/17-scan-order/o17_chat.py`；用途：点单问答；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 17` → `http://127.0.0.1:8017/`；Docker：`docker compose up -d shop17` |
+| 测试 | `python -m pytest orders/17-scan-order/tests`（8 个用例） |
+
+### 模型、数据与引用
+
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- 菜单与价格为自拟示例，店主后台可改
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

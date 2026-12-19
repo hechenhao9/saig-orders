@@ -62,3 +62,28 @@
 - 盲测里漏掉的 3 人是只拍到局部身体、或和别人重叠的倒地者；被车辆、柜台大面积遮挡时可能漏报。
 - 躺在长椅或草坪上休息的人也会被当作“倒地”计时，可以画监测区域把长椅、草坪排除在外，或调长持续时间。
 - 公开数据里没有真实监控视频，连续画面的时延是在合成序列上测的；上线前应在现场录像上复核一次阈值。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/03-fall/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/03-fall/app.py`；本题模块 `app.py`、`engine.py`、`posture.py`、`train.py`；7 个 REST 接口，接口文档 `http://127.0.0.1:8003/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 03` → `http://127.0.0.1:8003/`；Docker：`docker compose up -d fall03` |
+| 测试 | `python -m pytest orders/03-fall/tests`（7 个用例）；`python orders/03-fall/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人体检测与关键点（YOLO11s-pose）
+- [OpenAI CLIP ViT-B/32](https://github.com/openai/CLIP)（MIT，本仓库 `tools/export_clip.py` 转 INT8 ONNX）：外观向量
+- [DeZan/fall-detection](https://huggingface.co/datasets/DeZan/fall-detection)（MIT）、[Simuletic CCTV 跌倒合成样本](https://huggingface.co/datasets/Simuletic/CCTV_Incident_Dataset_Fall_Lying_Down_Detection)（CC BY 4.0）：训练与盲测
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：坐、蹲、弯腰难例
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

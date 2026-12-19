@@ -37,3 +37,27 @@ python orders/11-a2a-errand/evaluate.py                   # 自测，结果写�
 
 ## 截图
 1 一句话整理成任务卡，花钱和见面分开授权 · 2 对方豚豚按主人规则先筛再问主人 · 3 双方主人确认同一版条款后才冻结 · 4 三台手机同时在线完成一单 · 5 第三方照文档用 curl 接入并完成一单
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，9 个页面（`common/tuntun/static/`：app.html、credit.html、demo.html、diary.html、escrow.html、index.html、match.html、privacy.html、protocol.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/11-a2a-errand/app.py`，共用引擎 `common/tuntun/`；本题模块 `app.py`；51 个 REST 接口，接口文档 `http://127.0.0.1:8611/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/tuntun.db`（同学、互助单、A2A 消息、担保账本、信用，`common/tuntun/store.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/tuntun/parse.py`、`common/tuntun/persona.py`；用途：理解求助、豚豚说话；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 11` → `http://127.0.0.1:8611/`；Docker：`docker compose up -d tuntun` |
+| 测试 | `python -m pytest orders/11-a2a-errand/tests`（3 个用例）；`python orders/11-a2a-errand/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- A2A 协议与 JSON Schema 自写：`orders/11-a2a-errand/protocol/`
+- 参考 [Google A2A 协议](https://github.com/a2aproject/A2A) 的任务/消息模型思路
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

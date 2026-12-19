@@ -1,0 +1,34 @@
+# 每次推送和 PR 自动跑测试：#11–#34 的单元/接口测试（不依赖 PyTorch，约 3 分钟），
+# 以及 docker-compose.yml 语法检查。公安题（#01–#10）需要模型权重，在本机用 python tools/selfcheck.py 自检。
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: 安装依赖（无 PyTorch）
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          grep -vE '^(ultralytics|torch|torchvision)' requirements.txt > /tmp/req-light.txt
+          pip install -r /tmp/req-light.txt
+      - name: 测试 #11–#34
+        env:
+          SAIG_NO_BROWSER: "1"
+          TUNTUN_NO_BROWSER: "1"
+        run: |
+          for d in orders/1[1-9]-* orders/2*-* orders/3*-*; do
+            echo "::group::$d"; python -m pytest -q -p no:cacheprovider "$d/tests" || exit 1; echo "::endgroup::"
+          done
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q

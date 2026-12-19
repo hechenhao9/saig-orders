@@ -64,3 +64,27 @@
 - 程序图案是风格化纹样，不是建筑写实画。要表现某栋楼的真实样子，请走「上传自摄照片」。
 - 颜色按 RGB 设计，规格单给了 CMYK 近似值，但没有嵌入印厂 ICC 曲线。正式大批量印刷前请让印厂出一次数码样。
 - 帆布袋印面按 380×420 mm 常规袋身估算。袋型不同时需要在 `studio/prepress.py` 的产品规格里改尺寸后重新生成。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/22-pattern-studio/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/22-pattern-studio/app.py`；本题模块 `app.py`、`studio/`；8 个 REST 接口，接口文档 `http://127.0.0.1:8022/docs` |
+| 数据库 | SQLite：`orders/22-pattern-studio/data/jobs.sqlite`（设计任务、打样包记录） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 22` → `http://127.0.0.1:8022/`；Docker：`docker compose up -d pattern22` |
+| 测试 | `python -m pytest orders/22-pattern-studio/tests`（13 个用例） |
+
+### 模型、数据与引用
+
+- 基于 [37chengshan/saig-22-laojie-pattern-studio](https://github.com/37chengshan/saig-22-laojie-pattern-studio)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
+- 图案由 `studio/motifs.py` 程序绘制，不用外部图片；图上史实只引用 #23 知识库原句
+- [ReportLab](https://www.reportlab.com/)（BSD）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

@@ -57,3 +57,26 @@
 - 旧版 `.xls` 需先在 Excel / WPS 另存为 `.xlsx`；只含公式、从没在 Excel 里保存过的文件读不到计算结果，会提示先打开保存。
 - “多项”只能判断点位清单里没有；确实要加的项目（如临时加的 LED 屏）请补进点位清单或在 #26 价格表里加项。
 - 规格写成纯文字（如“大号”）时无法核面积，会提醒人工确认。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，5 个页面（`common/fengniao/static/`：m.html、plan.html、print.html、quote.html、site.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/27-quote-check/app.py`，共用引擎 `common/fengniao/`；本题模块 `app.py`；76 个 REST 接口，接口文档 `http://127.0.0.1:8027/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/fengniao/fengniao.db`（项目、保存记录，`common/fengniao/store.py`）+ `data/fengniao/projects/` 图片与导出 |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/fengniao/adjust.py`、`common/fengniao/planner.py`、`common/fengniao/routes_quote.py`、`common/fengniao/routes_site.py`；用途：改方案、整改说明、现场照片复核、读需求；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 27` → `http://127.0.0.1:8027/`；Docker：`docker compose up -d fengniao` |
+| 测试 | `python -m pytest orders/27-quote-check/tests`（15 个用例）；`python orders/27-quote-check/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 报价复核规则自写（`common/fengniao/quote_check.py`）：25 类错漏定位到单元格
+- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

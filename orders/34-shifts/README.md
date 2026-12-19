@@ -48,3 +48,27 @@
 - 排班以整点为单位。求解器是启发式算法，不保证全局最优（随机团队平均覆盖 53%，因为这些团队本身人手就不够）；但是否违反约束由独立校验器保证。
 - 语音识别依赖浏览器：Firefox 和部分国产浏览器没有 SpeechRecognition，需要用文字指令框。另外，指令测试集由开发方编写，真实口音下的效果需要现场再试。
 - PIN 登录只适合门店内网演示；正式使用需要接入门店现有账号体系。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/34-shifts/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/34-shifts/app.py`；本题模块 `app.py`、`shiftcore/`；31 个 REST 接口，接口文档 `http://127.0.0.1:8034/docs` |
+| 数据库 | SQLite：`data/34/shifts.db`（人员、班次、打卡、结算，`shiftcore/store.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/34-shifts/app.py`；用途：语音指令理解；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 34` → `http://127.0.0.1:8034/`；Docker：`docker compose up -d shifts34` |
+| 测试 | `python -m pytest orders/34-shifts/tests`（24 个用例）；`python orders/34-shifts/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 约束排班与独立校验自写（`shiftcore/`）
+- 无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比
+- [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

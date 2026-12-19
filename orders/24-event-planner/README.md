@@ -57,3 +57,28 @@
 - 没有接短信接口。提醒通过站内信（报名者打开个人页即可看到）和可选的邮件送达。
 - 摄像头扫码需要浏览器支持 BarcodeDetector（Chrome / Edge 支持）。不支持时输入 6 位签到码，同样可用。
 - 定时器随程序运行。电脑关机期间到点的提醒，会在下次启动后补发，发件记录写明实际发送时间。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，3 个页面（`orders/24-event-planner/static/`：index.html、me.html、signup.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/24-event-planner/app.py`；本题模块 `app.py`、`ep24/`；34 个 REST 接口，接口文档 `http://127.0.0.1:8024/docs` |
+| 数据库 | SQLite：`data/ep24.db`（活动、报名、候补、发件箱、签到、反馈、审计日志，`ep24/store.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/24-event-planner/app.py`；用途：活动宣传文案；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 24` → `http://127.0.0.1:8024/`；Docker：`docker compose up -d event24` |
+| 测试 | `python -m pytest orders/24-event-planner/tests`（20 个用例） |
+
+### 模型、数据与引用
+
+- 基于 [37chengshan/saig-24-culture-event-planner](https://github.com/37chengshan/saig-24-culture-event-planner)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
+- [GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》](https://openstd.samr.gov.cn/)：海报显式 + 隐式标识
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- [ReportLab](https://www.reportlab.com/)（BSD）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

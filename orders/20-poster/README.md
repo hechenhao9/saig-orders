@@ -59,3 +59,28 @@
 - AI 示意图是 512 像素生成再放大，A2 上实际约 120–190 dpi，远看没问题，近看不如实拍；正式印刷建议店主上传手机原图（3000 像素以上），后台低于 800 像素会提醒。
 - CMYK 用 Pillow 通用转换，没有套印刷厂 ICC 曲线；大批量前先打一张样确认颜色。
 - 二维码默认指向店里电脑的局域网地址，换路由器后会变；印海报前在「店铺资料」设固定的扫码地址。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/20-poster/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/20-poster/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o20_aigc.py`、`o20_build.py`、`o20_copy.py`、`o20_layout.py`、`routes.py`；24 个 REST 接口，接口文档 `http://127.0.0.1:8020/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/20-poster/routes.py`；用途：探店文案、海报配图；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 20` → `http://127.0.0.1:8020/`；Docker：`docker compose up -d shop20` |
+| 测试 | `python -m pytest orders/20-poster/tests`（10 个用例） |
+
+### 模型、数据与引用
+
+- [Stability AI sd-turbo](https://huggingface.co/stabilityai/sd-turbo)（Stability AI Community License）：菜品示意图本机生成，图上带 AI 生成标识
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)（BSD-3-Clause）：放大到 2048 像素
+- [Noto Sans/Serif SC](https://github.com/notofonts/noto-cjk)、[Ma Shan Zheng](https://fonts.google.com/specimen/Ma+Shan+Zheng)（SIL OFL 1.1）：字体
+- [ReportLab](https://www.reportlab.com/)（BSD）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

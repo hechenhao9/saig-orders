@@ -48,3 +48,26 @@
 - 口令无法找回，这是「服务器读不到」的代价；口令太弱时，拿到密文的人可以离线猜。建议口令 8 位以上。
 - 衔接词是规则拼的，回答特别短（比如每题只有 1–2 个字）时读起来会比较碎，保留率也会降到 85% 以下，页面会如实显示，并提示多写一句。
 - 用时是按输入速度估算的，不是真人实测。长段打字的用户可能超过 3 分钟，建议用语音。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，2 个页面（`orders/33-capsule/static/`：card.html、index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/33-capsule/app.py`；本题模块 `app.py`、`capsule_core.py`；11 个 REST 接口，接口文档 `http://127.0.0.1:8033/docs` |
+| 数据库 | SQLite：`data/capsules.db`（胶囊元数据；正文在浏览器端加密后才入库） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/33-capsule/app.py`；用途：信封插画；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 33` → `http://127.0.0.1:8033/`；Docker：`docker compose up -d capsule33` |
+| 测试 | `python -m pytest orders/33-capsule/tests`（15 个用例）；`python orders/33-capsule/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 浏览器端加密：[Web Crypto API](https://developer.mozilla.org/docs/Web/API/Web_Crypto_API)（AES-GCM），服务器只存密文
+- 插画由本机程序绘制
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

@@ -49,3 +49,27 @@
 - 摊主工具没有登录。在局域网开放（`SAIG_HOST=0.0.0.0`）时，同一 Wi-Fi 下的人也能打开摊主页面。建议只在自己的手机热点或家里网络上用；正式使用需要加账号。
 - 导出的静态网页不能收留言（没有服务器），小助手会改为提示“加店主微信”。
 - 语音识别依赖浏览器：Safari 和部分国产浏览器不支持网页语音，可以用输入法自带的话筒代替。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，3 个页面（`orders/30-shop/static/`：gallery.html、index.html、shop.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/30-shop/app.py`；本题模块 `app.py`、`engine.py`、`store.py`；23 个 REST 接口，接口文档 `http://127.0.0.1:8030/docs` |
+| 数据库 | SQLite：`data/shop.db`（摊主店铺、商品、留言，`store.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/30-shop/app.py`；用途：开店解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 30` → `http://127.0.0.1:8030/`；Docker：`docker compose up -d shop30` |
+| 测试 | `python -m pytest orders/30-shop/tests`（11 个用例）；`python orders/30-shop/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 广告法极限词表：依据《中华人民共和国广告法》第九条
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- 样例店铺全部虚构
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

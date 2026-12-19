@@ -52,3 +52,26 @@
 - 全部会员、订单、天气都是程序生成的模拟数据（`common/shop/demo.py`，标记 demo），不含任何真实顾客信息；后台可一键清除后用于真实经营。
 - 数据只存在本机 SQLite 文件 `data/shop.db`，不上传任何服务器。
 - 代码 AGPL-3.0，与仓库一致；二维码用 `qrcode`（BSD）。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，2 个页面（`orders/21-loyalty/static/`：admin.html、member.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/21-loyalty/app.py`，共用引擎 `common/shop/`；本题模块 `app.py`、`o21_core.py`、`o21_stats.py`、`routes.py`；36 个 REST 接口，接口文档 `http://127.0.0.1:8021/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/21-loyalty/routes.py`；用途：回店提醒；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 21` → `http://127.0.0.1:8021/`；Docker：`docker compose up -d shop21` |
+| 测试 | `python -m pytest orders/21-loyalty/tests`（9 个用例） |
+
+### 模型、数据与引用
+
+- [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
+- 会员、订单为程序生成的模拟数据，可一键清除
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

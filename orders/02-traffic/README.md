@@ -60,3 +60,26 @@
 - 远处极小目标（面积 <32×32 像素）召回只有约 54%，禁行区应画在画面中近处；高位摄像头建议拉近焦距。
 - 车速依赖比例尺标定，透视强烈的画面远近比例不同，误差会变大。
 - 模拟回放是用公开图片拼贴的合成画面，真实路口上线前应在现场录像上再标定一次阈值。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/02-traffic/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/02-traffic/app.py`；本题模块 `app.py`、`engine.py`、`replay.py`；6 个 REST 接口，接口文档 `http://127.0.0.1:8002/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 02` → `http://127.0.0.1:8002/`；Docker：`docker compose up -d traffic02` |
+| 测试 | `python -m pytest orders/02-traffic/tests`（10 个用例）；`python orders/02-traffic/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：机动车、非机动车、行人检测（YOLO11m）
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：示例、盲测与合成回放
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

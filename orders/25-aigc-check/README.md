@@ -64,3 +64,29 @@
 - 只识别文字类显式标识。纯图形角标（没有文字的 logo）会判成「无」或「疑似」，需要人看。
 - 艺术字、竖排或严重变形的文字可能漏识别。这类图片会标成「疑似」或「无」，并列出识别到的全部文字，方便人工复核。
 - 隐式标识只认 GB 45438 的 `AIGC` 字段、C2PA 和常见生成参数，不校验 C2PA 签名是否有效。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/25-aigc-check/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/25-aigc-check/app.py`；本题模块 `app.py`、`cli.py`、`engine.py`、`registry.py`、`video.py`；13 个 REST 接口，接口文档 `http://127.0.0.1:8025/docs` |
+| 数据库 | SQLite：`saves/registry.db`（作品登记表）、`saves/checks.db`（自查记录） |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/25-aigc-check/app.py`；用途：看图合规复核；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 25` → `http://127.0.0.1:8025/`；Docker：`docker compose up -d aigc25` |
+| 测试 | `python -m pytest orders/25-aigc-check/tests`（13 个用例）；`python orders/25-aigc-check/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- 基于 [37chengshan/saig-25-aigc-label-checker](https://github.com/37chengshan/saig-25-aigc-label-checker)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
+- [RapidOCR](https://github.com/RapidAI/RapidOCR)（Apache-2.0）：跨平台离线文字识别
+- [GB 45438-2025](https://openstd.samr.gov.cn/)：显式、隐式标识核对依据
+- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)（BSD）：视频抽帧
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：自带测试集底图
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

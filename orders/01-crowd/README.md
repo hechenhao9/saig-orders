@@ -65,3 +65,28 @@
 
 - 自动模式在少数高密度俯拍图上会判成“街面”，误差变大（ShanghaiTech A 自动模式平均 17.3%）；摄像头位置固定，建议按摄像头设一次场景类型。
 - 区域面积需要现场量一次，人/㎡ 的准确度取决于这个标定。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/01-crowd/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/01-crowd/app.py`；本题模块 `app.py`、`engine.py`；6 个 REST 接口，接口文档 `http://127.0.0.1:8001/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 01` → `http://127.0.0.1:8001/`；Docker：`docker compose up -d crowd01` |
+| 测试 | `python -m pytest orders/01-crowd/tests`（14 个用例）；`python orders/01-crowd/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人体检测
+- [DM-Count](https://github.com/cvlab-stonybrook/DM-Count)（Wang et al., NeurIPS 2020，MIT）：密度回归，转 INT8 ONNX（`tools/export_density.py`）
+- [ShanghaiTech Part A/B](https://huggingface.co/datasets/KTAEHWA/shanghaitech-crowd-counting)：盲测，学术数据集，只下载到本机不分发
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：示例与合成序列
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

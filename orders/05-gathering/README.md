@@ -62,3 +62,27 @@
 - 人挤人时检测会少数（回放中平均少数 17.6%），因此阈值按“检测到的人数”设定；人很密的广场建议配合 #01 的密度计数。
 - 3 小时回放漏掉的 1 次围聚是 6 人恰好处在阈值边缘、又被路人遮挡；把最少人数调到 5 可召回，但误报风险会升高（参数扫描见 `eval_results.json`）。
 - 回放是公开图片拼贴的合成画面；上线前应在现场录像上把停留时长和人数阈值再校一次。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，1 个页面（`orders/05-gathering/static/`：index.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/05-gathering/app.py`；本题模块 `app.py`、`engine.py`、`replay.py`；8 个 REST 接口，接口文档 `http://127.0.0.1:8005/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 05` → `http://127.0.0.1:8005/`；Docker：`docker compose up -d gather05` |
+| 测试 | `python -m pytest orders/05-gathering/tests`（16 个用例）；`python orders/05-gathering/evaluate.py` 按验收标准自测 |
+
+### 模型、数据与引用
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人体检测
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：示例与合成回放
+- [scikit-learn DBSCAN 思路](https://scikit-learn.org/stable/modules/clustering.html#dbscan)：人群聚类（本仓库 numpy 实现）
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->

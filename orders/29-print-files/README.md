@@ -54,3 +54,27 @@
 - 输出 RGB 图像的 PDF（设计稿是什么色彩模式就嵌什么，CMYK 的 JPEG 原样保留）；RGB→CMYK 请由印刷厂按其纸张/设备 ICC 转换，本工具不做无 ICC 的“粗转”。
 - 矢量 PDF 设计稿按所需分辨率栅格化后再排版，矢量不保留。
 - 版边文字随页面大小缩放；1:1 的小件（嘉宾证）文字约 2mm 高。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 | 原生 HTML + CSS + JS，5 个页面（`common/fengniao/static/`：m.html、plan.html、print.html、quote.html、site.html），只通过 `fetch` 调后端 JSON 接口；共用 `common/ui` 明暗主题切换与手机端适配 |
+| 后端 | Python 3.12 · FastAPI · Uvicorn；入口 `orders/29-print-files/app.py`，共用引擎 `common/fengniao/`；本题模块 `app.py`；76 个 REST 接口，接口文档 `http://127.0.0.1:8029/docs` |
+| 数据库 | SQLite（WAL 日志）：`data/fengniao/fengniao.db`（项目、保存记录，`common/fengniao/store.py`）+ `data/fengniao/projects/` 图片与导出 |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/fengniao/adjust.py`、`common/fengniao/planner.py`、`common/fengniao/routes_quote.py`、`common/fengniao/routes_site.py`；用途：改方案、整改说明、现场照片复核、读需求；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 运行 | `python run.py 29` → `http://127.0.0.1:8029/`；Docker：`docker compose up -d fengniao` |
+| 测试 | `python -m pytest orders/29-print-files/tests`（13 个用例） |
+
+### 模型、数据与引用
+
+- 印前检查自写（`common/fengniao/prepress.py`）：出血、裁切线、分辨率
+- [ReportLab](https://www.reportlab.com/)（BSD）
+- [pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)：读回校验
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+<!-- tech:end -->
