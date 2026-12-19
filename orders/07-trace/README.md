@@ -59,3 +59,91 @@ Market-1501 等真实校园监控数据集按本题“不得使用真实监控�
 - 同款同色衣服（如校服、工装）的人会排在前面，需要人工 ✗ 排除；确认 1–2 张正确图片后再搜会明显变准。
 - 背对 / 正对镜头差别大、或被遮挡一半以上时相似度会下降，可把每机位候选数调到 5。
 - 合成图库与真实现场仍有差距；现场换图时按机位导入导师的图片即可。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/07-trace/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/07-trace/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`make_samples.py`、`store.py`；13 个 REST 接口，接口文档 `http://127.0.0.1:8007/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 07` → `http://127.0.0.1:8007/`；Docker：`docker compose up -d （未列入 compose，用 python run.py 07）` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 07` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
+| 测试 | `python -m pytest orders/07-trace/tests`（4 个用例）；`python orders/07-trace/backend/evaluate.py` 按验收标准自测 |
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `07`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 07`、macOS/Linux `./start.sh 07`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 07`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build （未列入 compose，用 python run.py 07）`，安全组放行 `8007` 端口后访问 `http://<服务器IP>:8007/`；日志 `docker compose logs -f （未列入 compose，用 python run.py 07）`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/07-trace/` 共 3 次提交（12-19 04:08 至 12-19 05:13，UTC 时间），完整记录 `git log -- orders/07-trace`。
+- **最近提交**：
+
+  - `7cbc2b2` 12-19 05:13　feat(07): 人与物跨摄像头轨迹溯源——ReID 外观检索 + 平面图轨迹
+  - `515becb` 12-19 05:09　feat(09): 一句话查抓拍图片——中文 CLIP + 衣着/包/车辆条件检索
+  - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 4 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/07-trace/
+├── backend/
+│   ├── app.py  # #07 人与物跨摄像头轨迹溯源 — http://127.0.0.1:8007/
+│   ├── engine.py  # #07 人与物跨摄像头轨迹溯源 — engine.
+│   ├── evaluate.py  # #07 self-test.
+│   ├── make_samples.py  # Build the 4-camera demo gallery from Pedestrian-1K (Simuleti
+│   └── store.py  # #07 local index: snapshots per camera, detected targets with
+├── frontend/
+│   └── index.html
+├── logs/
+│   └── 启动日志.log
+├── samples/  （241 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
+│   └── test_07.py  # #07: trajectory ordering, appearance-only similarity, store 
+├── README.md
+└── eval_results.json
+```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：Ultralytics YOLO11m（人和物检测），在本机 CPU 推理，不上传数据
+- 本机模型：优图 ReID 基线（OpenCV Zoo，行人外观向量，FP16 ONNX），在本机 CPU 推理，不上传数据
+- 本机模型：OpenAI CLIP ViT-B/32（物品外观向量，INT8 ONNX），在本机 CPU 推理，不上传数据
+
+**2. 技术来源、数据与许可**
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人和物（行李箱、背包、电动车等）检测
+- [优图 ReID 基线](https://github.com/opencv/opencv_zoo/tree/main/models/person_reid_youtureid)（OpenCV Zoo，Apache-2.0）：只用衣着外观，人头区域先涂掉
+- [OpenAI CLIP ViT-B/32](https://github.com/openai/CLIP)（MIT，本仓库 `tools/export_clip.py` 转 INT8 ONNX）：物品外观向量
+- [Simuletic Pedestrian-1K](https://huggingface.co/datasets/Simuletic/CCTV-Pedestrian-1K-Person-Attribute-Dataset)（CC BY-NC 4.0，合成 CCTV）：演示图库与端到端评测
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. 参考文献**
+
+1. Radford A. et al. Learning Transferable Visual Models From Natural Language Supervision. ICML 2021（CLIP）.
+2. OpenCV Zoo. Person ReID (Youtu ReID Baseline). https://github.com/opencv/opencv_zoo
+
+**4. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
+
+<!-- tech:end -->
