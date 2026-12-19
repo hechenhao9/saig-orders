@@ -76,7 +76,7 @@
 | 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/09-search/backend/app.py`；本题模块 `app.py`、`engine.py`、`evaluate.py`、`gallery.py`、`make_samples.py`；9 个 REST 接口，接口文档 `http://127.0.0.1:8009/docs` |
 | 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（问答与解析 `qwen3.8-flash`、长文写作 `qwen4-max`、看图 `qwen4-max`、画图 `qwen-image-2.0`、备用 `deepseek-v4.1-flash`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/09-search/backend/engine.py`；用途：问句理解；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
-| 运行 | `python run.py 09` → `http://127.0.0.1:8009/`；Docker：`docker compose up -d （未列入 compose，用 python run.py 09）` |
+| 运行 | `python run.py 09` → `http://127.0.0.1:8009/`；Docker：`docker compose up -d search09` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 09` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/09-search/tests`（10 个用例）；`python orders/09-search/backend/evaluate.py` 按验收标准自测 |
@@ -85,15 +85,16 @@
 
 1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `09`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
 2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 09`、macOS/Linux `./start.sh 09`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 09`。
-3. **云服务器 / 独立访问地址**：`docker compose up -d --build （未列入 compose，用 python run.py 09）`，安全组放行 `8009` 端口后访问 `http://<服务器IP>:8009/`；日志 `docker compose logs -f （未列入 compose，用 python run.py 09）`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build search09`，安全组放行 `8009` 端口后访问 `http://<服务器IP>:8009/`；日志 `docker compose logs -f search09`。
 4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
 5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 3 次提交（12-19 04:08 至 12-19 05:13，UTC 时间），完整记录 `git log -- orders/09-search`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/09-search/` 共 4 次提交（12-19 04:08 至 12-19 05:14，UTC 时间），完整记录 `git log -- orders/09-search`。
 - **最近提交**：
 
+  - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `7cbc2b2` 12-19 05:13　feat(07): 人与物跨摄像头轨迹溯源——ReID 外观检索 + 平面图轨迹
   - `515becb` 12-19 05:09　feat(09): 一句话查抓拍图片——中文 CLIP + 衣着/包/车辆条件检索
   - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
@@ -122,7 +123,8 @@ orders/09-search/
 │   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
 │   └── test_09.py  # #09: query parsing, colour naming, joint person conditions, 
 ├── README.md
-└── eval_results.json
+├── eval_results.json
+└── 一页说明.pdf
 ```
 
 ## AI 使用与引用声明

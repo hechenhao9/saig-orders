@@ -46,7 +46,7 @@ DB = {  # 不在产品线共用库里的题
     34: "`data/34/shifts.db`（人员、班次、打卡、结算，`shiftcore/store.py`）",
 }
 
-SERVICE = {1: "crowd01", 2: "traffic02", 3: "fall03", 5: "gather05", 6: "blade06", 10: "board10", 17: "shop17", 18: "shop18",
+SERVICE = {1: "crowd01", 2: "traffic02", 3: "fall03", 4: "fight04", 5: "gather05", 6: "blade06", 7: "trace07", 8: "cover08", 9: "search09", 10: "board10", 17: "shop17", 18: "shop18",
            19: "shop19", 20: "shop20", 21: "shop21", 22: "pattern22", 23: "guide23", 24: "event24", 25: "aigc25", 30: "shop30",
            31: "diag31", 32: "hotel32", 33: "capsule33", 34: "shifts34"}
 
