@@ -23,7 +23,7 @@ import o18_ledger as L  # noqa: E402
 import o18_parse as P  # noqa: E402
 import o18_llm  # noqa: E402
 
-if os.environ.get("PYTEST_CURRENT_TEST") is None:
+if "pytest" not in sys.modules:  # 自测时不下载
     asr.upgrade_in_background()
 
 router = APIRouter()
