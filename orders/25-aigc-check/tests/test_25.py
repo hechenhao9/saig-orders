@@ -171,3 +171,24 @@ def test_video_inspect_and_mark():
         r = video.inspect(td / "marked.mp4", engine)
         assert r["start_compliant"] and r["frames_with_mark"] == len(r["frames"])
         assert r["implicit"]["aigc"] == rec and r["conclusion"].startswith("双标识齐全")
+
+
+def test_fast_first_pass_gives_same_result_as_full_scale(monkeypatch):
+    """提速不改结论：初筛用较小的检测尺度，命中后按默认尺度重读；结果要和全程默认尺度逐项一致。"""
+    sample = [m for m in MAN if m["explicit"]][:4] + [m for m in MAN if not m["explicit"]][:4]
+    fast = [engine.detect_explicit(OWN / m["file"]) for m in sample]
+    monkeypatch.setattr(engine, "DET_SIDE_FAST", {"corner": engine.DET_SIDE_FULL, "strip": engine.DET_SIDE_FULL})
+    for m, a in zip(sample, fast):
+        b = engine.detect_explicit(OWN / m["file"])
+        assert a["verdict"] == b["verdict"], m["file"]
+        assert [(h["text"], h["region"], h["box"]) for h in a["hits"]] == [(h["text"], h["region"], h["box"]) for h in b["hits"]], m["file"]
+        assert engine.explicit_compliance(a) == engine.explicit_compliance(b), m["file"]
+
+
+def test_same_file_is_not_recognised_twice(client):
+    data = _png_bytes(photo(900, 600))
+    a = client.post("/api/inspect", files={"file": ("a.png", data, "image/png")}).json()
+    b = client.post("/api/inspect", files={"file": ("换了名字.png", data, "image/png")}).json()
+    assert b.get("cached") is True and b["name"] == "换了名字.png"
+    for k in ("file_id", "sha256", "explicit", "compliance", "implicit", "conclusion"):
+        assert a[k] == b[k], k

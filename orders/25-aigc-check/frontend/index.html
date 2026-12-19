@@ -177,15 +177,16 @@ $("#b-test").addEventListener("click", async () => {
   runFiles(files);
 });
 async function runFiles(files) {
-  let i = 0;
+  let i = 0, reused = 0;
   for (const f of files) {
     $("#prog").textContent = `正在检查 ${++i} / ${files.length}：${f.name}`;
     const fd = new FormData(); fd.append("file", f); fd.append("batch", BATCH);
     const r = await fetch("/api/inspect", { method: "POST", body: fd });
     if (!r.ok) { toast((await r.json()).detail || "检查失败"); continue; }
-    RESULTS.unshift(await r.json()); render();
+    const one = await r.json(); if (one.cached) reused++;
+    RESULTS.unshift(one); render();
   }
-  $("#prog").textContent = `完成 ${files.length} 张`;
+  $("#prog").textContent = `完成 ${files.length} 张` + (reused ? `（其中 ${reused} 张内容没变、之前检查过，直接取了结果）` : "");
 }
 function tagE(v) { return v === "有" ? `<span class="tag y">有</span>` : v === "疑似" ? `<span class="tag s">疑似</span>` : `<span class="tag n">无</span>`; }
 function conclClass(c) { return c.startsWith("双标识齐全") ? "ok" : c.startsWith("需整改") ? "bad" : "mid"; }
@@ -196,7 +197,7 @@ function render() {
     .map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
   $("#rows").innerHTML = RESULTS.map((r, k) => {
     const h = r.explicit.hits[0], rec = r.implicit.aigc;
-    return `<tr><td class="th"><img src="${r.thumb}" alt=""><div class="small">${esc(r.name)} · ${r.explicit.size.join("×")}${r.is_video ? ` · 视频 ${r.video.duration} 秒，抽 ${r.frames.length} 帧` : ""} · ${r.ms} ms</div></td>
+    return `<tr><td class="th"><img src="${r.thumb}" alt=""><div class="small">${esc(r.name)} · ${r.explicit.size.join("×")}${r.is_video ? ` · 视频 ${r.video.duration} 秒，抽 ${r.frames.length} 帧` : ""} · ${r.cached ? "已检查过，直接取结果" : r.ms + " ms"}</div></td>
       <td>${tagE(r.explicit.verdict)}<div class="small">${h ? `“${esc(h.text)}” · ${esc(h.region)}` : r.explicit.suspects[0] ? `仅见 “${esc(r.explicit.suspects[0].text)}”，请人工确认` : "四角、上下边和整图都未发现"}</div></td>
       <td>${r.compliance.items.length ? `<ul class="chk">${r.compliance.items.map((i) => `<li>${i.ok ? "✅" : "❌"} ${esc(i.rule)} ${i.detail ? `<span class="small">${esc(i.detail)}</span>` : ""}</li>`).join("")}</ul>` : `<span class="small">—</span>`}</td>
       <td>${r.implicit.has_implicit_mark ? `<span class="tag y">有</span>` : `<span class="tag n">无</span>`}<div class="small">${rec ? `生成方 ${esc(rec.ContentProducer)} · Label=${esc(rec.Label)}<br>${esc((r.implicit.channels || []).join("、"))}` : ""}${r.implicit.c2pa ? "<br>含 C2PA 内容凭证" : ""}${(r.implicit.external_signals || []).filter((x) => !x.includes("C2PA")).map((x) => "<br>" + esc(x)).join("")}</div></td>

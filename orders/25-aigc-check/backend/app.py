@@ -30,6 +30,7 @@ from registry import FIELDS, SOURCE_TYPES, Registry  # noqa: E402
 
 SAVES = HERE / "saves"
 UP, OUT, THUMB = SAVES / "uploads", SAVES / "out", SAVES / "thumbs"
+CACHE = SAVES / "inspect_cache"
 for d in (UP, OUT, THUMB):
     d.mkdir(parents=True, exist_ok=True)
 REG = Registry(SAVES / "registry.db")
@@ -143,6 +144,32 @@ def inspect_path(p: Path, name: str, fid: str) -> dict:
     }
 
 
+# 结果缓存的版本号：识别相关的代码有任何改动，旧缓存自动失效
+_REV = hashlib.sha256(b"".join(Path(m.__file__).read_bytes() for m in (engine, aigc, video))).hexdigest()[:10]
+
+
+def inspect_cached(p: Path, name: str, fid: str) -> dict:
+    """同一个文件不重复识别。fid 由文件内容的 SHA-256 得来，所以内容相同、识别代码没变时直接取上次的完整结果，
+    并在结果里标明 cached；内容或代码任何一个变了都会重新识别。"""
+    f = CACHE / f"{fid}.{_REV}.json"
+    if f.exists():
+        try:
+            r = json.loads(f.read_text("utf-8"))
+            _thumb(p)                                   # 缩略图被清理过就补上
+            return {**r, "name": name, "cached": True}
+        except (OSError, ValueError):
+            pass                                        # 缓存读不出来就当没有，重新识别
+    r = inspect_path(p, name, fid)
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = CACHE / f"{fid}.{_REV}.{threading.get_ident()}.part"
+        tmp.write_text(json.dumps(r, ensure_ascii=False), "utf-8")
+        tmp.replace(f)                                  # 写完再改名，不会留下半截缓存
+    except (OSError, TypeError, ValueError):
+        pass
+    return r
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "order": "25", "ocr": "RapidOCR (ONNX)", "registry_rows": len(REG.all())}
@@ -172,7 +199,7 @@ async def api_inspect(file: UploadFile = File(...), batch: str = Form("")):
         raise HTTPException(400, "空文件")
     fid, p = _store(data, file.filename or "upload.png")
     # 文字识别要 1–3 秒，放到线程池里跑：识别期间页面、缩略图和其他请求照常响应
-    r = await run_in_threadpool(inspect_path, p, file.filename or fid, fid)
+    r = await run_in_threadpool(inspect_cached, p, file.filename or fid, fid)
     hit = r["explicit"]["hits"][0]["ocr"] if r["explicit"]["hits"] else ""
     with _lock, _cdb() as c:
         c.execute("INSERT INTO checks(batch, ts, file_id, name, explicit, explicit_text, compliance, implicit, producer, c2pa, conclusion, ms)"
@@ -233,7 +260,7 @@ def api_mark(file_id: str = Form(...), text: str = Form("AI生成"), position: s
         raise HTTPException(404, "请先上传图片")
     if not engine.match_text(text) or not engine._AI.search(text) or not engine._GEN.search(text):
         raise HTTPException(400, "显式标识文字须同时包含“人工智能”或“AI”，以及“生成”或“合成”（GB 45438-2025 第 5.2 条）")
-    before = inspect_path(src, file_id, file_id)
+    before = inspect_cached(src, file_id, file_id)
     ext_sig = before["implicit"].get("external_signals") or []
     if ext_sig:  # 红线：重新保存会丢掉别人的内容凭证 / 生成参数 → 拒绝处理，原文件不动
         raise HTTPException(409, "该文件带有他人的隐式信息（" + "、".join(ext_sig) + "），重新保存会丢失这些信息。"

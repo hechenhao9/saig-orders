@@ -51,15 +51,41 @@ def _ocr():
     return RapidOCR()
 
 
-def ocr(img: Image.Image) -> list[dict[str, Any]]:
+# 文字检测的输入尺度。RapidOCR 默认把短边不足 736 的图放大到 736 再检测：角落小图被放大近 2 倍、
+# 上下两条窄长条带被放大 5 倍多，一张没有标识的图 7 个区域要算 1300 万像素，其中条带占六成。
+# 初筛改用较小的尺度（文字在检测输入里仍有 35 像素以上，足够检出），只有初筛读到标识的那个区域
+# 再按默认尺度重读一遍，用来量文字高度，所以合规判定和原来逐像素一致。
+DET_SIDE_FULL = 736
+DET_SIDE_FAST = {"corner": 384, "strip": 256}
+
+
+def _set_det_side(o, side: int) -> bool:
+    """调整检测前的缩放下限；库的内部结构变了就不调（返回 False，按默认尺度跑，结果不受影响）。"""
+    ok = False
+    for op in getattr(getattr(o, "text_detector", None), "preprocess_op", None) or []:
+        if hasattr(op, "limit_side_len"):
+            op.limit_side_len = side
+            ok = True
+    return ok
+
+
+def ocr(img: Image.Image, det_side: int = DET_SIDE_FULL) -> list[dict[str, Any]]:
     arr = np.asarray(img.convert("RGB"))[:, :, ::-1].copy()
     with _LOCK:
-        res, _ = _ocr()(arr)
+        o = _ocr()
+        _set_det_side(o, det_side)
+        res, _ = o(arr)
     out = []
     for box, text, conf in res or []:
         xs, ys = [p[0] for p in box], [p[1] for p in box]
         out.append({"text": str(text), "conf": float(conf), "box": [min(xs), min(ys), max(xs), max(ys)]})
     return out
+
+
+def _fast_side(name: str) -> int:
+    if name == "整图":
+        return DET_SIDE_FULL
+    return DET_SIDE_FAST["strip" if "条带" in name else "corner"]
 
 
 def _regions(img: Image.Image) -> list[tuple[str, tuple[int, int, int, int], float]]:
@@ -92,24 +118,38 @@ def detect_explicit(path_or_img, thorough: bool = False) -> dict[str, Any]:
     img = ImageOps.exif_transpose(img).convert("RGB")
     w, h = img.size
     hits, suspects, texts, scanned = [], [], [], []
-    for name, b, s in _regions(img):
-        crop = img.crop(b)
-        if s != 1.0:
-            crop = crop.resize((max(1, int(crop.width * s)), max(1, int(crop.height * s))), Image.LANCZOS)
-        scanned.append(name)
-        items = ocr(crop)
-        # also try the inverted image for light-on-dark small text when nothing was read
+    can_tune = any(hasattr(op, "limit_side_len") for op in getattr(getattr(_ocr(), "text_detector", None), "preprocess_op", None) or [])
+
+    def read(crop, name, b, s, side):
+        """识别一个区域，返回 (命中的标识, 疑似文字, 读到的各行)。坐标换算回原图像素。"""
+        items = ocr(crop, side)
         lines = [it["text"] for it in items]
         joined = " ".join(lines)
+        r_hits, r_sus = [], []
         for it in items + ([{"text": joined, "conf": 0.0, "box": None}] if len(items) > 1 else []):
             box = None
             if it["box"]:
                 x0, y0, x1, y1 = it["box"]
                 box = [round(b[0] + x0 / s), round(b[1] + y0 / s), round(b[0] + x1 / s), round(b[1] + y1 / s)]
             for m in match_text(it["text"]):
-                hits.append({**m, "region": name, "ocr": it["text"], "conf": round(it["conf"], 3), "box": box})
+                r_hits.append({**m, "region": name, "ocr": it["text"], "conf": round(it["conf"], 3), "box": box})
             if not match_text(it["text"]) and SUSPECT.search(it["text"]) and it["box"] and len(it["text"]) <= 12:
-                suspects.append({"text": it["text"], "region": name, "conf": round(it["conf"], 3), "box": box})
+                r_sus.append({"text": it["text"], "region": name, "conf": round(it["conf"], 3), "box": box})
+        return r_hits, r_sus, lines
+
+    for name, b, s in _regions(img):
+        crop = img.crop(b)
+        if s != 1.0:
+            crop = crop.resize((max(1, int(crop.width * s)), max(1, int(crop.height * s))), Image.LANCZOS)
+        scanned.append(name)
+        side = _fast_side(name) if can_tune else DET_SIDE_FULL
+        r_hits, r_sus, lines = read(crop, name, b, s, side)
+        if r_hits and side != DET_SIDE_FULL:        # 初筛读到了标识：按默认尺度重读这一个区域，用它量字高
+            full = read(crop, name, b, s, DET_SIDE_FULL)
+            if full[0]:
+                r_hits, r_sus, lines = full
+        hits += r_hits
+        suspects += r_sus
         for ln in lines:
             if ln not in texts:
                 texts.append(ln)
