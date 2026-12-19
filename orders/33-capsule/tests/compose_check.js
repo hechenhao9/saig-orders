@@ -1,5 +1,5 @@
 // node tests/compose_check.js < conversations.json  -> composer results + self-checks as JSON (used by pytest and evaluate.py)
-const C = require("../static/composer.js");
+const C = require("../frontend/composer.js");
 let raw = "";
 process.stdin.on("data", (d) => (raw += d));
 process.stdin.on("end", () => {

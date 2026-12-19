@@ -7,7 +7,6 @@
 import sys
 from pathlib import Path
 
-import numpy as np
 import torch
 import torch.nn as nn
 from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static

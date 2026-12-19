@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE.parents[1] / "common"))
 
 import numpy as np  # noqa: E402
-from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 
 from saig import density, vision  # noqa: E402
 

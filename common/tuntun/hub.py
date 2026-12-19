@@ -1004,7 +1004,7 @@ class Hub:
         s = self.students[sid]
         return {"protocol": protocol.PROTOCOL, "id": sid, "name": s["tuntun"], "persona": s["persona"], "building": s["building"],
                 "skills": s["rules"]["types"], "min_fee": s["rules"]["min_fee"], "external": s.get("external", False),
-                "endpoints": {"messages": "/a2a/messages", "inbox": f"/a2a/inbox", "card": f"/a2a/agents/{sid}/card"},
+                "endpoints": {"messages": "/a2a/messages", "inbox": "/a2a/inbox", "card": f"/a2a/agents/{sid}/card"},
                 "accepts": list(protocol.BODIES)}
 
     # ================================================================ 让虚拟同学发一单（演示时给手机上的你派单）

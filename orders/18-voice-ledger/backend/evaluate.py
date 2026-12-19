@@ -5,7 +5,6 @@
 """
 import json
 import sys
-import tempfile
 import time
 from datetime import date, timedelta
 from pathlib import Path

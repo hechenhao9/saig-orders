@@ -12,18 +12,17 @@ import json
 import os
 import socket
 import time
-import zlib
 from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import credit as creditmod
 from . import matching, parse, persona, privacy, protocol, world
 from .hub import DEMO, Hub
-from .ledger import STATES, LimitError, TRANSITIONS, EVENT_CN, state_svg
+from .ledger import STATES, TRANSITIONS, EVENT_CN, state_svg
 from .store import ROOT
 
 HERE = Path(__file__).resolve().parent
@@ -370,7 +369,6 @@ def create_app(hub: Hub | None = None) -> FastAPI:
             ids = [k for k, v in H.students.items() if not v.get("external")] if targets == "all" else targets.split(",")
             rows = []
             leaks = 0
-            asks = 0
             g = privacy.Guard()
             for sid in ids:
                 st = H.students[sid]

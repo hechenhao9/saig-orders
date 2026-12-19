@@ -123,6 +123,18 @@ SOURCES: dict[int, list[str]] = {
 }
 
 
+def llm_models() -> str:
+    """从 common/saig/llm.py 的 PROVIDERS["saig"] 读出默认模型，保证 README 与代码一致。"""
+    t = (ROOT / "common" / "saig" / "llm.py").read_text("utf-8")
+    m = re.search(r'"saig":\s*\{(.*?)\}', t, re.S)
+    kv = dict(re.findall(r'"(\w+)":\s*"([^"]*)"', m.group(1))) if m else {}
+    parts = [("问答与解析", "model"), ("长文写作", "write"), ("看图", "vision"), ("画图", "image"), ("备用", "fallback")]
+    return "、".join(f"{cn} `{kv[k]}`" for cn, k in parts if kv.get(k))
+
+
+LLM_MODELS = llm_models()
+
+
 SKIP = {"__pycache__", ".pytest_cache", "node_modules"}
 
 
@@ -260,23 +272,23 @@ def section(d: Path) -> str:
            f"| 前端 `frontend/` | 原生 HTML + CSS + JS，{len(pages)} 个页面（{page_where}：{'、'.join(pages)}），共用资源 {shared}、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |",
            f"| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/{d.name}/backend/app.py`" + (f"，共用引擎 `{eng_dir}/`" if line != "saig" else "")
            + (f"；本题模块 {'、'.join(f'`{m}`' for m in mods)}" if mods else "") + f"；{n_ep} 个 REST 接口，接口文档 `http://127.0.0.1:{port}/docs` |",
-           f"| 数据库 | SQLite" + ("（WAL 日志）" if line in ("tuntun", "shop", "fengniao") and num not in DB else "") + f"：{db} |"]
+           "| 数据库 | SQLite" + ("（WAL 日志）" if line in ("tuntun", "shop", "fengniao") and num not in DB else "") + f"：{db} |"]
     if files:
-        out.append(f"| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；"
+        out.append(f"| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（{LLM_MODELS}），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；"
                    f"调用位置 {'、'.join(f'`{f}`' for f in files)}" + (f"；用途：{'、'.join(purposes)}" if purposes else "")
                    + "；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |")
     else:
         out.append("| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |")
     out += [f"| 运行 | `python run.py {num:02d}` → `http://127.0.0.1:{port}/`；Docker：`docker compose up -d {svc}` |",
             f"| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py {num:02d}` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |",
-            f"| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |",
+            "| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |",
             f"| 测试 | `python -m pytest orders/{d.name}/tests`（{tests} 个用例）" + ("；`python orders/" + d.name + "/backend/evaluate.py` 按验收标准自测" if (be / "evaluate.py").exists() else "") + " |",
             ""]
     ai = ["## AI 使用与引用声明", "", "**1. 用到的 AI 模型与用途**", ""]
     for m in LOCAL_AI.get(num, []):
         ai.append(f"- 本机模型：{m}，在本机 CPU 推理，不上传数据")
     if files:
-        ai.append("- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)）"
+        ai.append(f"- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（{LLM_MODELS}，见 [docs/大模型接入.md](../../docs/大模型接入.md)）"
                    + (f"，本题用于：{'、'.join(purposes)}" if purposes else "") + "；事实、金额由本地数据校验，调用失败自动退回规则")
     if not LOCAL_AI.get(num) and not files:
         ai.append("- 本题不调用 AI 模型，结果全部由本地规则和算法给出")
@@ -292,7 +304,7 @@ def section(d: Path) -> str:
             f"1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `{num:02d}`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。",
             f"2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd {num:02d}`、macOS/Linux `./start.sh {num:02d}`（首次自动建虚拟环境并安装 `{req}`），之后 `python run.py {num:02d}`。",
             f"3. **云服务器 / 独立访问地址**：`docker compose up -d --build {svc}`，安全组放行 `{port}` 端口后访问 `http://<服务器IP>:{port}/`；日志 `docker compose logs -f {svc}`。",
-            f"4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。",
+            "4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。",
             f"5. **数据与备份**：{db.split('（')[0]} 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。", ""]
 
     paths = [f"orders/{d.name}"] + ([eng_dir] if line != "saig" else [])
@@ -302,7 +314,7 @@ def section(d: Path) -> str:
             ]
     if recent:
         out += ["- **最近提交**：", ""] + [f"  - `{h}` {t}　{m[:80]}" for h, t, m in (x.split("|", 2) for x in recent)] + [""]
-    out += [f"- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。",
+    out += ["- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。",
             f"- **质量保证**：`tests/` {tests} 个用例" + ("、`backend/evaluate.py` 按验收标准出实测数字" if (be / "evaluate.py").exists() else "")
             + "；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。", ""]
 

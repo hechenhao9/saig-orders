@@ -7,12 +7,9 @@
 from __future__ import annotations
 
 import hashlib
-import json
-import os
 import random
 import re
 import sys
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]

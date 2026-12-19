@@ -1,10 +1,8 @@
 """#24 自测：python -m pytest orders/24-event-planner/tests -q"""
 import json
-import os
 import runpy
 import sys
-import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -13,7 +11,7 @@ HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "common"), str(HERE)]
 
-from ep24 import notify, planner, render  # noqa: E402
+from ep24 import notify, planner  # noqa: E402
 from ep24.store import CST, Store, cst_ts  # noqa: E402
 
 DEMO = {"capacity": 3, "date": "2027-01-09", "start": "14:00", "offsets": [1440, 120], "purge_days": 7}
@@ -251,7 +249,6 @@ def test_banned_copy_blocks_publish(client):
 def test_poster_qr_decodes_to_signup_url(client, tmp_path):
     import cv2
     import numpy as np
-    from PIL import Image
 
     c, g = client
     A = c.post("/api/events", json={"input": {}}).json()

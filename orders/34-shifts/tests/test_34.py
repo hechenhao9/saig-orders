@@ -2,7 +2,7 @@
 import os
 import sys
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from fractions import Fraction
 from pathlib import Path
 
@@ -20,7 +20,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import app as appmod  # noqa: E402
 from shiftcore import data, payroll, solver, voice  # noqa: E402
-from shiftcore.store import Store, monday  # noqa: E402
 
 client = TestClient(appmod.app)
 

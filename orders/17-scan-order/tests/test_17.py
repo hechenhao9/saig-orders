@@ -92,7 +92,7 @@ def test_bad_input(client):
     assert client.post("/api/m/order", json={"table": "Z9", "items": [{"id": 1, "qty": 1}]}).status_code == 400
     assert client.post("/api/m/order", json={"table": "A1", "items": []}).status_code == 400
     assert client.post("/api/m/order", json={"table": "A1", "items": [{"id": 1, "qty": 99}]}).status_code == 400
-    assert client.post(f"/api/admin/menu/1", json={"price": 0}).status_code == 400
+    assert client.post("/api/admin/menu/1", json={"price": 0}).status_code == 400
 
 
 def test_member_hook_discount_and_events(client):

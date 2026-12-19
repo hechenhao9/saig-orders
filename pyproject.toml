@@ -1,0 +1,15 @@
+# 代码规范：ruff（pyflakes 错误 + 语法错误 + 导入排序由各文件自管）。CI 每次推送检查，本地运行：ruff check .
+[tool.ruff]
+line-length = 160
+target-version = "py310"
+extend-exclude = ["datasets", "models", "data", "orders/*/samples", "orders/*/output"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["F811"]   # pytest fixture 同名参数
+
+[tool.pytest.ini_options]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::PendingDeprecationWarning"]

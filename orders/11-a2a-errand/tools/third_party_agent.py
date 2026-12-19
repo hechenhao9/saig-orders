@@ -107,7 +107,7 @@ def main():
     msgs = [{k: v for k, v in m.items() if not k.startswith("_")} for m in t["messages"]]
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps({"task": tid, "state": t["state"], "escrow": t["escrow"], "messages": msgs}, ensure_ascii=False, indent=1), "utf-8")
-    st, w = call("GET", f"/api/escrow")
+    st, w = call("GET", "/api/escrow")
     print(f"[6] 结束：{t['state']}，共 {len(msgs)} 条消息 → {OUT.name}；小明豚余额 {w['wallets'].get(me)}；对账 {'通过' if w['reconcile']['ok'] else '失败'}")
     return 0 if t["state"] == "completed" else 1
 

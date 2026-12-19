@@ -2,7 +2,7 @@
 
     python orders/33-capsule/backend/evaluate.py
 
-成文用的是浏览器里同一份 static/composer.js（通过 Node 运行）。用时是按输入速度估算的：
+成文用的是浏览器里同一份 frontend/composer.js（通过 Node 运行）。用时是按输入速度估算的：
 读题 4 秒/题；打字 0.7 字/秒（手机拼音的常见速度），语音 3 字/秒 + 每次 3 秒起停；
 看信并核对 25 秒、配图 10 秒、设口令并确认 25 秒。
 """
@@ -22,7 +22,7 @@ FIXED = {"读信核对": 25, "配图": 10, "设口令并确认": 25}
 def main():
     node = core.find_node()
     if not node:
-        sys.exit("需要 Node（或已安装 Playwright 自带的 Node）来运行 static/composer.js")
+        sys.exit("需要 Node（或已安装 Playwright 自带的 Node）来运行 frontend/composer.js")
     convs = json.loads((HERE / "samples" / "conversations.json").read_text("utf-8"))
     out = subprocess.run([node, str(HERE / "tests" / "compose_check.js")], input=json.dumps(convs, ensure_ascii=False),
                          capture_output=True, text=True, encoding="utf-8", check=True)

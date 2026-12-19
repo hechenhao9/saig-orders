@@ -409,7 +409,7 @@ BADGE_JS = (Path(__file__).resolve().parent / "ai_badge.js")
 
 def install(app, order: str = "") -> None:
     """Add /api/ai/* routes and a small 'AI' pill to every HTML page of a FastAPI app."""
-    from fastapi import HTTPException, Request
+    from fastapi import HTTPException
     from fastapi.responses import JSONResponse, Response
 
     if getattr(app.state, "ai_installed", False):

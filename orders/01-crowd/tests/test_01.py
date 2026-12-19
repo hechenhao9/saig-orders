@@ -101,7 +101,7 @@ def test_sparse_counts_and_speed(warm):
 def test_dense_sample_within_10pct_and_under_1s(warm):
     m = json.loads((HERE / "samples" / "manifest.json").read_text("utf-8"))
     extra = {e["file"]: e for e in m.get("extra", [])}
-    if "sht/A_IMG_11.jpg" not in extra:
+    if "sht/A_IMG_11.jpg" not in extra or not (HERE / "samples" / "sht/A_IMG_11.jpg").exists():
         pytest.skip("run tools/get_eval_data.py + make_samples.py for dense samples")
     t = time.perf_counter()
     r = engine.analyze(Image.open(HERE / "samples" / "sht/A_IMG_11.jpg"), {"mode": "dense"})

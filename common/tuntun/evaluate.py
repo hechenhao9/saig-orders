@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-import random
 import sys
 import tempfile
 import time
@@ -16,7 +15,7 @@ os.environ.setdefault("TUNTUN_SIM_SPEED", "20")
 os.environ.setdefault("TUNTUN_LLM_TALK", "0")  # 批量自测不调大模型改写（每条协议消息都调会很慢），只测规则与协议
 
 from . import credit as creditmod  # noqa: E402
-from . import matching, parse, persona, privacy, protocol  # noqa: E402
+from . import persona, privacy, protocol  # noqa: E402
 from .diary import consistency_test, make_diary  # noqa: E402
 from .hub import Hub  # noqa: E402
 from .ledger import LimitError  # noqa: E402

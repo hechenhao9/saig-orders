@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import data, payroll, solver
-from .data import ACCOMMODATIONS, MODULE_BY_ID, MODULES, SAFETY, STATION_NAME, STATIONS
+from .data import ACCOMMODATIONS, MODULE_BY_ID, SAFETY, STATION_NAME, STATIONS
 
 ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_DB = ROOT / "data" / "34" / "shifts.db"

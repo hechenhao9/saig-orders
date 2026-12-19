@@ -26,7 +26,7 @@ from shop import db  # noqa: E402
 
 import o20_aigc as aigc  # noqa: E402
 import o20_copy as copymod  # noqa: E402
-from o20_layout import AI_BADGE, Doc  # noqa: E402
+from o20_layout import Doc  # noqa: E402
 
 ASSETS = HERE / "assets" / "ai"
 DPI = 300

@@ -250,7 +250,7 @@ def main() -> dict:
     unans = [r for r in qa_rows if r["unanswerable"]]
     js = js_answers(shops, QA)
     parity = None if js is None else sum(1 for r, j in zip(qa_rows, js) if r["answer"] == j) / len(js)
-    parse_rows, pok, fields = [], 0, 0
+    parse_rows, pok = [], 0
     for sents, exp in PARSE:
         d = engine.parse(sents)
         errs = check_parse(d, exp)

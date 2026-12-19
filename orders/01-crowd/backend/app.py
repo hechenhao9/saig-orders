@@ -32,7 +32,6 @@ def on_frame(name: str, img, ts: float):
     st = LIVE[name]
     r = engine.analyze(img, st["cfg"])
     feet = [vision.foot(b[:4]) for b in r["boxes"]]
-    line = st["cfg"].get("line") or []
     with LOCK:
         tracked = st["tracker"].update(feet)
         if st["lc"]:

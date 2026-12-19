@@ -13,7 +13,6 @@ import sys
 import tempfile
 import time
 from datetime import datetime, timedelta
-from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]

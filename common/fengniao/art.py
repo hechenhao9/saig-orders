@@ -5,11 +5,10 @@ them with final art by uploading over the same 物料编号; the size always fol
 """
 from __future__ import annotations
 
-import math
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from .fonts import fit, font
 
@@ -70,7 +69,6 @@ def background(w, h, c1, c2, style, seed=0) -> Image.Image:
     g = ImageDraw.Draw(img, "RGBA")
     m = min(w, h)
     rnd = random.Random(seed)
-    acc = c2 + (70,)
     if style in ("科技", "未来", "商务", "极简", "简约"):
         step = max(6, m // 18)
         for x in range(0, w, step):

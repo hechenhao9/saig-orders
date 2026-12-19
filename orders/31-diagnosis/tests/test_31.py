@@ -1,6 +1,5 @@
 """Acceptance self-checks for #31 (run: python -m pytest orders/31-diagnosis/tests -q)."""
 import io
-import itertools
 import json
 import os
 import random

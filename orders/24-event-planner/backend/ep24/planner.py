@@ -311,7 +311,7 @@ def copies(p: dict, stops: list[dict]) -> dict:
     wechat = "\n".join(body) + srcs + label
     moments = (f"【{p['title']}】{when}，{'黎黄陂路漫步 + 拓印明信片' if walk else p['theme']}，{p['capacity']} 个名额，{fee}。"
                f"扫码报名，满员可候补。报名信息仅用于本活动。（AI 辅助生成）")
-    xhs_title = (f"江岸周末｜黎黄陂路漫步+拓印明信片" if walk else f"江岸周末｜{p['title'][:12]}")[:20]
+    xhs_title = ("江岸周末｜黎黄陂路漫步+拓印明信片" if walk else f"江岸周末｜{p['title'][:12]}")[:20]
     xhs = ("\n".join([
         f"{d.month}月{d.day}日 周{WEEK[d.weekday()]} {p['start']} 江岸区",
         f"📍 {p['venue']}",

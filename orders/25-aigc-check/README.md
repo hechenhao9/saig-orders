@@ -76,7 +76,7 @@
 | 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/25-aigc-check/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
 | 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/25-aigc-check/backend/app.py`；本题模块 `app.py`、`cli.py`、`engine.py`、`evaluate.py`、`make_testset.py`、`registry.py`、`video.py`；13 个 REST 接口，接口文档 `http://127.0.0.1:8025/docs` |
 | 数据库 | SQLite：`saves/registry.db`（作品登记表）、`saves/checks.db`（自查记录） |
-| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/25-aigc-check/backend/app.py`；用途：看图合规复核；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
+| 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（问答与解析 `qwen3.8-flash`、长文写作 `qwen4-max`、看图 `qwen4-max`、画图 `qwen-image-2.0`、备用 `deepseek-v4.1-flash`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/25-aigc-check/backend/app.py`；用途：看图合规复核；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 25` → `http://127.0.0.1:8025/`；Docker：`docker compose up -d aigc25` |
 | 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 25` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
 | 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
@@ -92,15 +92,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/25-aigc-check/` 共 10 次提交（12-18 23:29 至 12-19 04:46，UTC 时间），完整记录 `git log -- orders/25-aigc-check`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/25-aigc-check/` 共 11 次提交（12-18 23:29 至 12-19 04:49，UTC 时间），完整记录 `git log -- orders/25-aigc-check`。
 - **最近提交**：
 
+  - `1fb0ee7` 12-19 04:49　手机页面：主题按钮与右下角 AI 状态条自动抬到底部标签栏、输入框之上，不再挡住「豚豚 / 日记 / 我的」和发送按钮；#24 扫码签到多策略解二维码（原图 /
   - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
   - `599735e` 12-19 04:25　每题真实启动日志 logs/启动日志.log（tools/capture_logs.py）；README 技术说明补部署、项目管理（本题提交记录）、完整文件目录
   - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
   - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
   - `c451c1f` 12-19 04:11　#21 AI 写回店提醒；#25 看图大模型合规复核
-  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 13 个用例、`backend/evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -138,7 +138,7 @@ orders/25-aigc-check/
 **1. 用到的 AI 模型与用途**
 
 - 本机模型：RapidOCR（PP-OCR 系列 ONNX 模型，显式标识文字识别），在本机 CPU 推理，不上传数据
-- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：看图合规复核；事实、金额由本地数据校验，调用失败自动退回规则
+- 云端大模型：比赛方统一接口 `https://llm.markyin.com/v1`（问答与解析 `qwen3.8-flash`、长文写作 `qwen4-max`、看图 `qwen4-max`、画图 `qwen-image-2.0`、备用 `deepseek-v4.1-flash`，见 [docs/大模型接入.md](../../docs/大模型接入.md)），本题用于：看图合规复核；事实、金额由本地数据校验，调用失败自动退回规则
 
 **2. 技术来源、数据与许可**
 

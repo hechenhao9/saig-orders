@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE / "backend"))
 
 from fastapi import Header, HTTPException, Request  # noqa: E402
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, Response  # noqa: E402
 from saig.server import make_app, run  # noqa: E402
 
 from ep24 import notify, planner, render  # noqa: E402

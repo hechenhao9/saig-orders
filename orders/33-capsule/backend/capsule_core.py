@@ -1,5 +1,5 @@
 """Pure helpers for #33: NDEF URL record bytes, the 'no new content' check for optional LLM polishing,
-and a finder for Node (used only by tests / evaluate.py to run the shared static/composer.js)."""
+and a finder for Node (used only by tests / evaluate.py to run the shared frontend/composer.js)."""
 from __future__ import annotations
 
 import os

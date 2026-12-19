@@ -133,8 +133,8 @@ def unsubscribe(token: str, channel: str):
         raise HTTPException(404)
     core.set_consent(token, ch, False)
     label = "全部提醒" if ch == "all" else f"「{ch}」提醒"
-    extra = (f'<button onclick="resub()">点错了，重新订阅</button>'
-             f'<p><a href="/m/member">打开我的会员页</a></p>')
+    extra = ('<button onclick="resub()">点错了，重新订阅</button>'
+             '<p><a href="/m/member">打开我的会员页</a></p>')
     return HTMLResponse(UNSUB_HTML.format(title="已退订", body=f"你已退订{label}，从现在起不会再收到。积分和优惠券照常保留。",
                                           extra=extra, shop=shop, tok=token, ch=ch))
 

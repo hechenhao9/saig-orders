@@ -1,7 +1,5 @@
 """Take the 5 key screenshots for #25. Starts its own temporary instance on port 8025.
 python tools/shot25.py [chromium-executable]"""
-import io
-import os
 import shutil
 import subprocess
 import sys
@@ -33,7 +31,6 @@ for _ in range(80):
         time.sleep(0.5)
 
 sys.path[:0] = [str(ROOT), str(ORDER)]
-from common.moyi import aigc  # noqa: E402
 
 import json  # noqa: E402
 

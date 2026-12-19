@@ -4,7 +4,6 @@
 下好以后重启程序就自动用大模型。国内网络访问 huggingface.co 不通时会自动换 hf-mirror.com 镜像。
 用法：python orders/18-voice-ledger/backend/get_asr_large.py
 """
-import hashlib
 import sys
 import urllib.request
 from pathlib import Path

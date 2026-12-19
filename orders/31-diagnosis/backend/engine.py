@@ -13,7 +13,8 @@ import re
 import time
 
 import guard
-from catalog import (DATA, DEFAULT_SETTINGS, FLOWS, INDUSTRIES, PAIN_ORDER, PAINS, ROLES, TEMPLATE_BY_ID,
+from catalog import (DATA, DEFAULT_SETTINGS, FLOWS, INDUSTRIES, PAIN_ORDER, PAINS, ROLES,
+                     TEMPLATE_BY_ID,  # noqa: F401  供 app.py 与测试通过 engine.TEMPLATE_BY_ID 使用
                      TEMPLATES)
 
 # ---------------------------------------------------------------- 问题定义
@@ -640,7 +641,7 @@ def build_report(answers: dict, settings: dict | None = None, meta: dict | None 
     if b == "unknown":
         bnote = f"您尚未确定预算。建议先做试点 1（{_money(recs[0]['price']['total_lo'])}–{_money(recs[0]['price']['total_hi'])}），试点验证后再决定后续两个。"
     else:
-        lo, hi = BUDGET_LO[b], BUDGET_HI[b]
+        hi = BUDGET_HI[b]
         f = recs[0]["price"]
         fit1 = "在预算范围内" if f["total_hi"] <= hi else "上限超出预算，可缩小试点范围或分两期" if f["total_lo"] <= hi else "超出预算，建议缩小范围"
         fitall = "三个合计在预算范围内" if all_hi <= hi else "三个合计超出首期预算，建议分期：先做试点 1，其余视试点结果再定"

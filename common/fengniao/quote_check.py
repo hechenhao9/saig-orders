@@ -15,7 +15,7 @@ import io
 import random
 import re
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.comments import Comment
@@ -593,7 +593,6 @@ def check(sheet: Sheet, points: list[dict] | None = None, prices: dict | None = 
         label_fn(prim_exp)
         return cands, prim_exp
 
-    base = prim
     if "mgmt" in F:
         f = F["mgmt"]
         if "rate" in f and f["rate"] != mgmt_rate:

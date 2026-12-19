@@ -298,7 +298,7 @@ class Store:
             if r["status"] == "cancelled":
                 return {"ok": False, "msg": "该报名已取消", **base}
             if r["status"] == "waitlist":
-                return {"ok": False, "msg": f"该报名者仍在候补，请在名额有空缺时现场递补", **base}
+                return {"ok": False, "msg": "该报名者仍在候补，请在名额有空缺时现场递补", **base}
             if r["checkin_ts"]:
                 return {"ok": True, "already": True, "msg": f"已于 {fmt(r['checkin_ts'], '%H:%M')} 签到过", **base}
             c.execute("UPDATE regs SET checkin_ts=? WHERE id=?", (now, r["id"]))

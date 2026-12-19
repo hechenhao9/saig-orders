@@ -107,7 +107,7 @@ def detect_plan(img_bytes: bytes, width_mm: float | None = None) -> dict:
     wall_ids = [i for i in range(1, n) if not column_like(i) and max(stats[i, 2], stats[i, 3]) > 0.02 * longest]
     wall = np.isin(lab, wall_ids).astype(np.uint8)
     ys_, xs_ = np.where(wall > 0)
-    x, y, w, h = xs_.min(), ys_.min(), xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
+    w, h = xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
     # seal door openings with a closing as wide as a quarter of the short side, then the room is the
     # enclosed white region containing the centre
     K = max(15, int(min(w, h) * 0.25)) | 1

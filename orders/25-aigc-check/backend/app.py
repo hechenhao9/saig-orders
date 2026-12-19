@@ -121,7 +121,6 @@ def inspect_path(p: Path, name: str, fid: str) -> dict:
     comp = engine.explicit_compliance(det)
     imp = aigc.read_any(p)
     c2pa = any("C2PA" in s for s in imp.get("external_signals", []))
-    rec = imp.get("aigc") or {}
     gaps = []
     if det["verdict"] != "有":
         gaps.append("缺显式标识" if det["verdict"] == "无" else "显式标识存疑（请人工确认）")

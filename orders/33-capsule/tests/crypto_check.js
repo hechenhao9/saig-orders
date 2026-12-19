@@ -1,5 +1,5 @@
 // node tests/crypto_check.js -> JSON report; JS fallback must match Node's WebCrypto byte for byte
-const SC = require("../static/sealcrypto.js");
+const SC = require("../frontend/sealcrypto.js");
 const { webcrypto } = require("crypto");
 (async () => {
   const r = {};
