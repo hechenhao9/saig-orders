@@ -61,3 +61,84 @@
 - 本题按要求只处理图片，不看视频里的动作快慢；单张静止画面里“挥拳”和“舞蹈动作”有时确实难分，所以要求连续 2 张都超过阈值才提示。
 - 训练用的冲突画面是合成 CCTV 和 AI 生成图，与真实现场的光线、角度有差距（见上面的跨域检验）；上线前应该用现场自拍的模拟画面（当事人同意）批量上传重新统计，并把新图加入训练。
 - 人很小（远景）或互相遮挡严重时，容易漏提示。
+
+<!-- tech:start -->
+
+## 技术说明
+
+> 本节由 `tools/make_tech.py` 从代码自动统计生成。全站架构见 [docs/技术架构.md](../../docs/技术架构.md)，部署见 [docs/部署说明.md](../../docs/部署说明.md)。
+
+| 层 | 实现 |
+|---|---|
+| 前端 `frontend/` | 原生 HTML + CSS + JS，1 个页面（`orders/04-fight/frontend/`：index.html），共用资源 `common/static/`（saig.css、theme.js）、`common/ui/`（明暗主题、手机适配）。**页面只通过 `fetch('/api/…')` 调后端 JSON 接口，不直连数据库** |
+| 后端 `backend/` | Python 3.12 · FastAPI · Uvicorn；入口 `orders/04-fight/backend/app.py`；本题模块 `app.py`、`engine.py`、`make_samples.py`、`train_still.py`；4 个 REST 接口，接口文档 `http://127.0.0.1:8004/docs` |
+| 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
+| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
+| 运行 | `python run.py 04` → `http://127.0.0.1:8004/`；Docker：`docker compose up -d fight04` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 04` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
+| 测试 | `python -m pytest orders/04-fight/tests`（5 个用例） |
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `04`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 04`、macOS/Linux `./start.sh 04`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 04`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build fight04`，安全组放行 `8004` 端口后访问 `http://<服务器IP>:8004/`；日志 `docker compose logs -f fight04`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/04-fight/` 共 1 次提交（12-19 05:30 至 12-19 05:30，UTC 时间），完整记录 `git log -- orders/04-fight`。
+- **最近提交**：
+
+  - `ac7453d` 12-19 05:30　feat(04): 打架斗殴（激烈肢体冲突）识别——单张判别 + 连续抓拍确认
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 5 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/04-fight/
+├── backend/
+│   ├── app.py  # #04 打架斗殴（激烈肢体冲突）识别 — http://127.0.0.1:8004/
+│   ├── engine.py  # #04 打架斗殴识别 — engine.
+│   ├── make_samples.py  # Build #04 samples/: example stills + demo sequences (samples
+│   └── train_still.py  # Train and cross-validate the #04 still-image conflict model 
+├── frontend/
+│   └── index.html
+├── samples/  （82 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── tests/
+│   ├── conftest.py  # 让测试能直接导入本题后端模块（orders/<题>/backend/）。
+│   └── test_04.py  # #04: per-still contract, series logic (2 consecutive, one pr
+├── README.md
+├── eval_results.json
+└── fight_model.json
+```
+
+## AI 使用与引用声明
+
+**1. 用到的 AI 模型与用途**
+
+- 本机模型：Ultralytics YOLO11（人体检测），在本机 CPU 推理，不上传数据
+- 本机模型：OpenAI CLIP ViT-B/32，在本机 CPU 推理，不上传数据
+
+**2. 技术来源、数据与许可**
+
+- [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics)（[文档](https://docs.ultralytics.com/models/yolo11/)，AGPL-3.0）：人体检测（YOLO11n）与头部定位（YOLO11s-pose）
+- [OpenAI CLIP ViT-B/32](https://github.com/openai/CLIP)（MIT，本仓库 `tools/export_clip.py` 转 INT8 ONNX）：画面与人物互动区域向量
+- [Simuletic](https://huggingface.co/Simuletic) CCTV Aggressive Poses（CC BY 4.0，合成 CCTV）：冲突画面训练与示例
+- [HMDB51](https://serre-lab.clps.brown.edu/resource/hmdb-a-large-human-motion-database/)（CC BY 4.0，电影和网络视频，不是监控）：拥抱、亲吻、握手、击剑、翻跟头等难例反例
+- [SD-Turbo](https://huggingface.co/stabilityai/sd-turbo)（Stability AI 非商业研究许可）：第二种来源的测试/训练图，每张标“AI生成”
+- [COCO 2017](https://cocodataset.org/)（CC BY 4.0）：多人照片反例
+- 未使用 RWF-2000 等真实监控数据
+- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+**3. AI 辅助开发声明**
+
+本题在开发中使用 AI 编程助手 **Claude Code（Anthropic Claude 模型）** 辅助完成需求拆解、代码编写、测试用例与文档；参赛者负责需求确认、方案取舍、验收与现场演示。所有代码都在本仓库公开，经 `tests/` 自动化测试和按验收标准的自测脚本验证，实测数字可按 README 中的命令复跑。参考其他选手作品时：带 MIT 许可证的仓库保留许可证并注明出处，无许可证的只借鉴思路、不复制代码。
+
+<!-- tech:end -->
