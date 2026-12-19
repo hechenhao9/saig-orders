@@ -38,7 +38,7 @@ DAYS = "一二三四五六日"
 
 
 def _db():
-    c = sqlite3.connect(DATA / "cover08.db", check_same_thread=False)
+    c = sqlite3.connect(DATA / "cover08.db", timeout=10)
     c.row_factory = sqlite3.Row
     c.executescript("""CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS candidates(id INTEGER PRIMARY KEY, camera TEXT, ts REAL, kind TEXT, hist TEXT, p REAL);
@@ -46,7 +46,28 @@ def _db():
     return c
 
 
-C = _db()
+class _PerThreadDb:
+    """每个线程一个连接：sqlite3 连接不能被线程池里的多个请求同时使用。用法和连接对象一样（C.execute / C.commit）。"""
+
+    _local = threading.local()
+
+    def _con(self) -> sqlite3.Connection:
+        c = getattr(self._local, "con", None)
+        if c is None:
+            c = self._local.con = _db()
+        return c
+
+    def __getattr__(self, name):
+        return getattr(self._con(), name)
+
+    def __enter__(self):
+        return self._con().__enter__()
+
+    def __exit__(self, *exc):
+        return self._con().__exit__(*exc)
+
+
+C = _PerThreadDb()
 
 
 def settings() -> dict:

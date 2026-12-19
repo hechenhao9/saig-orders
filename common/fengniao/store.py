@@ -22,7 +22,8 @@ DATA = catalog.DATA
 PROJ = DATA / "projects"
 DB_PATH = DATA / "fengniao.db"
 _lock = threading.Lock()
-_con: sqlite3.Connection | None = None
+_local = threading.local()          # 每个线程一个连接：FastAPI 线程池并发读图时互不干扰
+_ready = False
 
 SCHEMA = """
 create table if not exists projects(
@@ -35,19 +36,28 @@ create index if not exists project_log_pid on project_log(pid, at);
 """
 
 
+def _connect() -> sqlite3.Connection:
+    c = sqlite3.connect(DB_PATH, isolation_level=None, timeout=10)
+    c.row_factory = sqlite3.Row
+    c.execute("pragma journal_mode=wal")
+    return c
+
+
 def db() -> sqlite3.Connection:
-    global _con
-    if _con is None:
+    """当前线程自己的连接。sqlite3 的连接对象不能被多个线程同时使用（会报 InterfaceError 或读到半条数据），
+    所以不共用；WAL 模式下多个连接可以同时读，写入仍由 _lock 串行。建表和旧数据导入全进程只做一次。"""
+    global _ready
+    c = getattr(_local, "con", None)
+    if c is None:
+        DATA.mkdir(parents=True, exist_ok=True)
+        c = _local.con = _connect()
+    if not _ready:
         with _lock:
-            if _con is None:
-                DATA.mkdir(parents=True, exist_ok=True)
-                c = sqlite3.connect(DB_PATH, check_same_thread=False, isolation_level=None, timeout=10)
-                c.row_factory = sqlite3.Row
-                c.execute("pragma journal_mode=wal")
+            if not _ready:
                 c.executescript(SCHEMA)
-                _con = c
                 _import_legacy_json(c)
-    return _con
+                _ready = True
+    return c
 
 
 def _import_legacy_json(c: sqlite3.Connection) -> None:

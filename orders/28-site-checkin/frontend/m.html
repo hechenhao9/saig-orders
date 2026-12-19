@@ -146,6 +146,7 @@ async function showResult(d) {
   $('#res').innerHTML = `<div class="card result v-${d.verdict}">
       <div class="big">${good ? '✓ ' : d.verdict === '请重拍' ? '↻ ' : '✗ '}${d.verdict}</div>
       <div>${esc(d.message)}</div>
+      ${d.ai_pending && !d.ai ? `<div class="meta">🤖 AI 正在看图复核，意见稍后补到这条记录里，不影响本次打卡结论</div>` : ''}
       ${d.ai ? `<div class="meta">🤖 AI 看图复核（${esc(d.ai.model)}）：${esc(d.ai.summary || '')}${d.ai.issues && d.ai.issues !== '无' ? '；问题：' + esc(d.ai.issues) : ''}</div>` : ''}
       <div class="meta">点位状态：<span class="pill s-${d.status}">${d.status}</span> · ${d.time}</div>
       <img src="${d.marked || d.photo}" alt="打卡照片"></div>

@@ -75,17 +75,44 @@ function readForm() {
     start: $("#f-start").value, minutes: $("#f-min").value, fee: $("#f-fee").value, venue: $("#f-venue").value, venue_fee: $("#f-vfee").value,
     purge_days: $("#f-purge").value, offsets: [...document.querySelectorAll("input[name=off]:checked")].map((x) => Number(x.value)) };
 }
-async function genPlan() {
+// 策划案先出本地规则版（不到 1 秒），大模型在后台润色宣传文案；润色好以后只替换主办方没有改过的那几段，
+// 已经手改的保留原样。再点一次「生成」或已经发布，迟到的结果直接丢弃。
+let PLAN_SEQ = 0;
+async function polishPlan(form, seq) {
+  const fresh = () => seq === PLAN_SEQ && $("#ai-polish");
+  const before = {}; document.querySelectorAll("textarea[data-k]").forEach((t) => (before[t.dataset.k] = t.value));
   try {
-    DRAFT = await api("/api/plan", { body: readForm() });
+    const r = await api("/api/plan", { body: { ...form, ai: true } });
     window.dispatchEvent(new Event("ai-called"));
+    if (!fresh()) return;
+    if (!r.ai || !r.ai.rewritten.length) { $("#ai-polish").textContent = "大模型这次没有可用的润色结果，已保留规则稿。"; return; }
+    let kept = 0;
+    document.querySelectorAll("textarea[data-k]").forEach((t) => {
+      const k = t.dataset.k;
+      if (!r.ai.rewritten.includes(k)) return;
+      if (t.value !== before[k]) { kept++; return; }          // 主办方已经改过：不覆盖
+      t.value = DRAFT.copy[k] = r.copy[k]; t.dispatchEvent(new Event("input"));
+    });
+    DRAFT.ai = r.ai;
+    $("#ai-polish").textContent = `宣传文案已由大模型 ${r.ai.model} 润色，时间地点名额等已按规则稿核对` + (kept ? `；你改过的 ${kept} 段保持原样。` : "。");
+  } catch (e) { if (fresh()) $("#ai-polish").textContent = "大模型润色没有成功，已保留规则稿，不影响发布。"; }
+}
+async function genPlan() {
+  const form = readForm(), seq = ++PLAN_SEQ;
+  let aiOn = false;
+  try {
+    DRAFT = await api("/api/plan", { body: { ...form, ai: false } });
+    aiOn = !!(await api("/api/ai/status").catch(() => ({}))).enabled;
   } catch (e) { return toast(e.message); }
-  $("#draft").innerHTML = `<div class="note">以下为<b>AI 生成</b>的策划案初稿（<span class="aigc">AI生成</span>${DRAFT.ai ? "，宣传文案由大模型 " + esc(DRAFT.ai.model) + " 改写，时间地点名额等已按规则稿核对" : ""}），发布前请人工核对史实、出处与报价；文案可直接修改，修改后会重新检查广告法极限用语。</div>
+  if (seq !== PLAN_SEQ) return;
+  $("#draft").innerHTML = `<div class="note">以下为<b>AI 生成</b>的策划案初稿（<span class="aigc">AI生成</span>${DRAFT.ai ? "，宣传文案由大模型 " + esc(DRAFT.ai.model) + " 改写，时间地点名额等已按规则稿核对" : ""}），发布前请人工核对史实、出处与报价；文案可直接修改，修改后会重新检查广告法极限用语。</div><div class="note" id="ai-polish" aria-live="polite">${aiOn ? "大模型正在润色宣传文案…下面是规则稿，可以先看先改。" : ""}</div>
     ${planHTML(DRAFT)}${copyEditor(DRAFT.copy, true)}
     <div class="card row" style="justify-content:space-between"><div class="muted">发布后：生成带报名二维码的海报，开放报名，按设定时点自动提醒。</div>
     <button class="primary" id="btn-pub" style="padding:11px 22px">确认发布并开放报名</button></div>`;
   bindCopyEditor();
+  if (aiOn) polishPlan(form, seq);
   $("#btn-pub").onclick = async () => {
+    PLAN_SEQ++;                                   // 发布后不再接收迟到的润色结果
     const copy = {}; document.querySelectorAll("textarea[data-k]").forEach((t) => (copy[t.dataset.k] = t.value));
     try {
       const r = await api("/api/events", { body: { plan: DRAFT, copy } });

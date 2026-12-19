@@ -139,11 +139,37 @@ async function select(id, opts = {}) {
   await draft();
 }
 function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
-async function draft(llm) {
-  const d = await api(`/api/admin/reviews/${SEL.id}/draft`, {tone: TONE, seed: SEED, use_llm: llm === undefined ? !!(STATS && STATS.llm) : !!llm});
-  $('#reply').value = d.text; showCheck(d.check, d.engine);
+// 草稿：本地草稿立即给出，大模型草稿在后台写。迟到的结果只有在「仍是最后一次请求、还是同一条评价、店主没有改过」时才填入，
+// 否则保留店主的内容；等待和结果都有一行状态提示。
+let DRAFT_SEQ = 0;
+function draftStatus(text) {
+  let n = $('#draft-status');
+  if (!n && $('#chk')) { n = document.createElement('div'); n.id = 'draft-status'; n.className = 'note'; n.setAttribute('aria-live', 'polite'); $('#chk').after(n); }
+  if (n) n.textContent = text || '';
 }
-async function check() { const c = await api(`/api/admin/reviews/${SEL.id}/check`, {text: $('#reply').value}); showCheck(c); }
+async function draft(llm) {
+  const seq = ++DRAFT_SEQ, id = SEL.id;
+  const wantLlm = llm === undefined ? !!(STATS && STATS.llm) : !!llm;
+  const fresh = () => seq === DRAFT_SEQ && SEL && SEL.id === id && $('#reply');
+  const url = `/api/admin/reviews/${id}/draft`;
+  draftStatus('');
+  const local = await api(url, {tone: TONE, seed: SEED, use_llm: false});
+  if (!fresh()) return;
+  $('#reply').value = local.text; showCheck(local.check, local.engine);
+  if (!wantLlm) return;
+  draftStatus('AI 正在写草稿…上面是本地草稿，可以先改先用');
+  try {
+    const d = await api(url, {tone: TONE, seed: SEED, use_llm: true});
+    if (!fresh()) return;
+    if ($('#reply').value !== local.text) { draftStatus('AI 草稿已写好。你已经改过内容，没有覆盖；想看 AI 版可以点「AI 重写」'); return; }
+    $('#reply').value = d.text; showCheck(d.check, d.engine); draftStatus('');
+  } catch (e) { if (fresh()) draftStatus('AI 草稿这次没写成，已保留本地草稿'); }
+}
+async function check() {
+  const id = SEL.id, text = $('#reply').value;
+  const c = await api(`/api/admin/reviews/${id}/check`, {text});
+  if (SEL && SEL.id === id && $('#reply') && $('#reply').value === text) showCheck(c);   // 只显示当前这条、当前这版文字的检查结果
+}
 function showCheck(c, engine) {
   $('#chk').innerHTML = ((c.rules || []).length ? `<div class="no">✗ 违反平台规则，不能发：${esc(c.rules.join('、'))}</div>` : '<div class="ok">✓ 没有诱导好评、返现、引导加微信、要求删评</div>') + (c.privacy.length ? `<div class="no">✗ 有顾客信息，不能发：${esc(c.privacy.join('、'))}</div>` : '<div class="ok">✓ 没有顾客昵称、电话、地址、订单号</div>') +
     (c.style.length ? `<div class="no">△ ${esc(c.style.join('；'))}</div>` : '<div class="ok">✓ 回应了顾客说的具体内容，没有套话和极限词</div>') + (engine ? `<div class="note">草稿来源：${engine}，可以直接改</div>` : '');

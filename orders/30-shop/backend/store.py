@@ -16,7 +16,7 @@ _LOCK = threading.Lock()
 
 def _conn() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DATA / "shop.db", check_same_thread=False)
+    c = sqlite3.connect(DATA / "shop.db", timeout=10)
     c.row_factory = sqlite3.Row
     c.executescript("""
     CREATE TABLE IF NOT EXISTS shops(id TEXT PRIMARY KEY, data TEXT, created REAL, published REAL,
@@ -29,20 +29,21 @@ def _conn() -> sqlite3.Connection:
     return c
 
 
-_DB = None
+_local = threading.local()
+_GEN = 0
 
 
 def db() -> sqlite3.Connection:
-    global _DB
-    if _DB is None:
-        _DB = _conn()
-    return _DB
+    """每个线程一个连接：sqlite3 连接不能被线程池里的多个请求同时使用。"""
+    if getattr(_local, "gen", None) != _GEN:          # 首次使用，或测试里换了数据目录
+        _local.con, _local.gen = _conn(), _GEN
+    return _local.con
 
 
 def reset_for_tests(path: Path) -> None:
-    global _DB, DATA
+    global _GEN, DATA
     DATA = Path(path)
-    _DB = None
+    _GEN += 1
 
 
 def slugify(name: str) -> str:

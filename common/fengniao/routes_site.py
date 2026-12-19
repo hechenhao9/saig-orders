@@ -1,7 +1,6 @@
 """#28 施工进度和现场验收打卡 — API. Photos stay in data/fengniao/projects/<pid>/photos; phones need the
 project's site token (from the QR code); the desktop on this machine needs none."""
 from __future__ import annotations
-import asyncio
 
 import io
 import os
@@ -195,9 +194,10 @@ async def checkin(pid: str, request: Request, code: str = Form(...), worker: str
     if res.get("quad"):
         site_check.watermark(site_check.annotate(bgr, res), lines).save(d / f"{cid}_m.jpg", quality=85)
         marked = f"{cid}_m.jpg"
-    ai = await asyncio.to_thread(_ai_review, wm, q, own[0] if own else "", res)
+    # 本地核验结论先保存、先返回（工人不用等）；大模型看图复核放后台线程，写好后补进这条记录
+    pending = _vision_on()
     rec = {"id": cid, "code": code, "ts": ts, "worker": worker, "verdict": res["verdict"], "message": res["message"],
-           "ai": ai,
+           "ai": None, "ai_pending": pending,
            "kind": res["kind"], "photo": f"{cid}.jpg", "thumb": f"{cid}_t.jpg", "marked": marked,
            "detail": {x: res.get(x) for x in ("quality", "compare", "ms") if res.get(x) is not None}
            | ({"other": res["other"]["label"]} if res.get("other") else {})}
@@ -205,8 +205,38 @@ async def checkin(pid: str, request: Request, code: str = Form(...), worker: str
         p = store.load(pid)
         p.setdefault("checkins", []).append(rec)
         store.save(p)
+    if pending:
+        threading.Thread(target=_ai_review_later, args=(pid, cid, wm, q, own[0] if own else "", res), daemon=True).start()
     st = site_check.point_status(p, code)
-    return {**_checkin_view(pid, rec, k), "status": st["status"], "reason": st["reason"]}
+    return {**_checkin_view(pid, rec, k), "ai_pending": pending, "status": st["status"], "reason": st["reason"]}
+
+
+def _vision_on() -> bool:
+    try:
+        import sys as _s
+        _s.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from saig import llm
+        return bool(llm.vision_enabled())
+    except Exception:  # noqa: BLE001  没有大模型模块时只用本地核验
+        return False
+
+
+def _ai_review_later(pid: str, cid: str, img, q: dict, design: str, res: dict) -> None:
+    """后台线程：大模型看图意见写回对应的打卡记录；失败或超时只是不补意见，本地结论不受影响。"""
+    try:
+        ai = _ai_review(img, q, design, res)
+    except Exception:  # noqa: BLE001
+        ai = None
+    with _lock:
+        try:
+            p = store.load(pid)
+        except KeyError:
+            return
+        for r in p.get("checkins", []):
+            if r.get("id") == cid:
+                r["ai"], r["ai_pending"] = ai, False
+                store.save(p, "AI 看图复核")
+                break
 
 
 @router.get("/api/site/{pid}/photo/{name}")
