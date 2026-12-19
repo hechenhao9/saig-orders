@@ -1,6 +1,7 @@
 """#28 施工进度和现场验收打卡 — API. Photos stay in data/fengniao/projects/<pid>/photos; phones need the
 project's site token (from the QR code); the desktop on this machine needs none."""
 from __future__ import annotations
+import asyncio
 
 import io
 import os
@@ -72,7 +73,7 @@ def _checkin_view(pid, c, k=""):
     return {**{x: c[x] for x in ("id", "code", "ts", "worker", "verdict", "message", "kind")},
             "time": _fmt(c["ts"]), "photo": f"/api/site/{pid}/photo/{c['photo']}{q}",
             "marked": f"/api/site/{pid}/photo/{c['marked']}{q}" if c.get("marked") else "",
-            "thumb": f"/api/site/{pid}/photo/{c['thumb']}{q}", "detail": c.get("detail", {})}
+            "thumb": f"/api/site/{pid}/photo/{c['thumb']}{q}", "detail": c.get("detail", {}), "ai": c.get("ai")}
 
 
 @router.get("/api/site/{pid}/state")
@@ -135,6 +136,33 @@ def ref(pid: str, code: str, request: Request, k: str = ""):
     return FileResponse(cache)
 
 
+def _ai_review(img, q: dict, design: str, res: dict) -> dict | None:
+    """看图大模型做第二意见：照片里这个点位装上了没有、和设计要求是否一致、有没有明显问题。
+
+    结论以图像比对规则为准（判定可复现）；大模型意见写在打卡记录里供负责人参考，规则判「已存档」的无印刷点位尤其有用。
+    """
+    import io as _io
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from saig import llm
+    if not llm.vision_enabled():
+        return None
+    im = img.copy()
+    im.thumbnail((1024, 1024))
+    buf = _io.BytesIO()
+    im.convert("RGB").save(buf, "JPEG", quality=85)
+    prompt = (f"这是活动布置施工现场的验收打卡照片。点位：{q.get('name', '')}（{q.get('zone', '')}）。"
+              + (f"应安装的物料：{design}。" if design else "")
+              + f"图像比对系统的结论是：{res.get('message', '')}。请你看图给第二意见，只输出 JSON："
+              '{"installed": "是/否/看不清", "matches": "一致/不一致/无法判断", "issues": "看到的问题（破损、歪斜、遮挡、褶皱、安全隐患等），没有写无", '
+              '"summary": "一句话结论，30字内"}')
+    out = llm.vision(prompt, buf.getvalue(), "image/jpeg", order="28", purpose="现场照片复核")
+    data = llm.parse_json(out)
+    if not isinstance(data, dict):
+        return {"model": llm.status()["vision_model"], "summary": (out or "")[:80]} if out else None
+    return {"model": llm.status()["vision_model"], **{k: str(data.get(k, ""))[:120] for k in ("installed", "matches", "issues", "summary")}}
+
+
 @router.post("/api/site/{pid}/checkin")
 async def checkin(pid: str, request: Request, code: str = Form(...), worker: str = Form(""), k: str = Form(""),
                   file: UploadFile = File(...)):
@@ -167,7 +195,9 @@ async def checkin(pid: str, request: Request, code: str = Form(...), worker: str
     if res.get("quad"):
         site_check.watermark(site_check.annotate(bgr, res), lines).save(d / f"{cid}_m.jpg", quality=85)
         marked = f"{cid}_m.jpg"
+    ai = await asyncio.to_thread(_ai_review, wm, q, own[0] if own else "", res)
     rec = {"id": cid, "code": code, "ts": ts, "worker": worker, "verdict": res["verdict"], "message": res["message"],
+           "ai": ai,
            "kind": res["kind"], "photo": f"{cid}.jpg", "thumb": f"{cid}_t.jpg", "marked": marked,
            "detail": {x: res.get(x) for x in ("quality", "compare", "ms") if res.get(x) is not None}
            | ({"other": res["other"]["label"]} if res.get("other") else {})}
