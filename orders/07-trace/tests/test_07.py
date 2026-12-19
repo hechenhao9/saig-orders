@@ -90,7 +90,16 @@ def test_api_search_export_and_privacy(tmp_path, monkeypatch):
     assert z.status_code == 200
     names = zipfile.ZipFile(io.BytesIO(z.content)).namelist()
     assert any(n.endswith(".csv") for n in names) and any(n.endswith(".png") for n in names)
-    # head is pixelated in served images by default
-    full = Image.open(io.BytesIO(c.get(f"/img/{imgs[0]['id']}?blur=0").content))
-    blur = Image.open(io.BytesIO(c.get(f"/img/{imgs[0]['id']}").content))
+    # heads are pixelated in every served image, and ?blur=0 cannot switch that off
+    iid = imgs[0]["id"]
+    full = Image.open(appmod.S.path(iid)).convert("RGB")
+    blur = Image.open(io.BytesIO(c.get(f"/img/{iid}").content))
     assert full.size == blur.size and full.tobytes() != blur.tobytes()
+    assert c.get(f"/img/{iid}?blur=0").content == c.get(f"/img/{iid}").content
+
+
+def test_head_height_grows_for_close_ups():
+    import app as app07
+    assert app07.head_height([0, 0, 100, 250]) == 75        # full body: 0.75 x width (30% of the height)
+    assert app07.head_height([0, 0, 40, 250]) == 45         # slim full body: at least the top 18%
+    assert app07.head_height([0, 0, 300, 320]) == 192       # close-up / half body: capped at 60%

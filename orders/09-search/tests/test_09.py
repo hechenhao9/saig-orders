@@ -152,3 +152,20 @@ def test_garment_phrases_feed_the_rerank():
     assert p["upper_text"] == "藏青色毛衣" and p["lower_text"] == "深灰色牛仔裤"
     assert "upper_text" not in engine.parse("穿红衣服的人", now=NOW)["person"]  # no garment type: nothing to re-rank
     assert engine.garment_texts({"person": {}}) == {}
+
+
+def test_text_encoder_works_without_tokenizers_package(monkeypatch):
+    """A fresh install may lack the `tokenizers` wheel (or have 1.x without BertWordPieceTokenizer)."""
+    from saig import cnclip
+    texts = ["下午3点后穿红外套、背黑色双肩包的人", "穿白色T恤的人", "cosplay ABC-123，hello！"]
+    cnclip._tok.cache_clear()
+    monkeypatch.setitem(sys.modules, "tokenizers", None)  # import now raises ImportError
+    pure = [cnclip._tok()(t) for t in texts]
+    assert cnclip.embed_texts(texts).shape == (3, 512)
+    cnclip._tok.cache_clear()
+    monkeypatch.undo()
+    try:
+        import tokenizers  # noqa: F401
+    except ImportError:
+        return
+    assert [cnclip._tok()(t) for t in texts] == pure

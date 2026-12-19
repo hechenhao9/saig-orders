@@ -64,13 +64,25 @@ def _exif_time(data: bytes):
         return None
 
 
+def head_height(box) -> int:
+    """Rows from the top of a person box that hold the head.
+
+    A full-body box is about 2.5x taller than wide and the head is its top 18%. In a close-up or half-body box the
+    head takes far more of the height, so the estimate follows the box width (head ≈ 0.75 x shoulder width), capped at 60%.
+    """
+    x1, y1, x2, y2 = box
+    w, h = x2 - x1, y2 - y1
+    return int(min(0.6 * h, max(0.18 * h, 0.75 * w)))
+
+
 def blur_head(img: Image.Image, box) -> Image.Image:
     """Shown crops have the head pixelated: the system never needs the face."""
     x1, y1, x2, y2 = [int(v) for v in box]
-    h = int((y2 - y1) * 0.18)
+    h = head_height(box)
     if h > 2 and x2 - x1 > 2:
         r = img.crop((x1, y1, x2, y1 + h))
-        r = r.resize((max(1, r.width // 8), max(1, r.height // 8))).resize(r.size, Image.NEAREST).filter(ImageFilter.GaussianBlur(1.5))
+        k = max(8, r.width // 9)  # about 9 blocks across however large the close-up is
+        r = r.resize((max(1, r.width // k), max(1, r.height // k))).resize(r.size, Image.NEAREST).filter(ImageFilter.GaussianBlur(max(1.5, k / 5)))
         img.paste(r, (x1, y1))
     return img
 
@@ -98,15 +110,14 @@ def image(i: int):
 
 
 @app.get("/img/{i}")
-def img(i: int, thumb: int = 0, blur: int = 1):
+def img(i: int, thumb: int = 0):  # always pixelated: there is no way to fetch a face through the API
     d = S.image(i)
     if not d:
         raise HTTPException(404)
     im = Image.open(S.path(i)).convert("RGB")
-    if blur:
-        for t in d["targets"]:
-            if t["kind"] == "人":
-                im = blur_head(im, t["box"])
+    for t in d["targets"]:
+        if t["kind"] == "人":
+            im = blur_head(im, t["box"])
     if thumb:
         im.thumbnail((480, 480))
     b = io.BytesIO()
