@@ -9,3 +9,4 @@ orders/*/samples/sht/
 .venv-tuntun/
 models/asr-paraformer-zh/
 *.part
+!orders/19-review-reply/data/
