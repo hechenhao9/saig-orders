@@ -58,7 +58,8 @@ main{max-width:1400px;margin:0 auto;padding:1rem 1.2rem 2rem;outline:none}
 .grid2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:1rem;align-items:start}
 .grid2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}
 .grid-staff{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:1rem;align-items:start}
-@media (max-width:1000px){.grid2,.grid2e,.grid-staff{grid-template-columns:1fr}}
+/* 单列时也用 minmax(0,1fr)：1fr 不会收到比内容最小宽度更窄，输入框一类的固有宽度会把卡片撑出手机屏幕 */
+@media (max-width:1000px){.grid2,.grid2e,.grid-staff{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0}
 .spacer{flex:1}
 .muted{color:var(--mute)}
