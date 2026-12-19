@@ -10,6 +10,12 @@ from xml.sax.saxutils import escape
 
 PT = 72.0 / 25.4  # points per mm
 
+# 图案里的文字和印前标记用同一款字体：随仓库的开源字体 Noto Sans SC（SIL OFL 1.1，见 fonts/README.md），
+# 这样印刷稿只嵌入这一款，和素材来源表写的一致；common/moyi/fonts.py 找不到它时才退回系统字体。
+TEXT_STYLE = "print"
+# SVG 不嵌字体，只写字体名：开源字体排第一，后面是各系统的常见中文字体。
+SVG_FONTS = "Noto Sans SC, Source Han Sans SC, Microsoft YaHei, PingFang SC, WenQuanYi Zen Hei, sans-serif"
+
 
 # ------------------------------------------------------------------ colour
 def hex_rgb(h: str) -> tuple[int, int, int]:
@@ -74,7 +80,7 @@ class Art:
     def line(self, pts, stroke, sw=0.3, cap=1):
         self.ops.append(("line", list(pts), Style(None, stroke, sw, cap)))
 
-    def text(self, x, y, s, size, color, anchor="l", style="sans", rot=0.0, spacing=0.0, bold=False):
+    def text(self, x, y, s, size, color, anchor="l", style=TEXT_STYLE, rot=0.0, spacing=0.0, bold=False):
         """Baseline at (x, y); size = em height in mm; spacing = extra mm between characters."""
         self.ops.append(("text", (x, y, s, size, color, anchor, style, rot, spacing, bold)))
 
@@ -127,7 +133,7 @@ def star_pts(cx, cy, r_out, r_in, n=4, rot=-90):
 
 
 # ------------------------------------------------------------------ text metrics
-def text_width(s: str, size_mm: float, style="sans", spacing=0.0) -> float:
+def text_width(s: str, size_mm: float, style=TEXT_STYLE, spacing=0.0) -> float:
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
     from moyi import fonts
@@ -136,7 +142,7 @@ def text_width(s: str, size_mm: float, style="sans", spacing=0.0) -> float:
     return stringWidth(s, font, size_mm * PT) / PT + spacing * max(0, len(s) - 1)
 
 
-def fit_size(s: str, max_w: float, size: float, style="sans", spacing=0.0) -> float:
+def fit_size(s: str, max_w: float, size: float, style=TEXT_STYLE, spacing=0.0) -> float:
     w = text_width(s, size, style, spacing)
     return size if w <= max_w else size * max_w / w
 
@@ -289,7 +295,7 @@ def _svg_body(art: Art, ids: dict) -> list[str]:
             bw = f' stroke="{color}" stroke-width="{size * 0.035:.3f}"' if bold else ""
             ls = f' letter-spacing="{spacing:.2f}"' if spacing else ""
             out.append(f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size:.2f}" fill="{color}" text-anchor="{ta}"{ls}{bw}{tr} '
-                       f'font-family="WenQuanYi Zen Hei, Microsoft YaHei, PingFang SC, sans-serif">{escape(s)}</text>')
+                       f'font-family="{SVG_FONTS}">{escape(s)}</text>')
         elif kind == "clip":
             n += 1
             cid = f"c{id(art)}_{n}"

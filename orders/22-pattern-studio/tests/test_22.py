@@ -170,6 +170,21 @@ def test_ai_endpoint_roundtrip(monkeypatch):
     assert im.size == (64, 64) and seen["path"] == "/v1/images/generations" and seen["auth"] == "Bearer k"
 
 
+# ---------- 印刷稿嵌入的字体与素材来源表一致 ----------
+@pytest.mark.parametrize("kind", ["theme", "custom", "photo", "ai"])
+def test_print_files_embed_only_the_font_listed_in_the_source_table(jobs, kind):
+    """来源表只登记一款字体，印刷稿里就只能嵌入这一款：图案文字不能另用一款没登记的系统字体。"""
+    j = jobs[kind]
+    rows = list(csv.DictReader(io.StringIO((job.JOBS / j["id"] / "素材来源表.csv").read_text("utf-8-sig"))))
+    listed = [r["素材名称"] for r in rows if r["类型"] == "字体"]
+    assert len(listed) == 1
+    for _, p, _f in pdfs(j):
+        names = {n.lstrip("/").split("+")[-1] for n in p["verify"]["fonts_embedded"]}
+        assert len(names) == 1, (p["pdf"], names)
+        if "NotoSansSC-Regular" in listed[0]:  # 随仓库的开源字体（fonts/，SIL OFL 1.1）
+            assert names == {"NotoSansSC-Regular"}, (p["pdf"], names)
+
+
 # ---------- 素材来源表完整 ----------
 @pytest.mark.parametrize("kind", ["theme", "custom", "photo", "ai"])
 def test_source_table_complete(jobs, kind):
