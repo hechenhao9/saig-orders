@@ -138,6 +138,44 @@ def make_plan(body: dict):
         plan = planner.generate(body)
     except (ValueError, TypeError) as ex:
         raise HTTPException(400, f"输入有误：{ex}")
+    if body.get("ai", True):
+        plan = ai_copy(plan)
+    return plan
+
+
+def ai_copy(plan: dict) -> dict:
+    """大模型按主题重写四份宣传文案：时间、地点、名额、费用、史实出处只能用规则稿里的，极限词检查不过就保留规则稿。"""
+    import json as _json
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "common"))
+    from saig import llm
+    if not llm.enabled():
+        return plan
+    base = {k: plan["copy"][k] for k in ("wechat_title", "wechat", "moments", "xhs_title", "xhs", "notice")}
+    data = llm.chat_json([
+        {"role": "system", "content": "你是武汉江岸区一家文化机构的活动运营。把下面按规则生成的活动宣传稿改写得更有吸引力、更有画面感，"
+                                      "但时间、地点、名额、费用、报名方式、隐私说明、史实和出处标注必须原样保留，不得新增任何事实、数字、嘉宾或承诺；"
+                                      "不用“最”“第一”“唯一”“顶级”等极限词。每份结尾保留“（AI 辅助生成）”或同义标注。"
+                                      "xhs_title 不超过 20 字。按同样的键输出 JSON。"},
+        {"role": "user", "content": _json.dumps(base, ensure_ascii=False)}], temperature=0.7, max_tokens=2000,
+        order="24", purpose="活动宣传文案")
+    if not isinstance(data, dict):
+        return plan
+    evidence = _json.dumps(base, ensure_ascii=False) + _json.dumps(plan["event"], ensure_ascii=False)
+    used = []
+    for k, v in base.items():
+        nv = data.get(k)
+        if not isinstance(nv, str) or not nv.strip() or planner.check_banned(nv) or not llm.numbers_supported(nv, evidence):
+            continue
+        nv = nv.strip()
+        if k == "xhs_title":
+            nv = nv[:20]
+        elif "AI" not in nv:
+            nv += "（AI 辅助生成）"
+        plan["copy"][k] = nv
+        used.append(k)
+    plan["copy"]["check"] = {k: planner.check_banned(v) for k, v in plan["copy"].items() if k != "check"}
+    plan["ai"] = {"model": llm.status()["model"], "rewritten": used}
     return plan
 
 

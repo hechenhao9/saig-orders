@@ -78,8 +78,9 @@ function readForm() {
 async function genPlan() {
   try {
     DRAFT = await api("/api/plan", { body: readForm() });
+    window.dispatchEvent(new Event("ai-called"));
   } catch (e) { return toast(e.message); }
-  $("#draft").innerHTML = `<div class="note">以下为<b>AI 生成</b>的策划案初稿（<span class="aigc">AI生成</span>），发布前请人工核对史实、出处与报价；文案可直接修改，修改后会重新检查广告法极限用语。</div>
+  $("#draft").innerHTML = `<div class="note">以下为<b>AI 生成</b>的策划案初稿（<span class="aigc">AI生成</span>${DRAFT.ai ? "，宣传文案由大模型 " + esc(DRAFT.ai.model) + " 改写，时间地点名额等已按规则稿核对" : ""}），发布前请人工核对史实、出处与报价；文案可直接修改，修改后会重新检查广告法极限用语。</div>
     ${planHTML(DRAFT)}${copyEditor(DRAFT.copy, true)}
     <div class="card row" style="justify-content:space-between"><div class="muted">发布后：生成带报名二维码的海报，开放报名，按设定时点自动提醒。</div>
     <button class="primary" id="btn-pub" style="padding:11px 22px">确认发布并开放报名</button></div>`;
