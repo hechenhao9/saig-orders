@@ -19,6 +19,8 @@ pypdf>=4.0
 pypdfium2>=4.20
 qrcode>=7.4
 rapidocr-onnxruntime>=1.2
+# #25 视频标识（自带 ffmpeg，Windows/macOS/Linux 都不用另装）
+imageio-ffmpeg>=0.5
 # 陶仙居小店后台（#17–#21）
 sherpa-onnx>=1.10
 soundfile>=0.12

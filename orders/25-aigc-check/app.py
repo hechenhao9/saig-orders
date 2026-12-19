@@ -24,6 +24,7 @@ from common.moyi import aigc  # noqa: E402
 from common.saig.server import make_app, run  # noqa: E402
 
 import engine  # noqa: E402
+import video  # noqa: E402
 from registry import FIELDS, SOURCE_TYPES, Registry  # noqa: E402
 
 SAVES = HERE / "saves"
@@ -33,7 +34,7 @@ for d in (UP, OUT, THUMB):
 REG = Registry(SAVES / "registry.db")
 CHECKS = SAVES / "checks.db"
 _lock = threading.Lock()
-EXTS = {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+EXTS = {".png", ".jpg", ".jpeg", ".webp", ".pdf"} | video.VIDEO_EXTS
 
 app = make_app(HERE, "#25 AIGC 作品标识和版权自查工具")
 if (HERE / "testset").exists():
@@ -52,7 +53,7 @@ def _cdb():
 def _store(data: bytes, name: str, folder: Path = UP) -> tuple[str, Path]:
     ext = Path(name).suffix.lower()
     if ext not in EXTS:
-        raise HTTPException(400, f"不支持的格式 {ext or '(无扩展名)'}：请上传 PNG / JPEG / WebP / PDF")
+        raise HTTPException(400, f"不支持的格式 {ext or '(无扩展名)'}：请上传 PNG / JPEG / WebP / PDF 或 MP4 / MOV / WebM / MKV 视频")
     fid = hashlib.sha256(data).hexdigest()[:16] + (".jpg" if ext == ".jpeg" else ext)
     p = folder / fid
     if not p.exists():
@@ -87,7 +88,32 @@ def _image_of(p: Path) -> Image.Image:
     return ImageOps.exif_transpose(Image.open(p)).convert("RGB")
 
 
+def inspect_video(p: Path, name: str, fid: str) -> dict:
+    t0 = time.perf_counter()
+    r = video.inspect(p, engine)
+    THUMB.mkdir(parents=True, exist_ok=True)
+    for i, f in enumerate(r["frames"]):
+        im = f.pop("_img")
+        if i == 0:
+            im.thumbnail((900, 900))
+            im.save(THUMB / (Path(fid).stem + ".jpg"), "JPEG", quality=85)
+    imp = r["implicit"]
+    return {"file_id": fid, "name": name, "thumb": f"/api/thumb/{Path(fid).stem}.jpg", "format": "视频 " + p.suffix.lstrip(".").upper(),
+            "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "is_video": True, "video": r["video"], "frames": r["frames"],
+            "frames_with_mark": r["frames_with_mark"],
+            "explicit": {"verdict": r["explicit"]["verdict"], "size": [r["video"]["width"], r["video"]["height"]],
+                         "hits": [{"text": f["text"], "region": f"{f['label']}（{f['t']} 秒）"} for f in r["frames"] if f["verdict"] == "有"][:1],
+                         "suspects": [{"text": f["text"]} for f in r["frames"] if f["text"]][:1]},
+            "compliance": {**r["compliance"], "items": [
+                {"rule": "起始画面（前 1 秒）有显著提示（GB 45438 5.3）", "ok": r["start_compliant"], "detail": ""}] + [
+                {"rule": f"{f['label']} {f['t']} 秒", "ok": f["verdict"] == "有", "detail": f["text"] or "未见标识"} for f in r["frames"]]},
+            "implicit": {**imp, "c2pa": bool(imp["external_signals"])}, "conclusion": r["conclusion"],
+            "ms": round((time.perf_counter() - t0) * 1000)}
+
+
 def inspect_path(p: Path, name: str, fid: str) -> dict:
+    if p.suffix.lower() in video.VIDEO_EXTS:
+        return inspect_video(p, name, fid)
     t0 = time.perf_counter()
     det = engine.detect_explicit(_image_of(p))
     if p.suffix == ".pdf":  # 像素坐标按渲染图计算，缩略图同比例
@@ -185,6 +211,20 @@ def api_mark(file_id: str = Form(...), text: str = Form("AI生成"), position: s
     ext = src.suffix if out_format == "same" else "." + out_format.strip(".").lower()
     if src.suffix == ".pdf":
         raise HTTPException(400, "PDF 请用命令行 cli.py mark（只写隐式标识，显式标识请在设计稿中加）")
+    if src.suffix.lower() in video.VIDEO_EXTS:
+        need_burn = not before["compliance"]["ok"]
+        rec = aigc.build_gb45438_record(producer=producer, model=ai_tool or "unknown")
+        name = Path(file_id).stem + "_已加标识" + (".mp4" if src.suffix.lower() in (".mp4", ".mov", ".m4v") else src.suffix.lower())
+        outp = OUT / name
+        OUT.mkdir(parents=True, exist_ok=True)
+        try:
+            video.mark(src, outp, rec, text, position, burn=need_burn)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(500, str(e)) from e
+        after = inspect_path(outp, name, name)
+        return {"output": name, "download": f"/api/file/{name}?dl={name}", "added_visible": need_burn, "kept_original_producer": False,
+                "record_written": rec, "readback": after["implicit"].get("aigc"), "readback_channels": after["implicit"].get("channels"),
+                "readback_ok": after["implicit"].get("aigc") == rec, "after": after}
     img = _image_of(src)
     added_visible = False
     if before["explicit"]["verdict"] != "有" or not before["compliance"]["ok"]:

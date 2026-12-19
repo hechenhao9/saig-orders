@@ -143,3 +143,31 @@ def test_cli_refuses_strip():
 
     assert cli.main(["--strip", "a.png"]) == 42
     assert judge({"ai_generated": "否", "source_type": "自己拍摄 / 绘制", "license": "自有"}) == "可以发布"
+
+
+def test_video_inspect_and_mark():
+    """视频：无标识的 MP4 判“未发现”；补加后起始画面和抽样帧都识别出「AI生成」，元数据读回 7 个键一致。"""
+    import subprocess
+    import tempfile
+
+    from PIL import Image, ImageDraw
+
+    import engine
+    import video
+    from common.moyi import aigc
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        for i in range(36):
+            im = Image.new("RGB", (640, 360), (40 + i * 4, 90, 150))
+            ImageDraw.Draw(im).ellipse((80 + i * 8, 110, 200 + i * 8, 230), fill=(240, 200, 60))
+            im.save(td / f"{i:03d}.png")
+        subprocess.run([video.ffmpeg(), "-y", "-framerate", "12", "-i", str(td / "%03d.png"), "-pix_fmt", "yuv420p",
+                        "-c:v", "libx264", str(td / "plain.mp4")], capture_output=True, check=True)
+        r = video.inspect(td / "plain.mp4", engine)
+        assert not r["start_has_mark"] and not r["implicit"]["has_implicit_mark"] and r["conclusion"].startswith("未发现")
+        rec = aigc.build_gb45438_record(producer="墨以文化", model="test")
+        video.mark(td / "plain.mp4", td / "marked.mp4", rec)
+        r = video.inspect(td / "marked.mp4", engine)
+        assert r["start_compliant"] and r["frames_with_mark"] == len(r["frames"])
+        assert r["implicit"]["aigc"] == rec and r["conclusion"].startswith("双标识齐全")

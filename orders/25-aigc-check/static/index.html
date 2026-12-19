@@ -80,8 +80,8 @@ input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-
 <!-- ① 批量自查 -->
 <section id="v-check">
   <div class="card">
-    <div class="drop" id="drop"><b>把图片拖到这里，或点击选择</b><div class="small">PNG / JPEG / WebP / PDF，可一次选多张；文件只在本机处理，不上传任何第三方</div></div>
-    <input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp,.pdf" class="hide">
+    <div class="drop" id="drop"><b>把图片或视频拖到这里，或点击选择</b><div class="small">PNG / JPEG / WebP / PDF，以及 MP4 / MOV / WebM / MKV 视频（抽 6 帧查起始画面和全程标识、读元数据），可一次选多个；文件只在本机处理，不上传任何第三方</div></div>
+    <input type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.mp4,.mov,.m4v,.webm,.mkv" class="hide">
     <div class="row" style="margin-top:12px">
       <span class="small">没有现成图片？用自带测试集：</span>
       <button class="btn" id="b-test">一键检查自带 40 张测试图</button>
@@ -101,7 +101,7 @@ input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-
     <div class="card">
       <h2>原图 → 加标识后的成品<small>红框是重新识别到的显式标识位置</small></h2>
       <div class="stage" id="mstage"><span class="small">先在左上「批量自查」里检查一张图片，再点它的「加标识」；或直接选择图片：</span></div>
-      <div class="row" style="margin-top:10px"><input type="file" id="mfile" accept=".png,.jpg,.jpeg,.webp"></div>
+      <div class="row" style="margin-top:10px"><input type="file" id="mfile" accept=".png,.jpg,.jpeg,.webp,.mp4,.mov,.m4v,.webm,.mkv"></div>
     </div>
     <div class="card">
       <h2>标识内容</h2>
@@ -195,7 +195,7 @@ function render() {
     .map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
   $("#rows").innerHTML = RESULTS.map((r, k) => {
     const h = r.explicit.hits[0], rec = r.implicit.aigc;
-    return `<tr><td class="th"><img src="${r.thumb}" alt=""><div class="small">${esc(r.name)} · ${r.explicit.size.join("×")} · ${r.ms} ms</div></td>
+    return `<tr><td class="th"><img src="${r.thumb}" alt=""><div class="small">${esc(r.name)} · ${r.explicit.size.join("×")}${r.is_video ? ` · 视频 ${r.video.duration} 秒，抽 ${r.frames.length} 帧` : ""} · ${r.ms} ms</div></td>
       <td>${tagE(r.explicit.verdict)}<div class="small">${h ? `“${esc(h.text)}” · ${esc(h.region)}` : r.explicit.suspects[0] ? `仅见 “${esc(r.explicit.suspects[0].text)}”，请人工确认` : "四角、上下边和整图都未发现"}</div></td>
       <td>${r.compliance.items.length ? `<ul class="chk">${r.compliance.items.map((i) => `<li>${i.ok ? "✅" : "❌"} ${esc(i.rule)} ${i.detail ? `<span class="small">${esc(i.detail)}</span>` : ""}</li>`).join("")}</ul>` : `<span class="small">—</span>`}</td>
       <td>${r.implicit.has_implicit_mark ? `<span class="tag y">有</span>` : `<span class="tag n">无</span>`}<div class="small">${rec ? `生成方 ${esc(rec.ContentProducer)} · Label=${esc(rec.Label)}<br>${esc((r.implicit.channels || []).join("、"))}` : ""}${r.implicit.c2pa ? "<br>含 C2PA 内容凭证" : ""}${(r.implicit.external_signals || []).filter((x) => !x.includes("C2PA")).map((x) => "<br>" + esc(x)).join("")}</div></td>
