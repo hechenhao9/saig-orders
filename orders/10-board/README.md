@@ -58,6 +58,8 @@
 | 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
 | 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
 | 运行 | `python run.py 10` → `http://127.0.0.1:8010/`；Docker：`docker compose up -d board10` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 10` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/10-board/tests`（10 个用例） |
 
 ### 模型、数据与引用
@@ -65,5 +67,52 @@
 - 汇总 #01–#09 本机提示台账，不做识别、不用模型
 - [openpyxl](https://openpyxl.readthedocs.io/)：日报导出 Excel
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `10`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 10`、macOS/Linux `./start.sh 10`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 10`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build board10`，安全组放行 `8010` 端口后访问 `http://<服务器IP>:8010/`；日志 `docker compose logs -f board10`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/10-board/` 共 8 次提交（12-18 23:43 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/10-board`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
+  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 10 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/10-board/
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── static/
+│   ├── board.css
+│   ├── board.js
+│   ├── index.html
+│   ├── m.html
+│   ├── report.html
+│   └── screen.html
+├── tests/
+│   └── test_10.py  # #10 board logic: review state machine, append-only audit cha
+├── README.md
+├── app.py  # #10 统一预警看板与人工复核闭环 — http://127.0.0.1:8010/   (python run.py 
+├── board.py  # #10 unified alert board: cameras on an offline schematic map
+├── make_demo.py  # Fill the shared ledger with a believable day of DEMO prompts
+└── 一页说明.pdf
+```
 
 <!-- tech:end -->

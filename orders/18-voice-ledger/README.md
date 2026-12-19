@@ -64,6 +64,8 @@
 | 数据库 | SQLite（WAL 日志）：`data/shop.db`（菜单、订单、会员、记账，#17–#21 共用，`common/shop/db.py`） |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/18-voice-ledger/o18_llm.py`；用途：语音记账解析；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 18` → `http://127.0.0.1:8018/`；Docker：`docker compose up -d shop18` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 18` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/18-voice-ledger/tests`（10 个用例）；`python orders/18-voice-ledger/evaluate.py` 按验收标准自测 |
 
 ### 模型、数据与引用
@@ -73,5 +75,70 @@
 - [vits-zh-hf-fanchen-C](https://huggingface.co/csukuangfj/vits-zh-hf-fanchen-C)：只用于合成 30 句测试录音
 - [Open-Meteo](https://open-meteo.com/)（CC BY 4.0）：天气，用于备料建议
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `18`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 18`、macOS/Linux `./start.sh 18`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 18`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build shop18`，安全组放行 `8018` 端口后访问 `http://<服务器IP>:8018/`；日志 `docker compose logs -f shop18`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/shop.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/18-voice-ledger/`、`common/shop/` 共 10 次提交（12-18 15:16 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/18-voice-ledger common/shop`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `fa3783d` 12-19 04:09　#28 看图大模型给现场照片第二意见；#18 记账解析改用统一大模型接口
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+  - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
+  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 10 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/18-voice-ledger/
+├── logs/
+│   └── 启动日志.log
+├── samples/  （32 个文件）
+├── screenshots/  （5 个文件）
+├── static/
+│   ├── ledger.css
+│   ├── ledger.html
+│   └── ledger.js
+├── tests/
+│   └── test_18.py  # #18 自测：python -m pytest orders/18-voice-ledger/tests -q
+├── README.md
+├── app.py  # #18 店主语音记账和备料建议 — 启动小店后台并打开记账页（http://127.0.0.1:8018/admin/l
+├── eval_results.json
+├── eval_results_large.json
+├── evaluate.py  # 语音记账准确率：samples/ 里每条录音 → 本机识别 → 拆账，和标准答案逐笔比对。
+├── get_asr_large.py  # 可选：下载更准的中文语音识别大模型（Paraformer-zh int8，243 MB），放到 models/asr-p
+├── o18_asr.py  # 本机离线语音识别：sherpa-onnx + Paraformer 中文小模型（models/asr-paraforme
+├── o18_ledger.py  # 账本、日报周报、备料建议。数据全部在本机 data/shop.db（只有店主登录后能看）。
+├── o18_llm.py  # 可选：本地规则没把握时，用店主自己配置的大模型（OpenAI 兼容接口）再解析一次。
+└── … 另有 4 项
+
+common/shop/   （本题共用引擎）
+├── fonts/
+│   ├── MaShanZheng.ttf
+│   ├── NotoSansSC.ttf
+│   ├── NotoSerifSC.ttf
+│   └── ZCOOLXiaoWei.ttf
+├── static/
+│   ├── admin.html
+│   ├── login.html
+│   ├── shop.css
+│   └── shop.js
+├── __init__.py
+├── app.py  # One local web app for the whole shop: customers' phones, the
+├── db.py  # 陶仙居小店后台的共享数据：菜单、订单、会员、记账都在同一个本地 SQLite 文件里（data/shop.db）。
+└── demo.py  # 模拟数据：30 天订单流水、天气、会员（全部 demo=1，后台一键清除，换成真实经营数据）。
+```
 
 <!-- tech:end -->

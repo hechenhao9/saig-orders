@@ -26,6 +26,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+try:  # 模块用了延迟注解，路由参数里的 Request 必须在模块级可见，FastAPI 才能生成 /openapi.json 和 /docs
+    from fastapi import Request
+except ImportError:  # 只用 chat() 等函数、不装路由时不需要 FastAPI
+    Request = None  # type: ignore[assignment,misc]
+
 ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = ROOT / "llm.env"
 LOG_FILE = ROOT / "data" / "ai_calls.jsonl"

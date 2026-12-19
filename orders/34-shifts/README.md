@@ -62,6 +62,8 @@
 | 数据库 | SQLite：`data/34/shifts.db`（人员、班次、打卡、结算，`shiftcore/store.py`） |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/34-shifts/app.py`；用途：语音指令理解；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 34` → `http://127.0.0.1:8034/`；Docker：`docker compose up -d shifts34` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 34` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/34-shifts/tests`（24 个用例）；`python orders/34-shifts/evaluate.py` 按验收标准自测 |
 
 ### 模型、数据与引用
@@ -70,5 +72,60 @@
 - 无障碍依据 [WCAG 2.1](https://www.w3.org/TR/WCAG21/)：读屏、键盘、大字、高对比
 - [openpyxl](https://openpyxl.readthedocs.io/)（MIT）
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `34`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 34`、macOS/Linux `./start.sh 34`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 34`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build shifts34`，安全组放行 `8034` 端口后访问 `http://<服务器IP>:8034/`；日志 `docker compose logs -f shifts34`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/34/shifts.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/34-shifts/` 共 7 次提交（12-18 15:39 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/34-shifts`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `b0740d4` 12-19 04:13　#34 语音指令没听懂时由大模型从固定操作清单里理解；#27 AI 写整改说明
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
+  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 24 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/34-shifts/
+├── logs/
+│   └── 启动日志.log
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── shiftcore/
+│   ├── __init__.py
+│   ├── data.py  # Static definitions: robot stations, training modules and the
+│   ├── payroll.py  # 计时结算 — exact integer / Fraction arithmetic, no floats.
+│   ├── solver.py  # Weekly shift solver (pure python, deterministic) + an indepe
+│   ├── store.py  # SQLite persistence (data/34/shifts.db) + demo seed + the dom
+│   └── voice.py  # Voice / text command parser shared by speech recognition and
+├── static/
+│   ├── a11ycheck.js
+│   ├── core.js
+│   ├── employee.js
+│   ├── index.html
+│   ├── manager.js
+│   └── style.css
+├── tests/
+│   └── test_34.py  # Acceptance self-checks for #34 (run: python -m pytest orders
+├── README.md
+├── a11y_results.json
+├── app.py  # #34 助残机器人咖啡厅远程上岗排班 — local web app (http://127.0.0.1:8034/).
+├── eval_results.json
+├── evaluate.py  # Measurable acceptance checks for #34 -> eval_results.json
+└── 一页说明.pdf
+```
 
 <!-- tech:end -->

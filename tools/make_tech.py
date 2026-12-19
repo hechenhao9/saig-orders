@@ -5,7 +5,9 @@
 """
 from __future__ import annotations
 
+import ast
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -109,6 +111,51 @@ SOURCES: dict[int, list[str]] = {
 }
 
 
+SKIP = {"__pycache__", ".pytest_cache", "node_modules"}
+
+
+def doc1(f: Path) -> str:
+    """Python 文件模块说明的第一行，用作目录树注释。"""
+    try:
+        d = ast.get_docstring(ast.parse(f.read_text("utf-8", errors="ignore")))
+    except SyntaxError:
+        return ""
+    return (d or "").strip().splitlines()[0][:60] if d else ""
+
+
+def tree(base: Path, prefix: str = "", depth: int = 0, max_items: int = 14) -> list[str]:
+    items = sorted((x for x in base.iterdir() if x.name not in SKIP and not x.name.startswith(".")),
+                   key=lambda x: (x.is_file(), x.name))
+    out = []
+    for i, x in enumerate(items[:max_items]):
+        last = i == len(items[:max_items]) - 1 and len(items) <= max_items
+        branch = "└── " if last else "├── "
+        if x.is_dir():
+            n = sum(1 for _ in x.rglob("*") if _.is_file() and "__pycache__" not in _.parts)
+            if depth >= 1 or x.name in ("screenshots", "samples", "output", "testset", "data", "kb", "saves"):
+                out.append(f"{prefix}{branch}{x.name}/  （{n} 个文件）")
+            else:
+                out.append(f"{prefix}{branch}{x.name}/")
+                out += tree(x, prefix + ("    " if last else "│   "), depth + 1, max_items)
+        else:
+            note = doc1(x) if x.suffix == ".py" else ""
+            out.append(f"{prefix}{branch}{x.name}" + (f"  # {note}" if note else ""))
+    if len(items) > max_items:
+        out.append(f"{prefix}└── … 另有 {len(items) - max_items} 项")
+    return out
+
+
+def git_log(paths: list[str]) -> tuple[int, str, str, list[str]]:
+    try:
+        r = subprocess.run(["git", "log", "--format=%h|%ad|%s", "--date=format:%m-%d %H:%M", "--no-merges", "--", *paths],
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip().splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return 0, "", "", []
+    if not r:
+        return 0, "", "", []
+    return len(r), r[-1].split("|")[1], r[0].split("|")[1], r[:6]
+
+
 def llm_uses(paths: list[Path]) -> tuple[list[str], list[str]]:
     files, purposes = [], []
     for base in paths:
@@ -167,10 +214,36 @@ def section(d: Path) -> str:
     else:
         out.append("| 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |")
     out += [f"| 运行 | `python run.py {num:02d}` → `http://127.0.0.1:{port}/`；Docker：`docker compose up -d {svc}` |",
+            f"| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py {num:02d}` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |",
+            f"| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |",
             f"| 测试 | `python -m pytest orders/{d.name}/tests`（{tests} 个用例）" + ("；`python orders/" + d.name + "/evaluate.py` 按验收标准自测" if (d / "evaluate.py").exists() else "") + " |",
             "", "### 模型、数据与引用", ""]
     out += [f"- {s}" for s in SOURCES.get(num, ["见上文"])]
-    out += ["- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）", "", END]
+    out += ["- [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）", ""]
+
+    req = "requirements-tuntun.txt（无 PyTorch）" if line == "tuntun" else "requirements.txt"
+    out += ["### 部署", "",
+            f"1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `{num:02d}`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。",
+            f"2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd {num:02d}`、macOS/Linux `./start.sh {num:02d}`（首次自动建虚拟环境并安装 `{req}`），之后 `python run.py {num:02d}`。",
+            f"3. **云服务器 / 独立访问地址**：`docker compose up -d --build {svc}`，安全组放行 `{port}` 端口后访问 `http://<服务器IP>:{port}/`；日志 `docker compose logs -f {svc}`。",
+            f"4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。",
+            f"5. **数据与备份**：{db.split('（')[0]} 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。", ""]
+
+    paths = [f"orders/{d.name}"] + ([eng_dir] if line != "saig" else [])
+    n, first, last, recent = git_log(paths)
+    out += ["### 项目管理", "",
+            f"- **版本管理**：本题代码在 Git 主干 `main`，{'、'.join(f'`{x}/`' for x in paths)} 共 {n} 次提交（{first} 至 {last}，UTC 时间），完整记录 `git log -- {' '.join(paths)}`。" if n else "- **版本管理**：Git 主干 `main`。",
+            ]
+    if recent:
+        out += ["- **最近提交**：", ""] + [f"  - `{h}` {t}　{m[:80]}" for h, t, m in (x.split("|", 2) for x in recent)] + [""]
+    out += [f"- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。",
+            f"- **质量保证**：`tests/` {tests} 个用例" + ("、`evaluate.py` 按验收标准出实测数字" if (d / "evaluate.py").exists() else "")
+            + "；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。", ""]
+
+    out += ["### 完整文件目录", "", "```", f"orders/{d.name}/"] + tree(d)
+    if line != "saig":
+        out += ["", f"{eng_dir}/   （本题共用引擎）"] + tree(eng)
+    out += ["```", "", END]
     return "\n".join(out)
 
 

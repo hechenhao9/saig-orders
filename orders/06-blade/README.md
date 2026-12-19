@@ -76,6 +76,8 @@
 | 数据库 | SQLite：`data/saig.db`（提示台账、复核记录，`common/saig/db.py`） |
 | 大模型 | 本题核心结果由本机模型与规则算出，不依赖云端大模型 |
 | 运行 | `python run.py 06` → `http://127.0.0.1:8006/`；Docker：`docker compose up -d blade06` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 06` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/06-blade/tests`（5 个用例）；`python orders/06-blade/evaluate.py` 按验收标准自测 |
 
 ### 模型、数据与引用
@@ -84,5 +86,49 @@
 - [OpenAI CLIP ViT-B/32](https://github.com/openai/CLIP)（MIT，本仓库 `tools/export_clip.py` 转 INT8 ONNX）
 - [Simuletic CCTV Knife Detection](https://huggingface.co/datasets/Simuletic/cctv-knife-detection-dataset)（CC BY 4.0）等，见上文「模型、数据和许可」
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `06`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 06`、macOS/Linux `./start.sh 06`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 06`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build blade06`，安全组放行 `8006` 端口后访问 `http://<服务器IP>:8006/`；日志 `docker compose logs -f blade06`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/saig.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/06-blade/` 共 3 次提交（12-19 04:08 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/06-blade`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `79b1602` 12-19 04:08　#06 管制刀具类物品识别：手部窗口 + CLIP + 分类器，交叉验证召回 88.9%、长条物误报 2.7%、单张 0.68 秒；全站明暗主题切换与手机端适配
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 5 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/06-blade/
+├── logs/
+│   └── 启动日志.log
+├── samples/  （29 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── static/
+│   └── index.html
+├── tests/
+│   └── test_06.py  # #06: model file, feature layout, analyze output contract, he
+├── README.md
+├── app.py  # #06 管制刀具类物品识别 — http://127.0.0.1:8006/
+├── blade_model.json
+├── engine.py  # #06 管制刀具类物品识别 — engine.
+├── eval_results.json
+├── evaluate.py  # #06 self-test (python orders/06-blade/evaluate.py).
+├── make_samples.py  # Build #06 demo samples (samples/images + manifest.json) from
+├── train.py  # Train the #06 hand-window blade model and cache every evalua
+└── … 另有 1 项
+```
 
 <!-- tech:end -->

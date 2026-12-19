@@ -39,11 +39,80 @@
 | 数据库 | SQLite（WAL 日志）：`data/tuntun.db`（同学、互助单、A2A 消息、担保账本、信用，`common/tuntun/store.py`） |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/tuntun/parse.py`、`common/tuntun/persona.py`；用途：理解求助、豚豚说话；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 13` → `http://127.0.0.1:8611/`；Docker：`docker compose up -d tuntun` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 13` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/13-escrow/tests`（1 个用例）；`python orders/13-escrow/evaluate.py` 按验收标准自测 |
 
 ### 模型、数据与引用
 
 - 复式记账与状态机自写（`common/tuntun/ledger.py`），全部为虚拟积分，不接真实支付
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `13`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 13`、macOS/Linux `./start.sh 13`（首次自动建虚拟环境并安装 `requirements-tuntun.txt（无 PyTorch）`），之后 `python run.py 13`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build tuntun`，安全组放行 `8611` 端口后访问 `http://<服务器IP>:8611/`；日志 `docker compose logs -f tuntun`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/tuntun.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/13-escrow/`、`common/tuntun/` 共 9 次提交（12-18 18:06 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/13-escrow common/tuntun`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+  - `3e96355` 12-19 04:03　接入比赛方大模型接口（llm.markyin.com）为默认；配置大模型.cmd；#31 #19 #11–#16 改为大模型理解与生成
+  - `9497631` 12-19 03:33　统一大模型接入层：llm.env 配置、7 家服务商、页面 AI 面板与调用记录；#17 #23 #30 #32 改为大模型优先并校验事实
+  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 1 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/13-escrow/
+├── logs/
+│   └── 启动日志.log
+├── screenshots/  （5 个文件）
+├── tests/
+│   └── test_13.py
+├── README.md
+├── app.py  # #13 启动豚豚互助（#11–#16 共用一个服务），并打开本题页面 http://127.0.0.1:8611/esc
+├── eval_results.json
+├── evaluate.py  # 自测：#11–#16 共用一个引擎，这里一次跑完六题的指标，结果写到各题目录的 eval_results.json（约 
+└── 一页说明.pdf
+
+common/tuntun/   （本题共用引擎）
+├── static/
+│   ├── app.html
+│   ├── credit.html
+│   ├── demo.html
+│   ├── diary.html
+│   ├── escrow.html
+│   ├── index.html
+│   ├── match.html
+│   ├── privacy.html
+│   ├── protocol.html
+│   ├── tt.css
+│   └── tt.js
+├── __init__.py  # 豚豚 A2A 互助引擎：#11–#16 共用（协议、隐私守卫、担保账本、信用、匹配、性格与日记）。
+├── credit.py  # #14 互评与信用：公开参数 RULES 就是计算用的那一份（规则页直接读它，并在浏览器里独立复算核对）。
+├── diary.py  # #16 豚豚日记：把两只豚豚商量的过程整理成日记。每句话都带 refs（对应的协议消息 id / 时间线条目），可点回原
+├── evaluate.py  # #11–#16 自测：在临时数据库里起一个总线，逐题跑验收标准对应的指标，结果写到各题 eval_results.jso
+├── hub.py  # 豚豚总线：每个同学一只豚豚（代理），豚豚之间只通过 tuntun-a2a/1.0 消息往来。
+├── ledger.py  # #13 担保结算沙盒：复式记账（每笔流水借贷相加为 0）+ 担保单状态机 + 上限 + 超时 + 一键对账。
+├── matching.py  # #15 需求匹配：先按主人预设硬性筛，再按 距离(校园路网)/空闲/意愿/信用 加权排序；每轮最多问 3 个，没人接逐轮
+├── parse.py  # 一句话 -> 任务卡（要什么、从哪取、送到哪、几点前、愿意付多少跑腿费）。
+├── persona.py  # 豚豚性格：同一件事，三种说法。说话层只负责措辞——数字和事实由调用方传入，模板不改。
+├── privacy.py  # #12 隐私守卫：豚豚对外说话之前，资料先按主人授权“剪掉”，说完再扫一遍打码。
+├── protocol.py  # 豚豚 A2A 消息协议 tuntun-a2a/1.0（参考开放 A2A 协议的 Agent Card / Task / 
+├── server.py  # 豚豚互助服务：一个进程同时服务 #11–#16 的所有页面和 A2A 接口。
+├── store.py  # SQLite 持久化（Python 自带 sqlite3，不用装数据库）。重启后互助单、消息、积分、评价都还在。
+└── … 另有 1 项
+```
 
 <!-- tech:end -->

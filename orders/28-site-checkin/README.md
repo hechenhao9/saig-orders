@@ -69,6 +69,8 @@
 | 数据库 | SQLite（WAL 日志）：`data/fengniao/fengniao.db`（项目、保存记录，`common/fengniao/store.py`）+ `data/fengniao/projects/` 图片与导出 |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `common/fengniao/adjust.py`、`common/fengniao/planner.py`、`common/fengniao/routes_quote.py`、`common/fengniao/routes_site.py`；用途：改方案、整改说明、现场照片复核、读需求；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 28` → `http://127.0.0.1:8028/`；Docker：`docker compose up -d fengniao` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 28` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/28-site-checkin/tests`（11 个用例）；`python orders/28-site-checkin/evaluate.py` 按验收标准自测 |
 
 ### 模型、数据与引用
@@ -76,5 +78,70 @@
 - 现场照片比对自写（`common/fengniao/site_check.py`）：与方案画面稿做颜色、构图比对
 - [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `28`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 28`、macOS/Linux `./start.sh 28`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 28`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build fengniao`，安全组放行 `8028` 端口后访问 `http://<服务器IP>:8028/`；日志 `docker compose logs -f fengniao`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/fengniao/fengniao.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/28-site-checkin/`、`common/fengniao/` 共 16 次提交（12-18 15:25 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/28-site-checkin common/fengniao`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `b0740d4` 12-19 04:13　#34 语音指令没听懂时由大模型从固定操作清单里理解；#27 AI 写整改说明
+  - `bdc02af` 12-19 04:09　#26–#29 蜂鸟项目数据改存 SQLite（data/fengniao/fengniao.db，WAL）：projects 表 + project_log 
+  - `fa3783d` 12-19 04:09　#28 看图大模型给现场照片第二意见；#18 记账解析改用统一大模型接口
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 11 个用例、`evaluate.py` 按验收标准出实测数字；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/28-site-checkin/
+├── logs/
+│   └── 启动日志.log
+├── screenshots/  （5 个文件）
+├── tests/
+│   └── test_28.py  # #28 self-checks: photo verdicts, status rules, progress tabl
+├── README.md
+├── app.py  # #28 施工进度和现场验收打卡 — 蜂鸟活动工作台（与 #26–#29 共用同一份项目数据）。运行：python run
+├── eval_results.json
+├── evaluate.py  # #28 evidence: how well the photo check tells "装好了" from "不符"
+├── seed_demo.py  # Fill the demo project with check-ins through the real API, f
+└── 一页说明.pdf
+
+common/fengniao/   （本题共用引擎）
+├── static/
+│   ├── vendor/  （3 个文件）
+│   ├── fn.css
+│   ├── fn.js
+│   ├── m.html
+│   ├── plan.html
+│   ├── print.html
+│   ├── quote.html
+│   └── site.html
+├── __init__.py
+├── adjust.py  # 一句话改方案（#26）：先预览改动和金额差，确认后才落地，可以撤销。
+├── art.py  # Design drafts (设计稿初稿) for every printed point, drawn from th
+├── catalog.py  # Example price list (示例价格表, 自拟) and the material catalogue ev
+├── drawing.py  # Point plan (点位图) drawn once as primitives in millimetres, th
+├── fonts.py  # Find a Chinese-capable font on Windows, macOS or Linux (noth
+├── money.py  # Money in integer fen (分), RMB uppercase (大写) both ways. No f
+├── planner.py  # The layout agent of #26: brief text -> structured needs -> p
+├── prepress.py  # #29 设计稿一键出印刷文件: size table + design files -> one print-ready
+├── pricebook.py  # 企业物料库（价格表）导入 / 导出 / 版本备份（#26 出报价、#27 核对共用同一张）。
+├── quote_check.py  # #27 报价单核算：读任意版式的报价单（xlsx / csv），逐格复算，找出错漏并给出修正值。
+├── routes_plan.py  # #26 extras: saved 3D renders, venue photos with the design c
+├── routes_print.py  # #29 routes: size table + designs -> print PDFs, read back an
+└── … 另有 7 项
+```
 
 <!-- tech:end -->

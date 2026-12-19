@@ -71,6 +71,8 @@
 | 数据库 | SQLite：`data/ep24.db`（活动、报名、候补、发件箱、签到、反馈、审计日志，`ep24/store.py`） |
 | 大模型 | `common/saig/llm.py` 统一接入，默认比赛方接口 `https://llm.markyin.com/v1`（文字与看图 `qwen3.8-flash`、画图 `qwen-image-2.0`），可换任何 OpenAI 兼容接口，详见 [docs/大模型接入.md](../../docs/大模型接入.md)；调用位置 `orders/24-event-planner/app.py`；用途：活动宣传文案；失败自动退回本地规则，每次调用记入 `data/ai_calls.jsonl` |
 | 运行 | `python run.py 24` → `http://127.0.0.1:8024/`；Docker：`docker compose up -d event24` |
+| 运行日志 | [`logs/启动日志.log`](logs/启动日志.log)：`python tools/capture_logs.py 24` 真实启动本题并记录终端输出、端口就绪时间和首页 / 接口文档的请求结果 |
+| 验收对照 | 上文「对照验收标准（实测）」逐条对应导师验收标准；复跑命令见下行 |
 | 测试 | `python -m pytest orders/24-event-planner/tests`（20 个用例） |
 
 ### 模型、数据与引用
@@ -80,5 +82,60 @@
 - [qrcode](https://github.com/lincolnloop/python-qrcode)（BSD）
 - [ReportLab](https://www.reportlab.com/)（BSD）
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
+
+### 部署
+
+1. **Windows 免安装包**：解压后双击 `赛前自检.cmd`，再双击 `启动.cmd` 输入 `24`，浏览器自动打开；包内自带 Python 3.12、依赖和模型，不用联网。
+2. **源码运行**：`git clone https://github.com/hechenhao9/saig-orders && cd saig-orders`，Windows `start.cmd 24`、macOS/Linux `./start.sh 24`（首次自动建虚拟环境并安装 `requirements.txt`），之后 `python run.py 24`。
+3. **云服务器 / 独立访问地址**：`docker compose up -d --build event24`，安全组放行 `8024` 端口后访问 `http://<服务器IP>:8024/`；日志 `docker compose logs -f event24`。
+4. **手机扫码**：设环境变量 `SAIG_HOST=0.0.0.0` 再启动（免安装包启动菜单里选「手机扫码」），同一 Wi-Fi 的手机扫页面二维码进入。
+5. **数据与备份**：`data/ep24.db` 等运行数据都在仓库根目录 `data/`（不入库），备份这个目录即可；大模型密钥只在本机 `llm.env`。
+
+### 项目管理
+
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/24-event-planner/` 共 8 次提交（12-18 23:09 至 12-19 04:18，UTC 时间），完整记录 `git log -- orders/24-event-planner`。
+- **最近提交**：
+
+  - `4b7d886` 12-19 04:18　仓库首页：技术栈徽章、文档入口、现场新规则逐条对照表；目录补 common/ui、common/moyi、docs；重出一页说明 PDF 与验收索引（含技术说明
+  - `73a3991` 12-19 04:16　合规整改：每题 README 增加「技术说明」（前端/后端/数据库/大模型/模型与引用链接/运行/测试）；docs/ 技术架构、部署说明、项目管理；docker
+  - `862cdb4` 12-19 04:10　#24 大模型改写活动宣传文案（事实与数字按规则稿核对）
+  - `d11443f` 12-19 04:07　全部页面接入共用界面层：明暗主题切换（右下角按钮 / Alt+T，跨页记忆）与手机端适配
+  - `fc3aab6` 12-19 01:29　重出一页说明 PDF 和验收索引（含今天新增功能）
+  - `513902a` 12-19 01:04　提交材料：每单一页说明 PDF、验收索引、5 分钟演示脚本、赛前自检和启动菜单
+
+- **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
+- **质量保证**：`tests/` 20 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
+
+### 完整文件目录
+
+```
+orders/24-event-planner/
+├── data/  （1 个文件）
+├── ep24/
+│   ├── __init__.py
+│   ├── notify.py  # #24 发件：站内信（立即可见）/ 邮件（配置了 SMTP 才真发，否则标“待发”）/ .ics；后台定时器按时间点发送
+│   ├── planner.py  # #24 策划案生成：输入主题 → 排期、分钟级流程、分工、物料、预算、应急预案、无障碍、三端宣传文案。
+│   ├── render.py  # #24 渲染：海报（PNG + A4/A3 PDF）、活动一页小结（PNG + PDF）、策划案 PDF、签到二维码。
+│   └── store.py  # #24 报名数据层（SQLite）。所有时间存 UTC 秒；活动时间按 Asia/Shanghai（UTC+8，无夏令时
+├── logs/
+│   └── 启动日志.log
+├── samples/  （14 个文件）
+├── saves/  （0 个文件）
+├── screenshots/  （5 个文件）
+├── static/
+│   ├── console.js
+│   ├── index.html
+│   ├── me.html
+│   ├── pub.js
+│   ├── signup.html
+│   └── style.css
+├── tests/
+│   └── test_24.py  # #24 自测：python -m pytest orders/24-event-planner/tests -q
+├── LICENSE-37chengshan-MIT.txt
+├── README.md
+├── app.py  # #24 文化活动策划和报名助手 — local web app (http://127.0.0.1:8024/).
+├── make_samples.py  # 生成 #24 的一套完整样例（虚构报名者）：python orders/24-event-planner/make_sa
+└── 一页说明.pdf
+```
 
 <!-- tech:end -->
