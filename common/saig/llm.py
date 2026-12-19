@@ -467,3 +467,45 @@ def grounded_answer(question: str, cards: list[dict], role: str, lang: str = "zh
         if not numbers_supported(text, " ".join(valid[i]["text"] for i in ids)):
             return None
     return {"status": st, "text": text, "ids": list(dict.fromkeys(ids)), "model": status()["model"]}
+
+
+def image_labeled(prompt: str, order: str = "", purpose: str = "画图", size: str = "1024x1024",
+                  max_side: int = 1024) -> bytes | None:
+    """生成图片并按《人工智能生成合成内容标识办法》加标识：右下角显式「AI生成」+ PNG 元数据隐式标识。返回 PNG。"""
+    raw = image(prompt, size=size, order=order, purpose=purpose)
+    if not raw:
+        return None
+    try:
+        import io
+
+        from PIL import Image, ImageDraw, ImageFont
+        from PIL.PngImagePlugin import PngInfo
+    except Exception:  # noqa: BLE001
+        return raw
+    im = Image.open(io.BytesIO(raw)).convert("RGB")
+    im.thumbnail((max_side, max_side))
+    d = ImageDraw.Draw(im, "RGBA")
+    fs = max(16, im.width // 28)
+    font = None
+    for f in ("msyh.ttc", "simhei.ttf", "NotoSansCJK-Regular.ttc", "wqy-microhei.ttc",
+              "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"):
+        try:
+            font = ImageFont.truetype(f, fs)
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    font = font or ImageFont.load_default()
+    label = "AI生成"
+    tw = d.textlength(label, font=font)
+    pad = fs // 3
+    x, y = im.width - tw - 3 * pad, im.height - fs - 3 * pad
+    d.rounded_rectangle([x - pad, y - pad, x + tw + pad, y + fs + pad], radius=pad, fill=(0, 0, 0, 150))
+    d.text((x, y - fs // 10), label, fill=(255, 255, 255, 255), font=font)
+    meta = PngInfo()
+    c = config()
+    meta.add_text("AIGC", json.dumps({"Label": "1", "ContentProducer": "SAIG-orders", "Model": c["image"],
+                                      "Provider": c["provider_name"], "ProduceID": f"{order}-{int(time.time())}"},
+                                     ensure_ascii=False))
+    out = io.BytesIO()
+    im.save(out, "PNG", pnginfo=meta)
+    return out.getvalue()

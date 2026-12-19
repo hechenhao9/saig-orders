@@ -177,6 +177,70 @@ def remove_upload(slot: str):
     return {"ok": True}
 
 
+SLOT_PROMPTS = {
+    "hero": "俯拍美食摄影：一碗武汉鱼籽炸酱面，手擀粗面，深色肉末炸酱，橙色鱼籽点缀，黄瓜丝和豆芽，粗陶碗，深色木桌，窗边暖光，无文字无人物",
+    "mix": "美食特写：筷子挑起裹满深棕色炸酱和橙色鱼籽的粗面，下方粗陶碗，热气，暖光，无文字无人物",
+    "sides": "俯拍：木桌上几小碟家常小菜，拍黄瓜、卤蛋对半切、凉拌豆皮，配一杯冰豆浆，自然光，无文字无人物",
+    "storefront": "武汉老街小面馆门头外景，老式红砖骑楼，木质招牌位置留空不写字，傍晚暖光，街边梧桐，无人物",
+    "interior": "小面馆店内一角，几张原木方桌和长凳，墙上留白挂板，暖色灯光，干净温馨，无文字无人物",
+}
+
+
+def _llm():
+    from saig import llm
+    return llm
+
+
+@router.post("/api/admin/posters/slot/{slot}/ai", dependencies=[Depends(owner)])
+def slot_ai(slot: str, body: dict | None = None):
+    """用大模型（比赛方画图模型）现场重画这一格示意图；写入 GB 45438 隐式标识，排版时照常加显式「AI生成」角标。"""
+    llm = _llm()
+    if slot not in build.SLOTS:
+        raise HTTPException(404)
+    if not llm.image_enabled():
+        raise HTTPException(400, "没有配置画图模型（右下角 AI 面板里配置）")
+    extra = str((body or {}).get("hint", ""))[:60]
+    raw = llm.image(SLOT_PROMPTS.get(slot, build.SLOTS[slot][0]) + ("，" + extra if extra else ""), size="1328x1328",
+                    order="20", purpose="海报配图")
+    if not raw:
+        raise HTTPException(502, "画图模型没有响应：" + llm.status()["last_error"][:120])
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw)).convert("RGB")
+    out = build.data_dir() / "ai"
+    out.mkdir(parents=True, exist_ok=True)
+    aigc.save_jpeg(im, out / f"{slot}.jpg", aigc.meta(llm.status()["image_model"], f"o20-{slot}"), quality=93)
+    from o20_layout import load_image
+    load_image.cache_clear()
+    return {"ok": True, "size": im.size, "model": llm.status()["image_model"]}
+
+
+@router.post("/api/admin/posters/copy/ai", dependencies=[Depends(owner)])
+def copy_ai():
+    """大模型写小红书 / 大众点评文案：只用菜单和店铺资料里的事实；价格必须与菜单一致，极限词功效词检查不过就退回默认文案。"""
+    llm = _llm()
+    shop, menu = db.shop(), db.menu()
+    base = copymod.default_copy(shop, menu)
+    if not llm.enabled():
+        return {"ok": False, "reason": "未配置大模型", "copy": base, "check": copymod.check_copy(base)}
+    facts = {"店名": shop.get("name"), "地址": shop.get("address"), "营业时间": shop.get("hours"), "简介": shop.get("slogan"),
+             "菜单": [{"菜": m["name"], "价格元": db.yuan(m["price"]), "介绍": m.get("descr") or ""} for m in menu]}
+    data = llm.chat_json([
+        {"role": "system", "content": "你是小店的新媒体运营，为武汉老街一家鱼籽炸酱面小店写探店图文。只能用给定资料里的事实和价格，"
+                                      "不写“最”“第一”“正宗”“顶级”等极限词，不写任何功效（养生、减肥等），不编造顾客评价或销量。输出 JSON："
+                                      "{\"xhs_title\": \"小红书标题，20字以内，可带1个emoji\", \"xhs_body\": \"小红书正文，200字左右，分段\", "
+                                      "\"xhs_tags\": \"#话题 用空格隔开，5个\", \"dp_title\": \"大众点评标题\", \"dp_body\": \"大众点评正文，120字左右\"}"},
+        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}], temperature=0.8, max_tokens=1200,
+        order="20", purpose="探店文案")
+    keys = ["xhs_title", "xhs_body", "xhs_tags", "dp_title", "dp_body"]
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data[k].strip() for k in keys):
+        return {"ok": False, "reason": "大模型没有给出完整文案", "copy": base, "check": copymod.check_copy(base)}
+    c = {k: data[k].strip()[:5000] for k in keys}
+    evidence = json.dumps(facts, ensure_ascii=False)
+    if not llm.numbers_supported(c["xhs_body"] + c["dp_body"] + c["xhs_title"], evidence + " 10 20 30 2026"):
+        return {"ok": False, "reason": "大模型文案里的价格和菜单对不上，已退回", "copy": base, "check": copymod.check_copy(base)}
+    return {"ok": True, "copy": c, "check": copymod.check_copy(c), "model": llm.status()["model"]}
+
+
 @router.post("/api/admin/posters/check", dependencies=[Depends(owner)])
 def check(body: dict):
     return {"hits": copymod.check(str(body.get("text", "")))}

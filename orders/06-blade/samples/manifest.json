@@ -1,0 +1,144 @@
+{
+ "images": [
+  {
+   "file": "images/knife_Knife_scenario_58.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_61.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_65.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_69.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_72.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_76.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_8.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_83.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_87.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/knife_Knife_scenario_90.jpg",
+   "truth": "刀具",
+   "source": "Simuletic 合成 CCTV 刀具（CC BY 4.0）"
+  },
+  {
+   "file": "images/coco_785.jpg",
+   "truth": "滑雪板",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_885.jpg",
+   "truth": "球拍",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_2153.jpg",
+   "truth": "球棒",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_2473.jpg",
+   "truth": "滑雪板",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_2685.jpg",
+   "truth": "瓶子",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_5193.jpg",
+   "truth": "瓶子",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_6471.jpg",
+   "truth": "球棒",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_6763.jpg",
+   "truth": "手机",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_6771.jpg",
+   "truth": "手机",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_16451.jpg",
+   "truth": "雨伞",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_31217.jpg",
+   "truth": "球拍",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/coco_32861.jpg",
+   "truth": "雨伞",
+   "source": "COCO val2017（图片版权归 Flickr 原作者，CC BY 标注）"
+  },
+  {
+   "file": "images/ped_ped_47_img1.jpg",
+   "truth": "雨伞",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "images/ped_ped_195_img5.jpg",
+   "truth": "雨伞",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "images/ped_ped_93_img2.jpg",
+   "truth": "雨伞",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "images/ped_ped_14_img5.jpg",
+   "truth": "手机",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "images/ped_ped_4_img1.jpg",
+   "truth": "手机",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  },
+  {
+   "file": "images/ped_ped_43_img3.jpg",
+   "truth": "手机",
+   "source": "Pedestrian-1K 合成 CCTV（Simuletic，CC BY-NC 4.0）"
+  }
+ ]
+}

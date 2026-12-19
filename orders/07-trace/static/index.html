@@ -1,0 +1,133 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#07 人与物跨摄像头轨迹溯源</title><link rel="stylesheet" href="/common/saig.css">
+<style>
+main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);max-width:1700px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:#111827;color:#fff;border-color:#111827}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.strip img{height:72px;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.strip img.on{border-color:#2563eb}
+.view{position:relative;background:#111;border-radius:10px;overflow:hidden}.view img{width:100%;display:block}
+.view .t{position:absolute;border:2px solid #22c55e;border-radius:3px;cursor:pointer}.view .t:hover{border-color:#facc15;background:#facc1522}
+.view .t.q{border:3px solid #ef4444}.view .t span{position:absolute;top:-18px;left:-2px;background:#22c55e;color:#fff;font-size:11px;padding:0 4px;border-radius:3px;white-space:nowrap}
+.qcard{display:flex;gap:12px;align-items:flex-start}.qcard img{height:150px;border-radius:6px;border:3px solid #ef4444}
+#plan{width:100%;height:auto;border:1px solid #e3e6ec;border-radius:8px;background:#f6f8fb;user-select:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.col h4{margin:0 0 6px;font-size:13px}.cand{border:1px solid #e3e6ec;border-radius:8px;padding:5px;margin-bottom:6px;background:#fff;font-size:12px}
+.cand img{width:100%;height:150px;object-fit:contain;background:#f3f4f6;border-radius:5px;cursor:pointer}
+.cand.ok{border-color:#16a34a;background:#f0fdf4}.cand.no{opacity:.35}.cand.route{outline:2px solid #2563eb}
+.cand .b{display:flex;gap:4px;margin-top:4px}.cand .b button{flex:1;padding:2px 0}
+.sim{font-weight:700}.traj{font-size:13px}.traj li{margin:3px 0}
+.drop{border:2px dashed #c7d2fe;border-radius:10px;padding:12px;text-align:center;color:#4b5563}
+</style><script src="/common/theme.js"></script></head><body>
+<header><h1>人与物跨摄像头轨迹溯源</h1><span class="tag">#07 · 本机离线 · 只比对衣着/体型/物品外观，人头打码，不识别人脸</span><span class="right">结果为辅助研判，需人工逐张确认</span></header>
+<main>
+<section>
+  <div class="card"><h2>① 在任一机位的抓拍图里点选目标（人或行李箱/包/车）</h2>
+    <div class="tabs" id="tabs"></div><div class="strip" id="strip"></div>
+    <div class="view" id="view"><div class="empty" style="color:#9ca3af;padding:60px;text-align:center">图库为空：先在下方导入各机位图片，或点「载入样例图库」</div></div>
+    <p class="note" id="vinfo"></p></div>
+  <div class="card"><h2>导入抓拍图</h2>
+    <div class="row"><label>机位 <input id="icam" type="text" value="A1 地铁B口闸机" style="width:160px"></label>
+      <label>起始时间 <input id="istart" type="datetime-local" style="width:auto"></label><label>间隔(秒) <input id="iint" type="number" value="5" style="width:60px"></label></div>
+    <div class="drop" id="drop">把同一机位的图片拖到这里，或 <a href="#" id="pick">选择图片</a>（有 EXIF 拍摄时间优先用拍摄时间）</div>
+    <input type="file" id="fi" multiple accept="image/*" hidden>
+    <div class="row"><button id="samples">载入样例图库（4 机位）</button><button id="clear">清空图库</button><span class="note" id="pg"></span></div></div>
+</section>
+<section>
+  <div class="card"><h2>② 溯源</h2>
+    <div class="qcard"><div id="qimg" class="note">尚未选择目标</div>
+      <div><div class="row"><label>相似度阈值 <input id="th" type="number" value="0.55" step="0.05" style="width:64px"></label>
+        <label>每机位候选 <input id="pc" type="number" value="3" style="width:50px"></label></div>
+        <div class="row"><label>从 <input type="datetime-local" id="from" style="width:auto"></label><label>到 <input type="datetime-local" id="to" style="width:auto"></label></div>
+        <div class="row"><button class="primary" id="go" disabled>开始溯源</button><span class="note" id="sinfo"></span></div>
+        <div class="row"><button id="exp" disabled>⬇ 导出轨迹（CSV + 轨迹图 + 截图）</button><button id="push" disabled>推送到预警看板</button></div></div></div></div>
+  <div class="card"><h2>③ 平面图轨迹 <span class="note">按时间连线；按住 Alt 拖动机位到实际位置</span></h2><svg id="plan" viewBox="0 0 1000 640"></svg>
+    <ol class="traj" id="traj"></ol></div>
+  <div class="card"><h2>④ 各机位候选 <span class="note">✓ 确认后用确认过的外观再查一遍（找回更多角度）；✗ 剔除后轨迹自动重画</span></h2><div class="cols" id="cols"></div></div>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let ST = null, cam = '', curImg = null, Q = null, R = null, ok = new Set(), no = new Set();
+async function J(u, o) { const r = await fetch(u, o); if (!r.ok) throw new Error((await r.json()).detail || r.statusText); return r.json(); }
+const post = (u, b) => J(u, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)});
+async function stats() {
+  ST = await J('/api/stats'); const p = ST.progress;
+  $('pg').textContent = p.queued ? `已入库 ${p.done}，重复 ${p.dup}，失败 ${p.failed}，排队 ${p.pending}` + (p.avg_ms ? `，平均 ${(p.avg_ms / 1000).toFixed(2)} 秒/张` : '') : `图库 ${ST.images} 张`;
+  const cams = ST.cameras.filter((c) => c.n);
+  if (!cam && cams.length) cam = cams[0].name;
+  $('tabs').innerHTML = cams.map((c) => `<button class="${c.name === cam ? 'on' : ''}" data-c="${c.name}">${c.name}（${c.n}）</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => { cam = b.dataset.c; stats(); strip(); });
+  plan(); return p.pending;
+}
+async function strip() {
+  if (!cam) return; const ims = await J('/api/images?camera=' + encodeURIComponent(cam));
+  $('strip').innerHTML = ims.map((i) => `<img src="/img/${i.id}?thumb=1" data-id="${i.id}" title="${new Date(i.ts * 1000).toLocaleTimeString('zh-CN')} · ${i.n} 个目标" class="${i.id === curImg ? 'on' : ''}">`).join('');
+  document.querySelectorAll('#strip img').forEach((e) => e.onclick = () => show(+e.dataset.id));
+  if (!curImg && ims.length) show(ims[0].id);
+}
+async function show(id) {
+  curImg = id; const d = await J('/api/image/' + id);
+  document.querySelectorAll('#strip img').forEach((e) => e.classList.toggle('on', +e.dataset.id === id));
+  $('view').innerHTML = `<img src="/img/${id}">` + d.targets.map((t) => `<div class="t ${Q && Q.target === t.id ? 'q' : ''}" data-t="${t.id}" style="left:${t.box[0] * 100 / d.w}%;top:${t.box[1] * 100 / d.h}%;width:${(t.box[2] - t.box[0]) * 100 / d.w}%;height:${(t.box[3] - t.box[1]) * 100 / d.h}%"><span>${t.kind}</span></div>`).join('');
+  $('vinfo').textContent = `${d.camera} · ${d.time} · 检出 ${d.targets.length} 个可比对目标，点框选为查询目标`;
+  document.querySelectorAll('.view .t').forEach((e) => e.onclick = () => pickQ(+e.dataset.t, d));
+}
+function pickQ(tid, d) {
+  const t = d.targets.find((x) => x.id === tid); Q = {target: tid, kind: t.kind, camera: d.camera, time: d.time};
+  ok = new Set(); no = new Set();
+  $('qimg').innerHTML = `<img src="/crop/${tid}"><div class="note">${t.kind} · ${d.camera}<br>${d.time}</div>`;
+  $('go').disabled = false; show(d.id); go();
+}
+async function go() {
+  if (!Q) return;
+  R = await post('/api/search', {target: Q.target, threshold: +$('th').value, per_cam: +$('pc').value, exclude: [...no], confirmed: [...ok], from: $('from').value, to: $('to').value});
+  R.trajectory.forEach((s) => s.confirmed = ok.has(s.target));
+  $('sinfo').textContent = `比对 ${R.searched} 个${Q.kind}，耗时 ${(R.ms / 1000).toFixed(2)} 秒`;
+  $('exp').disabled = $('push').disabled = !R.trajectory.length;
+  const inRoute = new Set(R.trajectory.map((s) => s.target));
+  $('cols').innerHTML = Object.entries(R.cameras).sort().map(([c, l]) => `<div class="col"><h4>${c}</h4>` + l.map((x) => `<div class="cand ${ok.has(x.target) ? 'ok' : ''} ${inRoute.has(x.target) ? 'route' : ''}" data-t="${x.target}">
+     <img src="/crop/${x.target}" data-i="${x.image}"><div>${x.time} · 相似度 <span class="sim" style="color:${x.sim >= +$('th').value ? '#16a34a' : '#9ca3af'}">${x.sim.toFixed(2)}</span></div>
+     <div class="b"><button data-a="ok">✓ 是</button><button data-a="no">✗ 不是</button></div></div>`).join('') + '</div>').join('') || '<p class="note">其他机位没有同类目标</p>';
+  document.querySelectorAll('.cand').forEach((e) => {
+    const t = +e.dataset.t;
+    e.querySelector('[data-a=ok]').onclick = () => { ok.add(t); no.delete(t); go(); };
+    e.querySelector('[data-a=no]').onclick = () => { no.add(t); ok.delete(t); go(); };
+    e.querySelector('img').onclick = () => { const im = R.cameras; cam = Object.keys(im).find((k) => im[k].some((x) => x.target === t)); stats(); strip().then(() => show(+e.querySelector('img').dataset.i)); };
+  });
+  $('traj').innerHTML = R.trajectory.map((s, k) => `<li><b>${s.time}</b> ${s.camera}${s.query ? '（查询图）' : ` · 相似度 ${s.sim.toFixed(2)}${s.n > 1 ? ` · 连续 ${s.n} 张` : ''}${ok.has(s.target) ? ' · <span style="color:#16a34a">已确认</span>' : ''}`}</li>`).join('');
+  plan();
+}
+let drag = null;
+function plan() {
+  if (!ST) return;
+  const svg = $('plan'), pos = {}; ST.cameras.forEach((c) => pos[c.name] = c);
+  let h = `<defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/></marker></defs>
+   <rect x="40" y="60" width="920" height="520" rx="18" fill="#eef2f7" stroke="#d5dce6"/><rect x="80" y="420" width="160" height="110" rx="10" fill="#e0ecff"/><text x="100" y="545" font-size="15" fill="#5d7ea6">地铁站</text>
+   <rect x="520" y="140" width="250" height="160" rx="10" fill="#fdf3d8"/><text x="590" y="320" font-size="15" fill="#9a7b2f">商场中庭</text>
+   <path d="M240 470 L380 330 L640 220 L860 120" stroke="#fff" stroke-width="34" fill="none" stroke-linecap="round"/>
+   <path d="M380 330 L600 560 L860 470" stroke="#fff" stroke-width="26" fill="none" stroke-linecap="round"/>
+   <text x="760" y="70" font-size="15" fill="#7b8494">步行街</text><text x="620" y="610" font-size="15" fill="#7b8494">江滩</text>
+   <text x="60" y="625" font-size="13" fill="#9aa3b2">示意平面图，可按实际调整机位</text>`;
+  const tr = R ? R.trajectory.filter((s) => pos[s.camera]) : [];
+  for (let i = 1; i < tr.length; i++) { const a = pos[tr[i - 1].camera], b = pos[tr[i].camera];
+    h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#2563eb" stroke-width="5" marker-end="url(#ar)" opacity=".85"/>`; }
+  ST.cameras.forEach((c) => { h += `<g class="cm" data-n="${c.name}" transform="translate(${c.x} ${c.y})" style="cursor:move"><circle r="11" fill="${c.n ? '#6b7280' : '#cbd5e1'}"/><text x="16" y="-8" font-size="15" fill="#1f2937">${c.name}</text></g>`; });
+  tr.forEach((s, k) => { const p = pos[s.camera]; h += `<g transform="translate(${p.x} ${p.y})"><circle r="17" fill="${k ? '#2563eb' : '#dc2626'}"/><text y="6" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${k + 1}</text><text x="20" y="22" font-size="14" font-weight="700" fill="#111827">${s.time}</text></g>`; });
+  svg.innerHTML = h;
+  svg.querySelectorAll('.cm').forEach((g) => g.onpointerdown = (e) => { if (e.altKey) { drag = g.dataset.n; e.preventDefault(); } });
+}
+$('plan').onpointermove = (e) => { if (!drag) return; const p = $('plan').createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform($('plan').getScreenCTM().inverse()); const c = ST.cameras.find((x) => x.name === drag); c.x = Math.round(q.x); c.y = Math.round(q.y); plan(); };
+$('plan').onpointerup = async () => { if (!drag) return; const c = ST.cameras.find((x) => x.name === drag); drag = null; await post('/api/cameras/' + encodeURIComponent(c.name), {x: c.x, y: c.y}); };
+$('go').onclick = go;
+$('exp').onclick = async () => { const r = await fetch('/api/export', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({trajectory: R.trajectory})});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'trace.zip'; a.click(); };
+$('push').onclick = async () => { const r = await post('/api/push', {trajectory: R.trajectory}); $('sinfo').textContent = `已推送到预警看板（提示编号 ${r.alert}）`; };
+$('samples').onclick = async () => { await post('/api/samples', {}); poll(); };
+$('clear').onclick = async () => { if (confirm('清空图库？')) { await post('/api/clear', {}); cam = ''; curImg = null; location.reload(); } };
+async function upload(files) { files = [...files]; for (let i = 0; i < files.length; i += 20) { const fd = new FormData(); files.slice(i, i + 20).forEach((f) => fd.append('files', f, f.name));
+  fd.append('camera', $('icam').value); fd.append('start', $('istart').value); fd.append('interval_s', $('iint').value); await fetch('/api/import', {method: 'POST', body: fd}); } poll(); }
+$('pick').onclick = (e) => { e.preventDefault(); $('fi').click(); }; $('fi').onchange = () => upload($('fi').files);
+$('drop').ondragover = (e) => e.preventDefault(); $('drop').ondrop = (e) => { e.preventDefault(); upload(e.dataTransfer.files); };
+async function poll() { const n = await stats(); await strip(); if (n) setTimeout(poll, 1500); }
+poll();
+</script></body></html>

@@ -1,0 +1,149 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#09 用一句话查抓拍图片</title><link rel="stylesheet" href="/common/saig.css">
+<style>
+main{grid-template-columns:minmax(0,1fr) 330px;max-width:1600px}
+.sbar{display:flex;gap:8px}.sbar input{flex:1;font-size:17px;padding:10px 14px;border-radius:10px;border:2px solid #c7d2fe;width:auto}
+.sbar button{font-size:16px;padding:0 22px;border-radius:10px}
+.ex{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ex span{background:#eef2ff;color:#3730a3;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.conds{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;font-size:13px}
+.conds b{background:#111827;color:#fff;border-radius:6px;padding:2px 9px;font-weight:500}.conds .clip{background:#e0e7ff;color:#1e3a8a}
+.flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:#4b5563}.flt input,.flt select{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
+.res{background:#fff;border:1px solid #e3e6ec;border-radius:10px;overflow:hidden;position:relative;cursor:pointer}
+.res.sel{outline:3px solid #2563eb}.res .pic{position:relative;aspect-ratio:4/3;background:#111;overflow:hidden}
+.res img{width:100%;height:100%;object-fit:contain;display:block}
+.res .bx{position:absolute;border:3px solid #facc15;border-radius:3px;box-shadow:0 0 0 2000px #0003}
+.res .rk{position:absolute;top:6px;left:6px;background:#111827cc;color:#fff;border-radius:6px;padding:1px 8px;font-weight:700}
+.res .ck{position:absolute;top:6px;right:6px;width:22px;height:22px}
+.res .meta{padding:7px 10px;font-size:12px;color:#4b5563}.res .meta b{color:#111827}
+.why{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.why span{font-size:11px;background:#f1f5f9;border-radius:4px;padding:1px 6px}
+.m-高{color:#15803d}.m-中{color:#c2410c}.m-低{color:#6b7280}
+.drop{border:2px dashed #c7d2fe;border-radius:10px;padding:16px;text-align:center;color:#4b5563;cursor:pointer}
+.drop.on{background:#eef2ff}
+.bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#2563eb}
+#viewer{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:9}
+#viewer[hidden]{display:none}#viewer .box{max-width:92vw;max-height:92vh;display:flex;gap:14px;background:#fff;border-radius:10px;padding:12px}
+#viewer .pv{position:relative}#viewer .pv img{max-width:64vw;max-height:86vh;display:block}
+#viewer .pv i{position:absolute;border:2px solid #22c55e}#viewer .pv i.hit{border:3px solid #facc15}
+#viewer .side{width:280px;font-size:13px;overflow:auto;max-height:86vh}
+.empty{color:#6b7280;text-align:center;padding:50px 0}
+</style><script src="/common/theme.js"></script></head><body>
+<header><h1>用一句话查抓拍图片</h1><span class="tag">#09 · 本机离线 · Chinese-CLIP + 衣着/包/车辆颜色条件</span><span class="right">结果仅为辅助提示，需人工复核 · 不做人脸识别</span></header>
+<main>
+<section>
+  <div class="card">
+    <div class="sbar"><input id="q" placeholder="例如：下午3点后穿红外套、背黑色双肩包的人" autofocus><button class="primary" id="go">查 询</button></div>
+    <div class="ex" id="ex"></div>
+    <div class="conds" id="conds"></div>
+    <div class="flt">摄像头 <select id="cam"><option value="">全部</option></select>
+      从 <input type="datetime-local" id="from"> 到 <input type="datetime-local" id="to"> <button id="clr">清除时间</button>
+      显示前 <select id="top"><option>10</option><option selected>20</option><option>50</option></select> 张
+      <label><input type="checkbox" id="parse" checked> 拆解时间/颜色条件</label></div>
+  </div>
+  <div class="row" id="acts" hidden><span class="note" id="info"></span>
+    <span style="margin-left:auto"></span><button id="selAll">全选前 5</button><button id="exp" class="primary">⬇ 导出所选（原图+清单）</button><button id="push">推送到预警看板复核</button></div>
+  <div class="grid" id="grid"><div class="empty">输入一句描述开始查询。图库为空时，请先在右侧导入图片或载入样例图库。</div></div>
+</section>
+<aside>
+  <div class="card"><h2>图库</h2><div id="st" class="note">加载中…</div>
+    <div class="bar" style="margin:8px 0"><i id="pb" style="width:0"></i></div><div class="note" id="pg"></div></div>
+  <div class="card"><h2>导入图片</h2>
+    <label class="f">摄像头 <input id="icam" type="text" value="1号摄像头" style="width:150px"></label>
+    <label class="f">起始时间 <input id="istart" type="datetime-local" style="width:180px"></label>
+    <label class="f">每张间隔(秒) <input id="iint" type="number" value="60"></label>
+    <p class="note">时间和摄像头按这个顺序取：一起拖入的 metadata.csv（file,camera,time）→ 规范文件名（如 CAM-01_20261219_163021.jpg）→ 照片 EXIF 拍摄时间 → 上面的起始时间按间隔排。入库后去掉 EXIF。</p>
+    <div class="drop" id="drop">把图片或整个文件夹拖到这里<br>或 <a href="#" id="pick">选择图片</a> · <a href="#" id="pickd">选择文件夹</a></div>
+    <input type="file" id="fi" multiple accept="image/*,.csv" hidden><input type="file" id="fd" webkitdirectory multiple hidden>
+    <div class="row"><button id="samples">载入样例图库</button></div></div>
+  <div class="card"><h2>说明</h2><p class="note">一句话会被拆成：<b>时间段、摄像头</b>（硬筛选），<b>上衣/下装颜色、包的类型和颜色、车辆类型和颜色</b>（要求出现在同一个人身上），其余交给 Chinese-CLIP 理解整句话；整图和每个人/车的局部都参与比对，远处的小人也能找到。黄色框是最符合描述的目标。</p></div>
+</aside>
+</main>
+<div id="viewer" hidden></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const EX = ['下午3点后穿红外套、背黑色双肩包的人', '穿黄色雨衣的人', '拉着行李箱的人', '白色的汽车', '穿粉色裙子拿白色手提包的女人', '骑自行车的人', '穿灰色卫衣背蓝色书包的人', '一群人在过马路'];
+$('ex').innerHTML = EX.map((e) => `<span>${e}</span>`).join('');
+$('ex').onclick = (e) => { if (e.target.tagName === 'SPAN') { $('q').value = e.target.textContent; go(); } };
+let R = null, sel = new Set();
+const fmt = (s) => s.slice(5, 16);
+async function stats() {
+  const s = await (await fetch('/api/stats')).json(), p = s.progress;
+  $('st').innerHTML = `共 <b>${s.images}</b> 张，${s.cameras.length} 个摄像头` + (s.from ? `<br>${new Date(s.from * 1000).toLocaleString('zh-CN')} – ${new Date(s.to * 1000).toLocaleString('zh-CN')}` : '');
+  const cur = $('cam').value; $('cam').innerHTML = '<option value="">全部</option>' + s.cameras.map((c) => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+  const tot = p.queued, dn = p.done + p.dup + p.failed;
+  $('pb').style.width = tot ? (dn * 100 / tot) + '%' : '0';
+  $('pg').textContent = tot ? `已入库 ${p.done}，重复跳过 ${p.dup}，失败 ${p.failed}，排队 ${p.pending}` + (p.avg_ms ? `，平均 ${(p.avg_ms / 1000).toFixed(2)} 秒/张` : '') : '';
+  return p.pending;
+}
+async function poll() { const n = await stats(); setTimeout(poll, n ? 1000 : 5000); }
+async function go() {
+  const q = $('q').value.trim(); if (!q) return;
+  $('grid').innerHTML = '<div class="empty">查询中…</div>';
+  const t = performance.now();
+  const r = await fetch('/api/search', {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({q, top: +$('top').value, camera: $('cam').value, from: $('from').value, to: $('to').value, parse: $('parse').checked})});
+  if (!r.ok) { $('grid').innerHTML = `<div class="empty">${(await r.json()).detail}</div>`; return; }
+  R = await r.json(); sel = new Set();
+  const c = R.cond;
+  $('conds').innerHTML = '识别到的条件：' + (R.conditions.map((x) => `<b>${x}</b>`).join('') || '<span class="note">无硬条件</span>') +
+    ` <b class="clip">语义：${c.clip_text}</b>` + (c.notes || []).map((n) => `<span class="note">（${n}）</span>`).join('');
+  $('acts').hidden = !R.results.length;
+  $('info').textContent = `图库 ${R.total} 张，按时间/摄像头筛选后 ${R.candidates ?? 0} 张，耗时 ${(R.ms / 1000).toFixed(2)} 秒（页面 ${((performance.now() - t) / 1000).toFixed(2)} 秒）`;
+  if (!R.results.length) { $('grid').innerHTML = `<div class="empty">没有符合的图片（时间筛掉 ${R.filtered.time} 张，摄像头筛掉 ${R.filtered.camera} 张）</div>`; return; }
+  $('grid').innerHTML = R.results.map((x, k) => {
+    const b = x.box ? `<div class="bx" style="left:${x.box[0] * 100 / x.w}%;top:${x.box[1] * 100 / x.h}%;width:${(x.box[2] - x.box[0]) * 100 / x.w}%;height:${(x.box[3] - x.box[1]) * 100 / x.h}%"></div>` : '';
+    return `<div class="res" data-id="${x.id}"><div class="pic" style="aspect-ratio:${x.w}/${x.h}"><img loading="lazy" src="/img/${x.id}?thumb=1">${b}<span class="rk">${k + 1}</span><input type="checkbox" class="ck"></div>
+      <div class="meta"><b>${fmt(x.time)}</b> · ${x.camera}<br>匹配 <b class="m-${x.match}">${x.match}</b> ${x.score.toFixed(2)}（语义 ${x.clip.toFixed(3)}${x.attr ? ' · 条件 ' + x.attr.toFixed(2) : ''}）
+      <div class="why">${x.why.map((w) => `<span>${w}</span>`).join('')}</div></div></div>`;
+  }).join('');
+  document.querySelectorAll('.res').forEach((el) => {
+    const id = +el.dataset.id, ck = el.querySelector('.ck');
+    ck.onclick = (e) => { e.stopPropagation(); ck.checked ? sel.add(id) : sel.delete(id); el.classList.toggle('sel', ck.checked); };
+    el.onclick = () => view(id);
+  });
+}
+async function view(id) {
+  const d = await (await fetch('/api/image/' + id)).json(), x = R.results.find((r) => r.id === id);
+  const bx = (o, hit) => `<i class="${hit ? 'hit' : ''}" style="left:${o.box[0] * 100 / d.w}%;top:${o.box[1] * 100 / d.h}%;width:${(o.box[2] - o.box[0]) * 100 / d.w}%;height:${(o.box[3] - o.box[1]) * 100 / d.h}%"></i>`;
+  $('viewer').innerHTML = `<div class="box"><div class="pv"><img src="/img/${id}">${d.objects.map((o) => bx(o, x && x.box && o.box.join() === x.box.join())).join('')}</div>
+    <div class="side"><h3>${d.time}</h3><p>${d.camera} · ${d.name}</p><p class="note">${d.w}×${d.h}</p>
+    <h3>画面中的目标</h3><ol>${d.objects.map((o) => `<li>${o.kind}${o.kind === '人' ? `：上衣 ${o.upper.join('/') || '—'}，下装 ${o.lower.join('/') || '—'}${o.bags.length ? '，' + o.bags.map((b) => (b.color[0] || '') + b.type).join('、') : ''}` : (o.color && o.color.length ? '：' + o.color[0] : '')}</li>`).join('')}</ol>
+    <p class="note">颜色为整块衣物的主色，供复核参考。不识别人脸和身份。</p>
+    <p><a class="btn" href="/img/${id}" download>下载原图</a> <button onclick="viewer.hidden=true">关闭 (Esc)</button></p></div></div>`;
+  $('viewer').hidden = false;
+}
+$('viewer').onclick = (e) => { if (e.target.id === 'viewer') $('viewer').hidden = true; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('viewer').hidden = true; });
+$('go').onclick = go; $('q').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+$('clr').onclick = () => { $('from').value = ''; $('to').value = ''; };
+$('selAll').onclick = () => document.querySelectorAll('.res').forEach((el, i) => { if (i < 5) { el.querySelector('.ck').checked = true; sel.add(+el.dataset.id); el.classList.add('sel'); } });
+async function post(path, body) { return fetch(path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}); }
+$('exp').onclick = async () => {
+  if (!sel.size) return alert('请先勾选图片');
+  const scores = {}; R.results.forEach((r) => scores[r.id] = r.score);
+  const r = await post('/api/export', {ids: [...sel], q: $('q').value, scores});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob());
+  a.download = (r.headers.get('content-disposition') || '').split('filename=')[1] || 'export.zip'; a.click();
+};
+$('push').onclick = async () => {
+  if (!sel.size) return alert('请先勾选图片');
+  const r = await (await post('/api/push', {ids: [...sel], q: $('q').value})).json();
+  $('info').textContent = `已推送到预警看板（提示编号 ${r.alert}），请在 #10 看板复核`;
+};
+async function upload(files) {
+  files = [...files].filter((f) => /image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|csv)$/i.test(f.name));
+  for (let i = 0; i < files.length; i += 20) {
+    const fd = new FormData(); files.slice(i, i + 20).forEach((f) => fd.append('files', f, f.name));
+    fd.append('camera', $('icam').value); fd.append('start', $('istart').value); fd.append('interval_s', $('iint').value);
+    await fetch('/api/import', {method: 'POST', body: fd});
+    stats();
+  }
+}
+$('pick').onclick = (e) => { e.preventDefault(); $('fi').click(); }; $('pickd').onclick = (e) => { e.preventDefault(); $('fd').click(); };
+$('fi').onchange = () => upload($('fi').files); $('fd').onchange = () => upload($('fd').files);
+const dz = $('drop');
+dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on');
+dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('on'); upload(e.dataTransfer.files); };
+$('samples').onclick = async () => { await post('/api/samples', {}); stats(); };
+poll();
+</script></body></html>
