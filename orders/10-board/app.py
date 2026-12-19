@@ -284,10 +284,11 @@ def _auto_reports():
         time.sleep(600)
 
 
-@app.on_event("startup")
 def _start():
     threading.Thread(target=_auto_reports, daemon=True).start()
     print(f"手机联动码：{PAIR}")
+
+app.router.on_startup.append(_start)  # FastAPI 启动钩子（后台预热，服务先就绪）
 
 
 if __name__ == "__main__":

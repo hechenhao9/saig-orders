@@ -53,3 +53,10 @@ h3{font-size:14px;margin:12px 0 6px}
 .mbox{background:#fff;border-radius:12px;padding:20px 24px;max-width:420px;text-align:center}
 .mbox svg{width:260px;height:260px}.code{font-size:18px;margin:8px 0}.code b{letter-spacing:4px;color:#2563eb}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:10}
+/* 深色主题 */
+html[data-theme=dark] .banner{background:#2a1d10;color:#fdba74;border-color:#6b3d12}
+html[data-theme=dark] .chip{background:#27335a}
+html[data-theme=dark] .it:hover{background:#1f2935}html[data-theme=dark] .it.sel{background:#1e2a44;border-color:#3b5bab}
+html[data-theme=dark] .review,html[data-theme=dark] .mbox,html[data-theme=dark] .act.back{background:#1f2935}
+html[data-theme=dark] .st-f{background:#2c3644;color:#cbd5e1}html[data-theme=dark] .demo{background:#3b2756;color:#d8b4fe}
+html[data-theme=dark] .audit .dev{background:#0c3550;color:#7dd3fc}

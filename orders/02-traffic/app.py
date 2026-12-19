@@ -123,12 +123,13 @@ def del_source(name: str):
     return {"ok": True}
 
 
-@app.on_event("startup")
 def _warm():
     def w():
         from PIL import Image
         engine.analyze(Image.new("RGB", (1280, 720)))
     threading.Thread(target=w, daemon=True).start()
+
+app.router.on_startup.append(_warm)  # FastAPI 启动钩子（后台预热，服务先就绪）
 
 
 if __name__ == "__main__":

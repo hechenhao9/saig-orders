@@ -23,7 +23,11 @@ services:
   traffic02:  { <<: *app, command: ["02"], ports: ["8002:8002"] }
   fall03:     { <<: *app, command: ["03"], ports: ["8003:8003"] }
   gather05:   { <<: *app, command: ["05"], ports: ["8005:8005"] }
+  fight04:    { <<: *app, command: ["04"], ports: ["8004:8004"] }
   blade06:    { <<: *app, command: ["06"], ports: ["8006:8006"] }
+  trace07:    { <<: *app, command: ["07"], ports: ["8007:8007"] }
+  cover08:    { <<: *app, command: ["08"], ports: ["8008:8008"] }
+  search09:   { <<: *app, command: ["09"], ports: ["8009:8009"] }
   board10:    { <<: *app, command: ["10"], ports: ["8010:8010"] }
   # ---- 青年卡豚豚 A2A（#11–#16 同一服务） ----
   tuntun:     { <<: *app, command: ["11"], ports: ["8611:8611"] }

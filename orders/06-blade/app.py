@@ -68,9 +68,10 @@ def batch(body: dict):
     return {"rows": out, "s": round(time.perf_counter() - t0, 1)}
 
 
-@app.on_event("startup")
 def _warm():
     threading.Thread(target=engine.warmup, daemon=True).start()
+
+app.router.on_startup.append(_warm)  # FastAPI 启动钩子（后台预热，服务先就绪）
 
 
 if __name__ == "__main__":

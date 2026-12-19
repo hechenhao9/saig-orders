@@ -118,9 +118,10 @@ def sequence(body: dict):
     return engine.sequence(frames, body.get("cfg") or {})
 
 
-@app.on_event("startup")
 def _warm():
     threading.Thread(target=engine.warmup, daemon=True).start()
+
+app.router.on_startup.append(_warm)  # FastAPI 启动钩子（后台预热，服务先就绪）
 
 
 if __name__ == "__main__":

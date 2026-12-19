@@ -7,7 +7,7 @@
   .sg-box b{display:block;margin-bottom:4px}.sg-box .r{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
   .sg-box button{border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer}
   .sg-box button.p{background:#2563eb;color:#fff;border-color:#2563eb}
-  .sg-help{position:fixed;right:14px;bottom:14px;z-index:998;width:34px;height:34px;border-radius:50%;border:0;background:#111827;color:#fff;font-size:17px;cursor:pointer;box-shadow:0 2px 8px #0004}`;
+  .sg-help{position:fixed;left:14px;bottom:14px;z-index:998;width:34px;height:34px;border-radius:50%;border:0;background:#111827;color:#fff;font-size:17px;cursor:pointer;box-shadow:0 2px 8px #0004}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   window.SAIGGuide = function (key, steps) {
     const k = 'saig_guide_' + key;
