@@ -297,10 +297,13 @@ def ask(sid: str, body: dict):
     q = str(body.get("q", "")).strip()[:200]
     if not q:
         raise HTTPException(400, "请输入问题")
-    a = engine.answer(shop, q)
-    store.log_question(sid, q, a)
     h = body.get("history") if isinstance(body.get("history"), list) else None
-    return polish(shop, q, a, h)
+    shown = polish(shop, q, engine.answer(shop, q), h)
+    # 入库的是顾客实际看到的那条回答：大模型改写了，或判为“资料里没有”，答案和 unknown 标记都跟着记；
+    # 大模型没开、超时或被校验拦下时 polish 退回规则答案，记下的也就是规则答案。
+    # 店主后台的“顾客问了但答不上来”名单按 unknown 统计，所以这里必须和页面一致。
+    store.log_question(sid, q, shown)
+    return shown
 
 
 @app.post("/api/public/{sid}/message")

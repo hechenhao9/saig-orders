@@ -157,3 +157,37 @@ def test_llm_polish_cannot_change_facts(monkeypatch):
     monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"冷萃是 22 元一杯哦。","ids":["products"]}')
     r = APP.polish(shop, "冷萃多少钱", a)
     assert r["answer"] == "冷萃是 22 元一杯哦。" and r["by"] == "llm"
+
+
+def test_question_log_matches_what_the_customer_saw(monkeypatch):
+    """提问记录存的是顾客实际看到的回答：大模型判为“资料里没有”、改写、超时回退三种情况，库里和页面都一致。"""
+    sid, q = "xiangkou-coffee", "能邮寄吗"
+    rule = engine.answer(APP.store.get_shop(sid), q)
+    assert rule["unknown"] is False          # 规则引擎按“不送外卖”答了；下面看大模型给出不同结论时库里记什么
+    monkeypatch.setattr(APP.llm, "enabled", lambda: True)
+
+    def ask():
+        shown = client.post(f"/api/public/{sid}/ask", json={"q": q}).json()
+        row = APP.store.db().execute("SELECT answer, unknown FROM questions WHERE shop_id=? AND q=? ORDER BY id DESC LIMIT 1", (sid, q)).fetchone()
+        return shown, row["answer"], bool(row["unknown"])
+
+    def unknown_list():
+        return [u["q"] for u in APP.store.inbox(sid)["unknown_questions"]]
+
+    # 大模型超时或失败：页面退回规则答案，库里也是规则答案
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: None)
+    shown, answer, unknown = ask()
+    assert shown["by"] == "rule" and (shown["answer"], shown["unknown"]) == (rule["answer"], False)
+    assert (answer, unknown) == (rule["answer"], False) and q not in unknown_list()
+
+    # 大模型改写：页面显示改写后的话，库里存的也是这句
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"answer","text":"不好意思，我们不送外卖，欢迎到摊位来买。","ids":["delivery"]}')
+    shown, answer, unknown = ask()
+    assert shown["by"] == "llm" and shown["answer"].startswith("不好意思") and shown["unknown"] is False
+    assert (answer, unknown) == (shown["answer"], False)
+
+    # 大模型判为“资料里没有”：页面显示不知道，库里也记为不知道，店主后台的待补充名单里能看到这个问题
+    monkeypatch.setattr(APP.llm, "chat", lambda *a, **k: '{"status":"no_record","text":"暂时没有确切资料。","ids":[]}')
+    shown, answer, unknown = ask()
+    assert shown["answer"] == engine.UNKNOWN and shown["unknown"] is True
+    assert (answer, unknown) == (engine.UNKNOWN, True) and q in unknown_list()
