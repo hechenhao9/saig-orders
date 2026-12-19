@@ -182,6 +182,35 @@ async def api_inspect(file: UploadFile = File(...), batch: str = Form("")):
     return r
 
 
+@app.post("/api/ai_review/{fid}")
+def ai_review(fid: str):
+    """看图大模型的第二意见：画面里有没有可见的 AI 标识、标识是否醒目，以及可能的版权风险（他人 Logo、明星肖像、
+    其他平台水印、名画/影视截图）。结论仍以 OCR 和元数据检查为准，大模型意见供人工复核参考。"""
+    import io as _io
+
+    from common.saig import llm
+    from PIL import Image
+    if not llm.vision_enabled():
+        raise HTTPException(400, "没有配置看图模型（右下角 AI 面板里配置）")
+    src = next((d / Path(fid).name for d in (UP, THUMB) if (d / Path(fid).name).exists()), None)
+    if src is None or src.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise HTTPException(400, "只支持图片（视频请看抽帧结果）")
+    im = Image.open(src).convert("RGB")
+    im.thumbnail((1280, 1280))
+    buf = _io.BytesIO()
+    im.save(buf, "JPEG", quality=88)
+    out = llm.vision("你是 AIGC 内容合规审核员，依据《人工智能生成合成内容标识办法》检查这张图。只输出 JSON："
+                     '{"visible_label": "画面上看到的 AI 标识文字，没有写无", "label_ok": "醒目/不够醒目/无", '
+                     '"looks_ai": "像/不像/不确定", "copyright_risks": "可能的版权或肖像风险（他人Logo、明星、其他平台水印、名作截图），没有写无", '
+                     '"advice": "给发布者的一句话建议，40字内"}', buf.getvalue(), "image/jpeg", order="25", purpose="看图合规复核")
+    data = llm.parse_json(out)
+    if not isinstance(data, dict):
+        if not out:
+            raise HTTPException(502, "看图模型没有响应：" + llm.status()["last_error"][:100])
+        data = {"advice": out[:120]}
+    return {"model": llm.status()["vision_model"], **{k: str(v)[:160] for k, v in data.items()}}
+
+
 @app.get("/api/checks.csv")
 def checks_csv(batch: str = ""):
     with _cdb() as c:

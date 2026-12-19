@@ -201,12 +201,26 @@ function render() {
       <td>${r.compliance.items.length ? `<ul class="chk">${r.compliance.items.map((i) => `<li>${i.ok ? "✅" : "❌"} ${esc(i.rule)} ${i.detail ? `<span class="small">${esc(i.detail)}</span>` : ""}</li>`).join("")}</ul>` : `<span class="small">—</span>`}</td>
       <td>${r.implicit.has_implicit_mark ? `<span class="tag y">有</span>` : `<span class="tag n">无</span>`}<div class="small">${rec ? `生成方 ${esc(rec.ContentProducer)} · Label=${esc(rec.Label)}<br>${esc((r.implicit.channels || []).join("、"))}` : ""}${r.implicit.c2pa ? "<br>含 C2PA 内容凭证" : ""}${(r.implicit.external_signals || []).filter((x) => !x.includes("C2PA")).map((x) => "<br>" + esc(x)).join("")}</div></td>
       <td><div class="concl ${conclClass(r.conclusion)}">${esc(r.conclusion)}</div></td>
-      <td><button class="btn" data-k="${k}" data-a="mark">加标识</button><br><button class="btn" style="margin-top:6px" data-k="${k}" data-a="reg">登记</button></td></tr>`;
+      <td><button class="btn" data-k="${k}" data-a="mark">加标识</button><br><button class="btn" style="margin-top:6px" data-k="${k}" data-a="reg">登记</button>${r.is_video ? "" : `<br><button class="btn" style="margin-top:6px" data-k="${k}" data-a="ai">AI 看图</button>`}<div class="small" id="ai-${k}">${r.ai ? aiText(r.ai) : ""}</div></td></tr>`;
   }).join("");
   document.querySelectorAll("#rows button").forEach((b) => b.addEventListener("click", () => {
     const r = RESULTS[+b.dataset.k];
+    if (b.dataset.a === "ai") { aiReview(r, +b.dataset.k, b); return; }
     if (b.dataset.a === "mark") { openMark(r); show("mark"); } else { fillReg(r); show("reg"); }
   }));
+}
+
+function aiText(a) {
+  return `🤖 ${esc(a.model)}：标识「${esc(a.visible_label || "")}」${esc(a.label_ok || "")}；${a.copyright_risks && a.copyright_risks !== "无" ? "风险：" + esc(a.copyright_risks) + "；" : ""}${esc(a.advice || "")}`;
+}
+async function aiReview(r, k, b) {
+  b.disabled = true; b.textContent = "AI 看图中…";
+  try {
+    const x = await fetch("/api/ai_review/" + encodeURIComponent(r.file_id), { method: "POST" });
+    const j = await x.json(); window.dispatchEvent(new Event("ai-called"));
+    if (!x.ok) throw new Error(j.detail || "失败");
+    r.ai = j; document.getElementById("ai-" + k).innerHTML = aiText(j);
+  } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = "AI 看图"; }
 }
 
 // ---------------- ② 加标识

@@ -282,6 +282,31 @@ def campaign_preview(body: dict):
     return core.campaign_preview(int(body.get("days", 30)), [c for c in body.get("channels", []) if c in core.CHANNELS])
 
 
+@router.post("/api/admin/members/campaign/ai", dependencies=[Depends(owner)])
+def campaign_ai(body: dict):
+    """大模型写回店提醒：只写店里真实的菜和营业信息，保留 {昵称}{上次} 占位符，不送券不承诺优惠；店主改好再发。"""
+    import sys as _s
+    _s.path.insert(0, str(Path(__file__).resolve().parents[2] / "common"))
+    from saig import llm
+    if not llm.enabled():
+        raise HTTPException(400, "没有配置大模型（右下角 AI 面板里配置）")
+    shop, menu = db.shop(), db.menu()
+    facts = f"店名：{shop.get('name')}；营业：{shop.get('hours')}；菜：" + "、".join(m["name"] for m in menu[:10])
+    days = int(body.get("days", 30))
+    out = llm.chat([{"role": "system", "content": "你是小面馆店主，给很久没来的老顾客写一条回店提醒短信。必须包含占位符 {昵称} 和 {上次}"
+                                                  "（会被替换成顾客昵称和上次到店日期）。只提店里真实有的菜，不送券、不承诺优惠，"
+                                                  "不用“最”“第一”“正宗”“顶级”，不写功效。口吻像熟人，60 字以内，只输出短信正文。"},
+                    {"role": "user", "content": f"{facts}。这批顾客超过 {days} 天没来了。" + str(body.get("hint", ""))[:60]}],
+                   temperature=0.8, max_tokens=150, order="21", purpose="回店提醒")
+    if not out:
+        raise HTTPException(502, "大模型没有响应：" + llm.status()["last_error"][:100])
+    out = out.strip().strip('"「」')
+    if "{昵称}" not in out:
+        out = "{昵称}，" + out
+    bad = [w for w in ("最正宗", "第一", "最好", "顶级", "治疗", "养生") if w in out]
+    return {"text": out[:120], "bad": bad, "model": llm.status()["model"]}
+
+
 @router.post("/api/admin/members/campaign/send", dependencies=[Depends(owner)])
 def campaign_send(body: dict):
     tpl = (body.get("template") or "").strip()

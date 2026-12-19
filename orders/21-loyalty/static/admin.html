@@ -55,6 +55,7 @@ td .tag{margin:0}
       <div class="card"><h2>到店提醒 <span class="sub">只发给勾选同意了该渠道的会员</span></h2>
         <div class="row">给 <input id="cdays" type="number" value="21" style="width:70px"> 天以上没来的会员（90 天内来过）</div>
         <div class="row" id="cchans"></div>
+        <button id="aitpl" type="button" style="margin-bottom:6px">AI 写一条</button>
         <textarea id="tpl" rows="3">{昵称}，好久不见，上次来是{上次}。店里这周的鱼籽炸酱面照常现拌现做，路过进来坐坐。</textarea>
         <p class="note">可用 {昵称}、{上次}。每条消息末尾会自动加退订链接；同一会员 7 天内最多收 1 条到店提醒。</p>
         <div class="row"><button id="prev">预览人数</button><button class="primary" id="send">发送</button></div>
@@ -177,6 +178,9 @@ async function loadCamp() {
 const chans = () => $$('#cchans input:checked').map(i => i.value);
 $('#prev').onclick = async () => { const r = await api('/api/admin/members/campaign/preview', {days: +$('#cdays').value, channels: chans()});
   $('#cres').innerHTML = `<div class="tip">符合条件 <b>${r.targets}</b> 人：` + Object.entries(r.channels).map(([c, v]) => `${c} 将发 <b>${v.will_send}</b> 人，未同意不发 ${v.blocked} 人`).join('；') + '</div>'; };
+$('#aitpl').onclick = async e => { const b = e.currentTarget; b.disabled = true; const t0 = b.textContent; b.textContent = 'AI 写作中…';
+  try { const r = await api('/api/admin/members/campaign/ai', {days: +$('#cdays').value}); window.dispatchEvent(new Event('ai-called')); $('#tpl').value = r.text; toast(r.bad.length ? '有不能用的词：' + r.bad.join('、') + '，请改一下' : `AI（${r.model}）写好了，看一眼再发`); }
+  catch (err) { toast(err.message); } finally { b.disabled = false; b.textContent = t0; } };
 $('#send').onclick = async () => { try { const r = await api('/api/admin/members/campaign/send', {days: +$('#cdays').value, channels: chans(), template: $('#tpl').value});
   $('#cres').innerHTML = `<div class="tip">已处理 ${r.targets} 人：已发送 <b>${r.sent}</b> 条，待接入 ${r.pending} 条，未同意不发 <b>${r.blocked}</b> 条，7 天内已提醒跳过 ${r.rate_limited} 条。明细见「消息记录」。</div>`; } catch (e) { toast(e.message); } };
 $('#bdrun').onclick = async () => { const r = await api('/api/admin/members/birthday/run', {}); $('#bdres').textContent = r.issued ? `新发 ${r.issued} 张：` + r.coupons.map(c => c.code).join('、') : '没有需要新发的生日券（已发过的不会重复发）。'; };
