@@ -2,9 +2,16 @@
 
 每单一个目录 `orders/<题号>-<短名>/`，里面有可运行程序、一页说明（README.md）、5 张关键截图（screenshots/）和自测（tests/、evaluate.py）。
 
+## 给导师和评委
+
+- [验收索引.md](验收索引.md)：每单验收标准逐条 → 实测结果 → 证据截图和自测命令，10 分钟能验完一单。
+- [5分钟演示脚本.md](5分钟演示脚本.md)：每单按 5 张关键截图的顺序演示。
+- 每单目录里有 `一页说明.pdf`（由 README 生成，`python tools/make_docs.py` 可重出）。
+- **Windows 免安装包**：到 [Releases](../../releases/latest) 下载，完整解压后先双击「赛前自检.cmd」，再双击「启动.cmd」输入题号。包里自带 Python 3.12 和全部依赖、模型，不用联网、不用装任何东西。
+
 ## 快速开始
 
-- Windows：双击 `start.cmd`（默认 #01），或在命令行 `start.cmd 01`
+- Windows：双击 `启动.cmd` 选题号（有免安装包里的 runtime 就直接用，否则用本机 Python）；或 `start.cmd 01` 首次自动建虚拟环境装依赖
 - macOS / Linux：`./start.sh 01`
 - Docker：`docker build -t saig . && docker run -p 8001:8001 saig 01`
 
