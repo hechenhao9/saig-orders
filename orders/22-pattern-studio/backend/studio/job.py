@@ -36,14 +36,16 @@ def sha256_file(p: Path) -> str:
 def font_row(date: str) -> dict:
     from moyi import fonts
 
-    f = fonts.find("sans")
+    f = fonts.find("print")
     path = Path(f[0]) if f else None
     name = path.name if path else "ReportLab STSong-Light（CID，未嵌入字形）"
     low = name.lower()
     if "wqy" in low:
         lic, author = "GPL-2.0（附字体嵌入例外，可嵌入印刷文件）", "文泉驿项目"
-    elif "droid" in low or "noto" in low or "sourcehan" in low:
-        lic, author = "Apache-2.0 / SIL OFL-1.1（可商用）", "Google / Adobe"
+    elif "noto" in low or "sourcehan" in low:
+        lic, author = "SIL OFL-1.1（可商用，可嵌入印刷文件；许可全文 fonts/OFL.txt）", "Google / Adobe"
+    elif "droid" in low:
+        lic, author = "Apache-2.0（可商用）", "Google"
     elif "msyh" in low or "simhei" in low or "simsun" in low or "pingfang" in low or "heiti" in low or "hiragino" in low:
         lic, author = "⚠ 系统字体，商用印刷需另购授权（建议改用开源字体，设 SAIG_FONT）", "字体厂商"
     else:
@@ -274,7 +276,7 @@ def _spec_pdf(path: Path, job: dict):
 
     from moyi import fonts
 
-    fn = fonts.reportlab("sans")
+    fn = fonts.reportlab("print")
     st = ParagraphStyle("c", fontName=fn, fontSize=7.5, leading=10)
     h1 = ParagraphStyle("h", fontName=fn, fontSize=15, leading=20)
     body = ParagraphStyle("b", fontName=fn, fontSize=9, leading=13)

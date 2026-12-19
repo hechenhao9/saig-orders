@@ -259,6 +259,7 @@ $("#b-mark").addEventListener("click", async () => {
   const j = await r.json();
   if (!r.ok) { $("#mres").innerHTML = `<div class="note red">${esc(j.detail)}</div>`; return; }
   const a = j.after;
+  a.ai_tool = $("#mtool").value.trim();          // 加标识时填的 AI 工具，登记这件作品时自动带入
   $("#mstage").innerHTML = stageHTML(a.thumb, a.explicit.size, a.explicit.hits); placeBoxes();
   $("#mres").innerHTML = `<div class="kv">
       <div>显式标识</div><div>${j.added_visible ? "已加" : "原图已有合规标识，未重复添加"} → 重新识别：${tagE(a.explicit.verdict)} ${esc(a.compliance.summary)}</div>
@@ -294,6 +295,7 @@ function fillReg(r) {
     $("#r-explicit_mark").value = r.explicit.verdict === "有" ? `有：${r.explicit.hits[0].text}（${r.compliance.ok ? "合规" : "不规范"}）` : r.explicit.verdict;
     $("#r-implicit_mark").value = r.implicit.has_implicit_mark ? `有：${(r.implicit.channels || []).join("、") || "外部凭证"}` : "无";
     $("#r-producer").value = rec.ContentProducer || ""; $("#r-produce_id").value = rec.ProduceID || "";
+    $("#r-ai_tool").value = r.ai_tool || "";
     $("#r-ai_generated").value = r.explicit.verdict === "有" || r.implicit.has_implicit_mark ? "是" : "否";
     $("#r-source_type").value = r.explicit.verdict === "有" || r.implicit.has_implicit_mark ? "AI 生成" : "来源不明（待补）";
     $("#rtitle").textContent = "登记一件作品";

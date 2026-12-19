@@ -232,7 +232,7 @@ def _floors(c: dict, purpose: str, max_tokens: int, timeout: float) -> tuple[int
     if c["provider"] != "saig":
         return max_tokens, timeout
     writing = any(w in purpose for w in WRITE_PURPOSES)
-    # 即时问答 20 秒没回就换备用模型（实测正常 1–9 秒），不让顾客干等；写作给 60 秒
+    # 这里是单次请求的超时（即时问答 20 秒、写作 60 秒）；用户实际等待的上限更短，见 QA_DEADLINE / WRITE_DEADLINE
     return max(max_tokens, 4000 if writing else 2000), (max(timeout, 60) if writing else 20)
 
 
@@ -248,7 +248,7 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
          order: str = "", purpose: str = "chat", json_mode: bool = False, model: str | None = None) -> str | None:
     """Return the model's reply text, or None when disabled or on any error (callers then use their offline engine).
 
-    用途里含「文案/报告/回复…」时用写作模型，失败后顺序换备用模型；即时问答 4 秒没结果就并行问备用模型（见 _hedged）。"""
+    用途里含「文案/报告/回复…」时用写作模型。主模型迟迟不回就并行问备用模型，谁先到用谁，并有总等待上限（见 _hedged）。"""
     if not enabled():
         return None
     c = config()
@@ -261,12 +261,19 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
     if c["provider"] in ("saig", "qwen") and re.match(r"qwen\d", use):
         body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen 的思考模式
     fallback = None if model else c.get("fallback")
-    if writing or not fallback or fallback == use:
-        return _attempts(body, timeout, order, purpose, pinned=bool(model), fallback=fallback)
-    return _hedged(body, timeout, order, purpose, fallback)
+    if not fallback or fallback == use:
+        return _attempts(body, timeout, order, purpose, pinned=bool(model), fallback=None)
+    if writing:      # 写作：主模型 10 秒没写完就并行让备用模型也写，最多等 45 秒
+        return _hedged(body, min(timeout, WRITE_DEADLINE), order, purpose, fallback, WRITE_HEDGE_AFTER)
+    return _hedged(body, min(timeout, QA_DEADLINE), order, purpose, fallback, HEDGE_AFTER)
 
 
-HEDGE_AFTER = float(os.environ.get("SAIG_LLM_HEDGE_AFTER", "4"))   # 即时问答：主模型 4 秒没回就并行问备用模型
+# 等待上限（秒）。页面上的即时问答最多等 QA_DEADLINE，过了就返回 None，调用方立即用本地引擎回答；
+# 可用环境变量调整，例如网络很慢的现场把 SAIG_LLM_QA_DEADLINE 调大。
+HEDGE_AFTER = float(os.environ.get("SAIG_LLM_HEDGE_AFTER", "4"))           # 即时问答：主模型 4 秒没回就并行问备用模型
+QA_DEADLINE = float(os.environ.get("SAIG_LLM_QA_DEADLINE", "9"))
+WRITE_HEDGE_AFTER = float(os.environ.get("SAIG_LLM_WRITE_HEDGE_AFTER", "10"))
+WRITE_DEADLINE = float(os.environ.get("SAIG_LLM_WRITE_DEADLINE", "45"))
 _pool = None
 
 
@@ -274,12 +281,12 @@ def _executor():
     global _pool
     if _pool is None:
         from concurrent.futures import ThreadPoolExecutor
-        _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="llm")
+        _pool = ThreadPoolExecutor(max_workers=32, thread_name_prefix="llm")   # 超过等待上限被放弃的请求仍占线程到超时，留足余量
     return _pool
 
 
-def _hedged(body: dict, timeout: float, order: str, purpose: str, fallback: str) -> str | None:
-    """即时问答不让用户干等：主模型先发；HEDGE_AFTER 秒内没有结果（连接偶发建不起来、排队），
+def _hedged(body: dict, timeout: float, order: str, purpose: str, fallback: str, hedge_after: float) -> str | None:
+    """不让用户干等：主模型先发；hedge_after 秒内没有结果（连接偶发建不起来、排队、写得慢），
     并行向备用模型再发一份，谁先给出非空答案用谁；到 timeout 仍没有就返回 None，调用方走本地引擎。"""
     from concurrent.futures import FIRST_COMPLETED, wait
 
@@ -291,7 +298,7 @@ def _hedged(body: dict, timeout: float, order: str, purpose: str, fallback: str)
         left = deadline - time.time()
         if left <= 0:
             break
-        done, running = wait(running, timeout=left if hedged else min(left, HEDGE_AFTER), return_when=FIRST_COMPLETED)
+        done, running = wait(running, timeout=left if hedged else min(left, hedge_after), return_when=FIRST_COMPLETED)
         for f in done:
             txt = f.result()
             if txt:

@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE / "backend"))
 
 from fastapi import File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response  # noqa: E402
 from PIL import Image, ImageOps  # noqa: E402
 
@@ -170,7 +171,8 @@ async def api_inspect(file: UploadFile = File(...), batch: str = Form("")):
     if not data:
         raise HTTPException(400, "空文件")
     fid, p = _store(data, file.filename or "upload.png")
-    r = inspect_path(p, file.filename or fid, fid)
+    # 文字识别要 1–3 秒，放到线程池里跑：识别期间页面、缩略图和其他请求照常响应
+    r = await run_in_threadpool(inspect_path, p, file.filename or fid, fid)
     hit = r["explicit"]["hits"][0]["ocr"] if r["explicit"]["hits"] else ""
     with _lock, _cdb() as c:
         c.execute("INSERT INTO checks(batch, ts, file_id, name, explicit, explicit_text, compliance, implicit, producer, c2pa, conclusion, ms)"

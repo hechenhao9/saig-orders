@@ -28,7 +28,7 @@ MAX_UPLOAD = 25 * 1024 * 1024
 def health():
     from moyi import fonts
 
-    f = fonts.find("sans")
+    f = fonts.find("print")
     return {"ok": bool(f), "order": "22", "font": f[0] if f else None, "ai_image_api": aiimg.available(),
             "kb_buildings": len(themes.kb()["buildings"])}
 

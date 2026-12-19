@@ -116,7 +116,7 @@ def build_pdf(art: Art, spec: ProductSpec, out_path: Path, *, material_id: str, 
     mw, mh = g["media"][2], g["media"][3]
     buf = io.BytesIO()
     # initialFontName: otherwise ReportLab declares an unused, non-embedded Helvetica on every page
-    c = canvas.Canvas(buf, pagesize=(mw * PT, mh * PT), pageCompression=1, initialFontName=fonts.reportlab("sans"))
+    c = canvas.Canvas(buf, pagesize=(mw * PT, mh * PT), pageCompression=1, initialFontName=fonts.reportlab("print"))
     c.setTitle(f"{material_id} {title} {spec.name}")
     c.setAuthor("墨以文化")
     c.setSubject(f"{spec.name} 成品 {spec.width_mm:g}×{spec.height_mm:g} mm，出血 {spec.bleed_mm:g} mm；{origin_label}")
@@ -140,7 +140,7 @@ def build_pdf(art: Art, spec: ProductSpec, out_path: Path, *, material_id: str, 
         _die_cut(c, g, spec.die_cut_radius_mm)
 
     # slug: job info (outside the bleed, not printed on the product)
-    font = fonts.reportlab("sans")
+    font = fonts.reportlab("print")
     lines = [
         f"{material_id} | {title} · {set_name} | {spec.name} 成品 {spec.width_mm:g}×{spec.height_mm:g} mm | 出血 四周 {spec.bleed_mm:g}mm | 1:1",
         f"材质：{spec.material} | 工艺：{spec.craft} | 数量：{spec.qty} 件",

@@ -10,6 +10,10 @@ from PIL import ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 WIN = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
 
+# 随仓库的开源字体：思源黑体 Noto Sans SC Regular（SIL OFL 1.1，可商用、可嵌入印刷文件，见 fonts/README.md）。
+# 印刷稿用 find("print") / reportlab("print")：优先用它，不用系统字体，避免微软雅黑等的商用授权问题。
+_OPEN = [(ROOT / "fonts" / "NotoSansSC-Regular.ttf", 0)]
+
 # (path, ttc index). TrueType outlines only, so ReportLab can embed them too.
 _SANS = [
     (ROOT / "fonts" / "sans.ttf", 0),
@@ -39,7 +43,7 @@ def find(style: str = "sans") -> tuple[str, int] | None:
     env = os.environ.get("SAIG_FONT")
     if env and Path(env).exists():
         return env, 0
-    order = {"serif": _SERIF + _SANS, "bold": _BOLD + _SANS}.get(style, _SANS)
+    order = {"serif": _SERIF + _SANS, "bold": _BOLD + _SANS, "print": _OPEN + _SANS}.get(style, _SANS)
     for p, i in order:
         if p.exists():
             return str(p), i
@@ -62,7 +66,7 @@ def reportlab(style: str = "sans") -> str:
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
-    for p, i in ({"serif": _SERIF, "bold": _BOLD}.get(style, []) + _SANS):
+    for p, i in ({"serif": _SERIF, "bold": _BOLD, "print": _OPEN}.get(style, []) + _SANS):
         if not p.exists():
             continue
         name = f"CJK-{style}-{p.stem}"

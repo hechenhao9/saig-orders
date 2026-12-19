@@ -140,6 +140,9 @@
     if (!q) return;
     lastQ = q;
     addMsg(q, 'me');
+    // 先放「正在查」占位；回答回来填回这一问的下面，连续提问时顺序不会错位
+    const ph = addMsg('正在查店里的资料…', 'bot');
+    ph.style.opacity = '.6'; ph.setAttribute('aria-busy', 'true');
     let a = null;
     if (!STATIC) {
       try {
@@ -150,7 +153,7 @@
       } catch (e) { a = null; }
     }
     if (!a) a = ShopAgent.answer(shop, q);
-    addMsg(a.answer, 'bot', {...a, q});
+    ph.replaceWith(addMsg(a.answer, 'bot', {...a, q}));
   }
 
   function open(id) {

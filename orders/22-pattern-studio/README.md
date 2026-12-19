@@ -10,7 +10,7 @@
 | macOS / Linux | `./start.sh 22` |
 | 直接用 Python | `pip install -r requirements.txt` 后 `python run.py 22` |
 
-- 中文字体自动查找：Windows 用微软雅黑 / 黑体，macOS 用华文黑体，Linux 用文泉驿；也可设 `SAIG_FONT=字体路径` 指定。印刷稿里字体子集嵌入。
+- 中文字体：印刷稿和来源表默认用随仓库的思源黑体（`fonts/NotoSansSC-Regular.ttf`，SIL OFL 1.1，可商用、可嵌入），不依赖电脑上的系统字体，也没有微软雅黑等的商用授权问题；也可设 `SAIG_FONT=字体路径` 指定。印刷稿里字体子集嵌入。
 - 可选 AI 生图：设 `IMAGE_API_BASE`、`IMAGE_API_KEY`（OpenAI 兼容接口）后「AI 生图」页签可用。AI 图不会直接印，先经过矢量描摹；凡含 AI 内容的图案都印「AI生成」显式标识，PNG / PDF 写入 GB 45438-2025 隐式元数据。不设就不调用任何外部接口。
 
 ## 五分钟演示
@@ -40,7 +40,7 @@
 |---|---|---|
 | 图案图形 | 本工具 `studio/motifs.py`、`studio/photo.py` 程序绘制或描摹，不用任何外部图片 | 墨以文化自有 |
 | 图上史实文字 | 只从 #23 知识库 `orders/23-oldstreet-guide/kb/buildings.json` 原句引用，每条带政府网站或官方媒体出处 | 事实信息，注明出处 |
-| 中文字体 | 本机系统字体（见上），子集嵌入 PDF | 以各字体许可为准，来源表会写明实际用到的字体 |
+| 中文字体 | 思源黑体 Noto Sans SC Regular（随仓库 `fonts/`），子集嵌入 PDF | SIL OFL 1.1，可商用；许可全文 `fonts/OFL.txt` |
 | 印前思路与部分代码 | 37chengshan/saig-22-laojie-pattern-studio | MIT，许可全文见 `LICENSE-37chengshan-MIT.txt` |
 
 ## 基于谁改进
@@ -92,15 +92,15 @@
 
 ### 项目管理
 
-- **版本管理**：本题代码在 Git 主干 `main`，`orders/22-pattern-studio/` 共 15 次提交（12-18 23:06 至 12-19 05:28，UTC 时间），完整记录 `git log -- orders/22-pattern-studio`。
+- **版本管理**：本题代码在 Git 主干 `main`，`orders/22-pattern-studio/` 共 16 次提交（12-18 23:06 至 12-19 05:29，UTC 时间），完整记录 `git log -- orders/22-pattern-studio`。
 - **最近提交**：
 
+  - `150e9dd` 12-19 05:29　#08 补技术说明、AI 使用与引用声明、启动日志、后台界面截图、一页说明 PDF；验收索引重出
   - `02b509a` 12-19 05:28　接口文档页 /docs 离线可用（自带 Swagger UI，Apache-2.0）；每题补后台界面截图 screenshots/6_后台接口文档.png（to
   - `be30f71` 12-19 05:15　技术说明：#04 #07 #08 #09 对应 compose 服务名
   - `973cb3d` 12-19 05:14　#07 #09 补技术说明、AI 使用与引用声明、启动日志、一页说明 PDF；验收索引与演示脚本重出
   - `6de8cc2` 12-19 05:00　代码规范：加入 ruff（pyproject.toml）并进 CI；清理 61 处未用导入、9 处未用变量；README 模型名改为直接读取 llm.py 默认
   - `1fb0ee7` 12-19 04:49　手机页面：主题按钮与右下角 AI 状态条自动抬到底部标签栏、输入框之上，不再挡住「豚豚 / 日记 / 我的」和发送按钮；#24 扫码签到多策略解二维码（原图 /
-  - `9ebf137` 12-19 04:46　每题拆分 frontend/（页面）与 backend/（FastAPI 入口与业务模块）；每题 README 增加「AI 使用与引用声明」；重出启动日志与一页
 
 - **需求跟踪**：上文「对照验收标准（实测）」逐条对应导师验收标准；全站对照见 [验收索引.md](../../验收索引.md)。
 - **质量保证**：`tests/` 13 个用例；每次推送 GitHub Actions 自动运行（[ci.yml](../../.github/workflows/ci.yml)）。
@@ -138,6 +138,7 @@ orders/22-pattern-studio/
 
 - 基于 [37chengshan/saig-22-laojie-pattern-studio](https://github.com/37chengshan/saig-22-laojie-pattern-studio)（MIT，许可全文 `LICENSE-37chengshan-MIT.txt`）改进
 - 图案由 `studio/motifs.py` 程序绘制，不用外部图片；图上史实只引用 #23 知识库原句
+- 印刷稿字体：[思源黑体 Noto Sans SC](https://github.com/notofonts/noto-cjk)（SIL OFL 1.1，可商用、可嵌入；随仓库 `fonts/`，许可全文 `fonts/OFL.txt`）
 - [ReportLab](https://www.reportlab.com/)（BSD）
 - [FastAPI](https://fastapi.tiangolo.com/)（MIT）、[Uvicorn](https://www.uvicorn.org/)（BSD）、[SQLite](https://www.sqlite.org/)（公有领域）
 

@@ -179,7 +179,10 @@ const chans = () => $$('#cchans input:checked').map(i => i.value);
 $('#prev').onclick = async () => { const r = await api('/api/admin/members/campaign/preview', {days: +$('#cdays').value, channels: chans()});
   $('#cres').innerHTML = `<div class="tip">符合条件 <b>${r.targets}</b> 人：` + Object.entries(r.channels).map(([c, v]) => `${c} 将发 <b>${v.will_send}</b> 人，未同意不发 ${v.blocked} 人`).join('；') + '</div>'; };
 $('#aitpl').onclick = async e => { const b = e.currentTarget; b.disabled = true; const t0 = b.textContent; b.textContent = 'AI 写作中…';
-  try { const r = await api('/api/admin/members/campaign/ai', {days: +$('#cdays').value}); window.dispatchEvent(new Event('ai-called')); $('#tpl').value = r.text; toast(r.bad.length ? '有不能用的词：' + r.bad.join('、') + '，请改一下' : `AI（${r.model}）写好了，看一眼再发`); }
+  const before = $('#tpl').value;      // 等 AI 的时候店主自己改了模板，就不覆盖
+  try { const r = await api('/api/admin/members/campaign/ai', {days: +$('#cdays').value}); window.dispatchEvent(new Event('ai-called'));
+    if ($('#tpl').value !== before) { toast('AI 写好了，但你已经改过模板，没有覆盖；想用 AI 版请再点一次'); return; }
+    $('#tpl').value = r.text; toast(r.bad.length ? '有不能用的词：' + r.bad.join('、') + '，请改一下' : `AI（${r.model}）写好了，看一眼再发`); }
   catch (err) { toast(err.message); } finally { b.disabled = false; b.textContent = t0; } };
 $('#send').onclick = async () => { try { const r = await api('/api/admin/members/campaign/send', {days: +$('#cdays').value, channels: chans(), template: $('#tpl').value});
   $('#cres').innerHTML = `<div class="tip">已处理 ${r.targets} 人：已发送 <b>${r.sent}</b> 条，待接入 ${r.pending} 条，未同意不发 <b>${r.blocked}</b> 条，7 天内已提醒跳过 ${r.rate_limited} 条。明细见「消息记录」。</div>`; } catch (e) { toast(e.message); } };

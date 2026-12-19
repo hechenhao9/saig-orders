@@ -119,21 +119,37 @@ function addMsg(m) {
   box.scrollTop = box.scrollHeight;
 }
 
-async function ask(text) {
-  text = (text || '').trim(); if (!text) return;
+// 提问：问题和「正在查」占位立即显示（不等后端），请求按提问顺序一条条发，回答不会错位；
+// 等待期间暂停轮询，避免同一条消息先被轮询取到又被占位重复显示。
+let asking = 0, askQueue = Promise.resolve();
+function ask(text) {
+  text = (text || '').trim(); if (!text) return Promise.resolve();
   $('#q').value = '';
+  const box = $('#msgs');
+  const tmpQ = msgBubble({role: 'guest', text});
+  const tmpA = msgBubble({role: 'bot', text: lang === 'zh' ? '正在查资料…' : 'Looking it up…'});
+  tmpA.style.opacity = '.6'; tmpA.setAttribute('aria-busy', 'true');
+  box.append(tmpQ, tmpA); box.scrollTop = box.scrollHeight;
+  asking++;
+  askQueue = askQueue.then(() => sendAsk(text, tmpQ, tmpA)).finally(() => { asking--; });
+  return askQueue;
+}
+async function sendAsk(text, tmpQ, tmpA) {
   try {
     window.__hist = window.__hist || [];
     const r = await api('/api/chat', {sid, text, lang, history: window.__hist.slice(-6)});
     window.__hist.push({role: 'user', content: text}, {role: 'assistant', content: (r.bot_msg && r.bot_msg.text) || ''});
     window.dispatchEvent(new Event('ai-called'));
     if (r.sid !== sid) { sid = r.sid; localStorage.setItem('bg_sid', sid); }
+    tmpQ.remove(); tmpA.remove();
     addMsg(r.guest_msg);
     if (r.answer && r.answer.warning && !r.bot_msg.meta.warning) $('#msgs').append(el('div', 'warnbox', '⚠ ' + r.answer.warning));
     addMsg(r.bot_msg);
     if (r.ticket) { ticket = r.ticket; renderReceipt(); }
-    poll();
-  } catch (e) { $('#msgs').append(el('div', 'warnbox', String(e))); }
+  } catch (e) {
+    tmpA.remove();          // 问题留在屏幕上，告诉住客这一条没发出去
+    $('#msgs').append(el('div', 'warnbox', (lang === 'zh' ? '这条没有发出去，请再发一次或联系前台。' : 'This message was not sent. Please try again or contact the front desk.') + ' (' + String(e.message || e) + ')'));
+  }
 }
 
 function renderReceipt() {
@@ -178,7 +194,7 @@ function renderReceipt() {
 
 let polling = false;
 async function poll() {
-  if (!sid || polling) return;
+  if (!sid || polling || asking) return;
   polling = true;
   try {
     const r = await api(`/api/conv/${sid}?after=${lastId}`);
