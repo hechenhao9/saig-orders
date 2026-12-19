@@ -109,7 +109,7 @@ tr.row{cursor:pointer}
     <div class="tabs" id="modes">
       <button data-m="theme" class="on">输入主题</button>
       <button data-m="photo">上传自摄照片</button>
-      <button data-m="ai" id="aibtn" title="需配置 IMAGE_API_BASE / IMAGE_API_KEY">AI 生图</button>
+      <button data-m="ai" id="aibtn" title="用大模型画一张参考图，再矢量化成可印刷图案">AI 生图</button>
     </div>
     <div class="field"><span>主题（街道、建筑或任意老街题材）</span>
       <input type="text" id="theme" value="巴公房子" maxlength="24"></div>
@@ -151,7 +151,7 @@ async function init(){
   const fl=INFO.font['许可']||'';
   $('#fontpill').textContent='字体：'+(INFO.font['素材名称']||'').replace('中文字体 ','')+(fl.includes('⚠')?' ⚠':'');
   $('#fontpill').title=fl;
-  if(!INFO.ai_available){$('#aibtn').disabled=true;$('#aibtn').title='未配置 AI 接口（IMAGE_API_BASE / IMAGE_API_KEY）；离线功能不受影响';}
+  if(!INFO.ai_available){$('#aibtn').disabled=true;$('#aibtn').title='未配置 AI 画图模型（右下角 AI 面板里配置）；离线功能不受影响';}
   else $('#offline').textContent='离线矢量 + AI 接口（'+INFO.ai_model+'）';
   resolve(); hist();
   const q=new URLSearchParams(location.search); if(q.get('job')) openJob(q.get('job'));

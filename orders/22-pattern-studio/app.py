@@ -71,7 +71,7 @@ def generate(theme: str = Form("黎黄陂路"), mode: str = Form("theme"), decla
               "photo_date": shot_date.strip()[:20]}
     elif mode == "ai":
         if not aiimg.available():
-            raise HTTPException(400, "未配置 AI 生图接口（IMAGE_API_BASE / IMAGE_API_KEY），请用“输入主题”或“上传自摄照片”")
+            raise HTTPException(400, "未配置 AI 画图模型（右下角 AI 面板或 llm.env），请用“输入主题”或“上传自摄照片”")
         prompt = aiimg.prompt_for(themes.resolve(theme))
         try:
             img = aiimg.generate(prompt)

@@ -19,7 +19,19 @@ import urllib.request
 from PIL import Image
 
 
+def _llm():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "common"))
+    from saig import llm  # noqa: PLC0415
+    return llm
+
+
 def config() -> dict:
+    """优先用仓库统一的大模型配置（llm.env，默认比赛方画图模型）；旧的 IMAGE_API_* 环境变量仍可用。"""
+    llm = _llm()
+    if llm.image_enabled():
+        return {"base": "llm.env", "key": "", "model": llm.config()["image"], "unified": True}
     return {"base": (os.environ.get("IMAGE_API_BASE") or "").strip().rstrip("/"),
             "key": (os.environ.get("IMAGE_API_KEY") or "").strip(),
             "model": (os.environ.get("IMAGE_MODEL") or "gpt-image-1").strip()}
@@ -27,7 +39,7 @@ def config() -> dict:
 
 def available() -> bool:
     c = config()
-    return bool(c["base"] and c["key"])
+    return bool(c.get("unified") or (c["base"] and c["key"]))
 
 
 def prompt_for(theme: dict) -> str:
@@ -42,6 +54,11 @@ def prompt_for(theme: dict) -> str:
 
 def generate(prompt: str, timeout: float = 120.0) -> Image.Image:
     c = config()
+    if c.get("unified"):
+        raw = _llm().image(prompt, order="22", purpose="文创图案参考图", timeout=timeout)
+        if not raw:
+            raise RuntimeError(_llm().status()["last_error"][:120] or "画图模型没有响应")
+        return Image.open(io.BytesIO(raw)).convert("RGB")
     if not (c["base"] and c["key"]):
         raise RuntimeError("未配置 IMAGE_API_BASE / IMAGE_API_KEY，AI 生图不可用（其余功能离线可用）")
     url = c["base"] + ("/images/generations" if c["base"].endswith("/v1") else "/v1/images/generations")
