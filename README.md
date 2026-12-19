@@ -38,7 +38,7 @@
 
 ## 大模型接入（#11–#34）
 
-默认接 SAIG 比赛方统一接口 [llm.markyin.com](https://llm.markyin.com/saig/)（文字 `qwen3.8-flash`、看图 `qwen3.8-flash`、画图 `qwen-image-2.0`，均可改）。双击 `配置大模型.cmd` 粘贴选手 Key 即可，Key 只存在本机 `llm.env`，不进仓库。每个页面右下角的「AI」小标显示当前模型和调用次数。大模型负责理解和表达，价格、史实、金额由各题数据校验；断网时自动退回本地规则。各题用法与模型来源见 [docs/大模型接入.md](docs/大模型接入.md)。
+默认接 SAIG 比赛方统一接口 [llm.markyin.com](https://llm.markyin.com/saig/)（即时问答 `qwen3.8-flash`、长文写作和看图 `qwen4-max`、画图 `qwen-image-2.0`、备用 `deepseek-v4.1-flash`，按实测选定，均可改）。双击 `配置大模型.cmd` 粘贴选手 Key 即可，Key 只存在本机 `llm.env`，不进仓库。每个页面右下角的「AI」小标显示当前模型和调用次数。大模型负责理解和表达，价格、史实、金额由各题数据校验；断网时自动退回本地规则。各题用法与模型来源见 [docs/大模型接入.md](docs/大模型接入.md)。
 
 ## 快速开始
 

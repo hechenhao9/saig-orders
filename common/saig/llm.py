@@ -37,8 +37,11 @@ LOG_FILE = ROOT / "data" / "ai_calls.jsonl"
 
 PROVIDERS: dict[str, dict] = {
     # 比赛方统一接口（阿里云百炼 Token Plan 团队版）：https://llm.markyin.com/saig/
+    # 选型依据 docs/大模型接入.md「选型实测」：问答解析用最快的 qwen3.8-flash，长文写作和看图用 qwen4-max，
+    # 空回复/502/超时时换 deepseek-v4.1-flash，画图用 qwen-image-2.0（20 秒、写实）。
     "saig": {"name": "SAIG 比赛接口", "base": "https://llm.markyin.com/v1", "model": "qwen3.8-flash",
-             "vision": "qwen3.8-flash", "image": "qwen-image-2.0", "signup": "https://llm.markyin.com/saig/"},
+             "write": "qwen4-max", "fallback": "deepseek-v4.1-flash",
+             "vision": "qwen4-max", "image": "qwen-image-2.0", "signup": "https://llm.markyin.com/saig/"},
     "zhipu": {"name": "智谱 GLM", "base": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-flash",
               "vision": "glm-4v-flash", "image": "cogview-3-flash", "signup": "https://open.bigmodel.cn/usercenter/apikeys"},
     "deepseek": {"name": "DeepSeek", "base": "https://api.deepseek.com", "model": "deepseek-chat",
@@ -58,6 +61,7 @@ PROVIDERS: dict[str, dict] = {
 }
 
 KEYS = ("SAIG_LLM_PROVIDER", "SAIG_LLM_API_KEY", "SAIG_LLM_MODEL", "SAIG_LLM_BASE_URL", "SAIG_LLM_WRITE_MODEL",
+        "SAIG_LLM_FALLBACK_MODEL",
         "SAIG_LLM_VISION_MODEL", "SAIG_LLM_IMAGE_MODEL")
 
 _lock = threading.Lock()
@@ -111,6 +115,7 @@ def config() -> dict:
         "image": vals.get("SAIG_LLM_IMAGE_MODEL") or p["image"],
         # 长文写作（文案、报告、讲解）可用更强的模型；不填就和 model 一样
         "write": vals.get("SAIG_LLM_WRITE_MODEL") or p.get("write") or "",
+        "fallback": vals.get("SAIG_LLM_FALLBACK_MODEL") or p.get("fallback") or "",
     }
 
 
@@ -144,6 +149,7 @@ def status() -> dict:
         "model": (_resolved_model.get("chat") or c["model"]) if on else None,
         "vision_model": c["vision"] if on else None,
         "write_model": (c["write"] or c["model"]) if on else None,
+        "fallback_model": c.get("fallback") if on else None,
         "image_model": c["image"] if on else None,
         "key_hint": (c["key"][:4] + "…" + c["key"][-4:]) if len(c["key"]) > 12 else ("已填" if c["key"] else ""),
         **_stats,
@@ -217,30 +223,52 @@ def _model_missing(err: str) -> bool:
     return bool(re.search(r"model|模型", err, re.I) and re.search(r"not.?(exist|found)|不存在|invalid|unknown|1211", err, re.I))
 
 
-WRITE_PURPOSES = ("文案", "报告", "讲解", "回复", "资料问答", "提醒", "整改说明")
+WRITE_PURPOSES = ("文案", "报告", "回复草稿", "提醒", "整改说明")  # 长文写作；页面即时问答仍用快模型
+
+
+def _floors(c: dict, purpose: str, max_tokens: int, timeout: float) -> tuple[int, float]:
+    """比赛方接口的模型多为推理模型：即使关了思考，思考内容仍占输出额度。实测 max_tokens 小于 2000 时
+    11/16 组调用被截断成空串（finish_reason=length），所以按用途给下限。"""
+    if c["provider"] != "saig":
+        return max_tokens, timeout
+    writing = any(w in purpose for w in WRITE_PURPOSES)
+    return max(max_tokens, 4000 if writing else 2000), max(timeout, 60 if writing else 45)
+
+
+def _one(body: dict, timeout: float) -> tuple[str, str]:
+    data = _post("/chat/completions", body, timeout)
+    ch = data["choices"][0]
+    txt = (ch["message"].get("content") or "").strip()
+    txt = re.sub(r"^<think>.*?</think>\s*", "", txt, flags=re.S).strip()
+    return txt, ch.get("finish_reason") or ""
 
 
 def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, timeout: float = 30,
          order: str = "", purpose: str = "chat", json_mode: bool = False, model: str | None = None) -> str | None:
-    """Return the model's reply text, or None when disabled or on any error (callers then use their offline engine)."""
+    """Return the model's reply text, or None when disabled or on any error (callers then use their offline engine).
+
+    用途里含「文案/报告/回复…」时用写作模型；空回复、截断、502/超时会换备用模型再试一次。"""
     if not enabled():
         return None
     c = config()
     writing = any(w in purpose for w in WRITE_PURPOSES)
     use = model or (c["write"] if writing and c["write"] else None) or _resolved_model.get("chat") or c["model"]
+    max_tokens, timeout = _floors(c, purpose, max_tokens, timeout)
     body = {"model": use, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if json_mode and c["provider"] in ("deepseek", "qwen", "zhipu", "kimi", "saig"):
         body["response_format"] = {"type": "json_object"}
     if c["provider"] in ("saig", "qwen") and re.match(r"qwen\d", use):
-        body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen3 的思考模式
+        body["enable_thinking"] = False  # 页面问答要快：关掉 Qwen 的思考模式
+    fallback = None if model else c.get("fallback")
     t0 = time.time()
-    for attempt in range(2):
+    err = ""
+    for attempt in range(3):
         try:
-            data = _post("/chat/completions", body, timeout)
-            txt = (data["choices"][0]["message"].get("content") or "").strip()
-            txt = re.sub(r"^<think>.*?</think>\s*", "", txt, flags=re.S)
-            _log(order, purpose, body["model"], int((time.time() - t0) * 1000), True)
-            return txt
+            txt, fin = _one(body, timeout)
+            if txt:
+                _log(order, purpose, body["model"], int((time.time() - t0) * 1000), True)
+                return txt
+            err = f"空回复（finish_reason={fin or '?'}）"
         except Exception as e:  # noqa: BLE001
             err = str(e)
             if attempt == 0 and not model and _model_missing(err):
@@ -248,12 +276,18 @@ def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, 
                 if alt and alt != body["model"]:
                     _resolved_model["chat"] = body["model"] = alt
                     continue
-            if attempt == 0 and ("response_format" in body or "enable_thinking" in body) and "400" in err:
+            if ("response_format" in body or "enable_thinking" in body) and "400" in err:
                 body.pop("response_format", None)
                 body.pop("enable_thinking", None)
                 continue
+        if fallback and body["model"] != fallback:  # 空回复 / 502 / 超时：换备用模型再试一次
             _log(order, purpose, body["model"], int((time.time() - t0) * 1000), False, err)
-            return None
+            body["model"] = fallback
+            body.pop("enable_thinking", None)
+            t0 = time.time()
+            continue
+        break
+    _log(order, purpose, body["model"], int((time.time() - t0) * 1000), False, err)
     return None
 
 
@@ -294,6 +328,7 @@ def _first_block(t: str) -> str | None:
 def vision(prompt: str, image_bytes: bytes, mime: str = "image/jpeg", order: str = "", purpose: str = "vision",
            max_tokens: int = 600, timeout: float = 45) -> str | None:
     """Ask the vision model about one picture. None when no vision model is configured or on error."""
+    max_tokens, timeout = max(max_tokens, 2000), max(timeout, 60)
     if not vision_enabled():
         return None
     c = config()
