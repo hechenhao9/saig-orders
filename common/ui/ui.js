@@ -1,0 +1,44 @@
+/* SAIG 共用界面层：明暗主题切换（右下角按钮，快捷键 Alt+T）。说明见 ui.css。 */
+(function () {
+  var KEY = "saig-theme";            // "light" | "dark"，不设则按页面原生配色
+  var root = document.documentElement;
+
+  function lum(c) {                   // 读 rgb()/rgba() 的亮度，透明当白色
+    var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(c || "");
+    if (!m || (m[4] !== undefined && +m[4] === 0)) return 1;
+    return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255;
+  }
+  function nativeTheme() {
+    if (root.dataset.nativeTheme) return root.dataset.nativeTheme;
+    var b = document.body ? getComputedStyle(document.body).backgroundColor : "";
+    var bg = lum(b) === 1 && b.indexOf("rgba(0, 0, 0, 0)") === 0 ? getComputedStyle(root).backgroundColor : b;
+    return (root.dataset.nativeTheme = lum(bg) < 0.45 ? "dark" : "light");
+  }
+  function current() { return localStorage.getItem(KEY) || nativeTheme(); }
+  function apply() {
+    var want = current();
+    if (want !== nativeTheme()) root.setAttribute("data-theme-flip", ""); else root.removeAttribute("data-theme-flip");
+    root.setAttribute("data-theme", want);
+    var b = document.querySelector(".saig-theme-btn");
+    if (b) {
+      b.textContent = want === "dark" ? "☀" : "☾";
+      b.title = want === "dark" ? "切换到亮色（Alt+T）" : "切换到暗色（Alt+T）";
+      b.setAttribute("aria-label", b.title);
+    }
+  }
+  function toggle() { localStorage.setItem(KEY, current() === "dark" ? "light" : "dark"); apply(); }
+  window.saigTheme = { toggle: toggle, current: current };
+
+  function init() {
+    if (!document.querySelector(".saig-theme-btn")) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "saig-theme-btn"; b.setAttribute("data-keep-color", "");
+      b.addEventListener("click", toggle);
+      document.body.appendChild(b);
+    }
+    apply();
+  }
+  document.addEventListener("keydown", function (e) { if (e.altKey && (e.key === "t" || e.key === "T")) toggle(); });
+  window.addEventListener("storage", function (e) { if (e.key === KEY) apply(); });   // 多标签页同步
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

@@ -1,0 +1,38 @@
+/* SAIG 共用界面层：明暗主题 + 手机端适配。
+   所有页面在 <head> 引入 /_ui/ui.css 与 /_ui/ui.js；后端由 common/ui/__init__.py 的 mount_ui(app) 挂载。
+
+   明暗主题：页面本身有亮色或暗色的原生配色，ui.js 读出原生底色后，
+   用户切到"相反主题"时给 <html> 加 data-theme-flip，整页做反色 + 色相回转，
+   图片、视频、画布、地图、二维码再反一次保持原样（不会把照片、截图、热力图颜色弄反）。
+   这样 51 个页面都不用各写一套暗色样式，切换状态存 localStorage，跨页面、跨题号一致。 */
+html[data-theme-flip]{filter:invert(.92) hue-rotate(180deg);background:#fff}
+html[data-theme-flip] img,html[data-theme-flip] video,html[data-theme-flip] canvas,
+html[data-theme-flip] picture,html[data-theme-flip] iframe,html[data-theme-flip] embed,
+html[data-theme-flip] object,html[data-theme-flip] svg image,
+html[data-theme-flip] [data-keep-color],html[data-theme-flip] .leaflet-container{filter:invert(1) hue-rotate(180deg)}
+html{transition:filter .2s}
+
+.saig-theme-btn{position:fixed;right:14px;bottom:14px;z-index:2147483000;width:40px;height:40px;border-radius:50%;
+  border:1px solid rgba(0,0,0,.15);background:#fff;color:#111;font-size:18px;line-height:38px;text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;padding:0;opacity:.85}
+.saig-theme-btn:hover,.saig-theme-btn:focus-visible{opacity:1;outline:2px solid #2563eb;outline-offset:2px}
+@media print{.saig-theme-btn{display:none}html[data-theme-flip]{filter:none}}
+
+/* 手机端适配：只在窄屏生效，桌面布局不变 */
+img,video,canvas,svg{max-width:100%}
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%}
+  body{min-width:0!important;overflow-x:hidden;overflow-wrap:anywhere}
+  input,select,textarea,button{box-sizing:border-box}
+  main,.wrap,.container,.layout,.grid,.cols,.two,.three,.split,.panes{grid-template-columns:1fr!important}
+  main{padding-left:10px!important;padding-right:10px!important}
+  header,nav,.toolbar,.row,.bar,.tabs{flex-wrap:wrap}
+  header h1,header .brand,header .logo{white-space:nowrap}
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  pre,code{white-space:pre-wrap;word-break:break-word}
+  input,select,textarea{max-width:100%;font-size:16px}  /* 16px 防止 iOS 聚焦时自动放大 */
+  button,.btn,a.btn{min-height:40px}
+  .kpis{grid-template-columns:repeat(2,1fr)!important}
+  aside,.side,.sidebar{width:auto!important;position:static!important}
+  .saig-theme-btn{right:10px;bottom:10px}
+}

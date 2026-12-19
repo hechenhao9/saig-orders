@@ -16,6 +16,7 @@ COMMON_STATIC = ROOT / "common" / "static"
 
 def make_app(order_dir: Path, title: str) -> FastAPI:
     app = FastAPI(title=title)
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     static = order_dir / "static"
     saves = order_dir / "saves"
     saves.mkdir(exist_ok=True)

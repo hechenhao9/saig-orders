@@ -39,6 +39,7 @@ def lan_ip() -> str:
 
 def create_app(start: str = "plan", port: int = 8026) -> FastAPI:
     app = FastAPI(title="蜂鸟活动工作台")
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     app.state.port = port
     store.ensure_samples()
     app.mount("/fn", StaticFiles(directory=STATIC), name="fn")

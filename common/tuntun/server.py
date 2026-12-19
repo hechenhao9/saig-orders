@@ -44,6 +44,7 @@ def lan_ip() -> str:
 
 def create_app(hub: Hub | None = None) -> FastAPI:
     app = FastAPI(title="豚豚互助 · #11–#16")
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     app.state.hub = H = hub or Hub()
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

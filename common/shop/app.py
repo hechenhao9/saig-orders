@@ -109,6 +109,7 @@ def _load_routes(app: FastAPI) -> list[str]:
 def create_app() -> FastAPI:
     db.init()
     app = FastAPI(title="陶仙居小店后台")
+    app.mount("/_ui", StaticFiles(directory=ROOT / "common" / "ui"), name="_ui")  # 明暗主题 + 手机端适配
     app.mount("/shop", StaticFiles(directory=HERE / "static"), name="shop")
     pages = HERE / "static"
     api = APIRouter()
