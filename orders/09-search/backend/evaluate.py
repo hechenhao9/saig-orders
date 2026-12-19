@@ -12,9 +12,7 @@ import io
 import json
 import re
 import os
-import shutil
 import sys
-import tempfile
 import time
 from datetime import datetime
 from pathlib import Path

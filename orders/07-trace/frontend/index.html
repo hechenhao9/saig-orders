@@ -45,6 +45,7 @@ main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);max-width:1700px}
   <div class="card"><h2>④ 各机位候选 <span class="note">✓ 确认后用确认过的外观再查一遍（找回更多角度）；✗ 剔除后轨迹自动重画</span></h2><div class="cols" id="cols"></div></div>
 </section>
 </main>
+<script src="/common/guide.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let ST = null, cam = '', curImg = null, Q = null, R = null, ok = new Set(), no = new Set();
@@ -130,4 +131,10 @@ $('pick').onclick = (e) => { e.preventDefault(); $('fi').click(); }; $('fi').onc
 $('drop').ondragover = (e) => e.preventDefault(); $('drop').ondrop = (e) => { e.preventDefault(); upload(e.dataTransfer.files); };
 async function poll() { const n = await stats(); await strip(); if (n) setTimeout(poll, 1500); }
 poll();
+SAIGGuide('07', [
+  {sel: '#drop', title: '① 导入抓拍图', text: '按机位导入图片（拖入文件夹即可），时间取 EXIF 或按起始时间+间隔；也可点“载入样例图库”。'},
+  {sel: '#view', title: '② 点选目标', text: '在图上点一个人（按衣着、背包外观，不看人脸）或一个物品（行李箱、电动车等）。'},
+  {sel: '#go', title: '③ 开始溯源', text: '在所有机位里找相似目标；每个机位的候选可点 ✓/✗ 确认，确认后会用来再搜一遍。'},
+  {sel: '#plan', title: '④ 轨迹与导出', text: '按时间串成轨迹画在平面图上（Alt 拖动可调机位位置），可导出 CSV+轨迹图+截图或推送看板复核。'},
+]);
 </script></body></html>

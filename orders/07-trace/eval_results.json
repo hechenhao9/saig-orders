@@ -1,0 +1,14 @@
+{
+ "generated": "2026-12-19 05:03",
+ "model": "优图 ReID 基线（OpenCV Zoo，Apache-2.0）FP16 ONNX；人头区域涂掉后再提取外观",
+ "demo_gallery": {
+  "name": "演示图库端到端（4 个机位，60 人按路线行走 + 干扰图，真实导入流程）",
+  "images": 240,
+  "people": 60,
+  "per_camera_top3": "180/180 = 100.0%",
+  "trajectory_order_ok": "60/60",
+  "index_s_total": 226.2,
+  "index_ms_per_image": 942,
+  "query_ms_mean": 0.5
+ }
+}
