@@ -57,7 +57,7 @@ PROVIDERS: dict[str, dict] = {
     "custom": {"name": "其他 OpenAI 兼容接口", "base": "", "model": "", "vision": "", "image": "", "signup": ""},
 }
 
-KEYS = ("SAIG_LLM_PROVIDER", "SAIG_LLM_API_KEY", "SAIG_LLM_MODEL", "SAIG_LLM_BASE_URL",
+KEYS = ("SAIG_LLM_PROVIDER", "SAIG_LLM_API_KEY", "SAIG_LLM_MODEL", "SAIG_LLM_BASE_URL", "SAIG_LLM_WRITE_MODEL",
         "SAIG_LLM_VISION_MODEL", "SAIG_LLM_IMAGE_MODEL")
 
 _lock = threading.Lock()
@@ -109,6 +109,8 @@ def config() -> dict:
         "model": vals.get("SAIG_LLM_MODEL") or p["model"],
         "vision": vals.get("SAIG_LLM_VISION_MODEL") or p["vision"],
         "image": vals.get("SAIG_LLM_IMAGE_MODEL") or p["image"],
+        # 长文写作（文案、报告、讲解）可用更强的模型；不填就和 model 一样
+        "write": vals.get("SAIG_LLM_WRITE_MODEL") or p.get("write") or "",
     }
 
 
@@ -141,6 +143,7 @@ def status() -> dict:
         "provider_name": c["provider_name"] if on else None,
         "model": (_resolved_model.get("chat") or c["model"]) if on else None,
         "vision_model": c["vision"] if on else None,
+        "write_model": (c["write"] or c["model"]) if on else None,
         "image_model": c["image"] if on else None,
         "key_hint": (c["key"][:4] + "…" + c["key"][-4:]) if len(c["key"]) > 12 else ("已填" if c["key"] else ""),
         **_stats,
@@ -214,13 +217,17 @@ def _model_missing(err: str) -> bool:
     return bool(re.search(r"model|模型", err, re.I) and re.search(r"not.?(exist|found)|不存在|invalid|unknown|1211", err, re.I))
 
 
+WRITE_PURPOSES = ("文案", "报告", "讲解", "回复", "资料问答", "提醒", "整改说明")
+
+
 def chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 800, timeout: float = 30,
          order: str = "", purpose: str = "chat", json_mode: bool = False, model: str | None = None) -> str | None:
     """Return the model's reply text, or None when disabled or on any error (callers then use their offline engine)."""
     if not enabled():
         return None
     c = config()
-    use = model or _resolved_model.get("chat") or c["model"]
+    writing = any(w in purpose for w in WRITE_PURPOSES)
+    use = model or (c["write"] if writing and c["write"] else None) or _resolved_model.get("chat") or c["model"]
     body = {"model": use, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if json_mode and c["provider"] in ("deepseek", "qwen", "zhipu", "kimi", "saig"):
         body["response_format"] = {"type": "json_object"}
