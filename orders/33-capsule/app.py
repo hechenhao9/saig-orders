@@ -271,6 +271,23 @@ def polish(body: PolishReq):
     return {"ok": True, "text": out, "model": llm.status()["model"]}
 
 
+@app.post("/api/cover/ai")
+def cover_ai(body: dict):
+    """大模型画信封插画：只把「场景 / 季节 / 心情」三个选项发给模型，信的正文不出本机。图片带 AI 生成标识。"""
+    import base64
+
+    if not llm.image_enabled():
+        return {"ok": False, "reason": "未配置画图模型，继续用程序生成插画"}
+    pick = {k: str(body.get(k, ""))[:20] for k in ("scene", "season", "mood")}
+    prompt = (f"温暖的手绘水彩插画，适合做写给十年后自己的信的封面。场景：{pick['scene']}，季节：{pick['season']}，"
+              f"情绪：{pick['mood']}。武汉老街氛围，柔和光线，留白，无文字，无人脸特写。")
+    png = llm.image_labeled(prompt, order="33", purpose="信封插画", max_side=640)
+    if not png:
+        return {"ok": False, "reason": "画图模型没有响应，继续用程序生成插画"}
+    return {"ok": True, "data_url": "data:image/png;base64," + base64.b64encode(png).decode(),
+            "model": llm.status()["image_model"]}
+
+
 @app.get("/c/{cid}")
 def card_page(cid: str):
     return FileResponse(HERE / "static" / "card.html")

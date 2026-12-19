@@ -268,6 +268,17 @@ $("#photo").addEventListener("change", async (e) => {
   URL.revokeObjectURL(img.src);
   renderCover();
 });
+$("#b-aicover").addEventListener("click", async (e) => {
+  const b = e.currentTarget, old = b.textContent;
+  b.disabled = true; b.textContent = "AI 作画中…";
+  try {
+    const r = await fetch("/api/cover/ai", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scene: S.cover.scene, season: S.cover.season, mood: S.cover.mood }) }).then((x) => x.json());
+    window.dispatchEvent(new Event("ai-called"));
+    if (r.ok) { S.photo = r.data_url; $("#b-nophoto").classList.remove("hide"); renderCover(); $("#coverwhy").textContent = `AI 画图模型 ${r.model} 按你选的场景、季节、光线画的，右下角带「AI生成」标识；确认后与信一起加密。`; }
+    else $("#coverwhy").textContent = r.reason;
+  } finally { b.disabled = false; b.textContent = old; }
+});
 $("#b-nophoto").addEventListener("click", () => { S.photo = null; $("#photo").value = ""; renderCover(); });
 
 // ---------------- confirm & seal ----------------

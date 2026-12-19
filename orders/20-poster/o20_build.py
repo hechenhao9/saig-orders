@@ -67,6 +67,9 @@ def slot_image(slot: str) -> tuple[Path, bool]:
         p = up / f"{slot}{ext}"
         if p.exists():
             return p, False
+    gen = data_dir() / "ai" / f"{slot}.jpg"  # 店里现场用大模型重画的示意图（同样带 AI 标识）
+    if gen.exists():
+        return gen, True
     return ASSETS / f"{slot}.jpg", True
 
 

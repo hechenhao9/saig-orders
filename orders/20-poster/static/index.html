@@ -63,7 +63,7 @@
       <label>正文</label><textarea id="xhs_body"></textarea>
       <label>话题</label><input id="xhs_tags">
       <div class="hits" id="hits-xhs"></div>
-      <div class="row"><button class="primary" data-save>保存</button><button data-copy="xhs">一键复制</button><button data-reset>恢复默认文案</button></div>
+      <div class="row"><button class="primary" data-save>保存</button><button data-copy="xhs">一键复制</button><button data-reset>恢复默认文案</button><button data-aicopy>AI 写一版</button></div>
     </div>
     <div class="card copy"><h2>大众点评文案 <span class="sub">写清菜品、价格、口味、过敏提示</span></h2>
       <label>标题</label><input id="dp_title">
@@ -142,6 +142,12 @@ keys.forEach(k => $('#' + k).addEventListener('input', () => { clearTimeout(ct);
 }, 300); }));
 $$('[data-save]').forEach(b => b.onclick = async () => { const r = await api('/api/admin/posters/copy', readCopy()); renderCheck(r.check); toast(r.check.total ? `已保存，还有 ${r.check.total} 处要改` : '已保存'); });
 $('[data-reset]').onclick = async () => { const r = await api('/api/admin/posters/copy/reset', {}); fillCopy(r.copy); renderCheck(r.check); toast('已恢复默认文案'); };
+$('[data-aicopy]').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true; const t = b.textContent; b.textContent = 'AI 写作中…';
+  try { const r = await api('/api/admin/posters/copy/ai', {}); window.dispatchEvent(new Event('ai-called'));
+    if (r.ok) { fillCopy(r.copy); renderCheck(r.check); toast(`AI（${r.model}）写好了，检查通过后点保存` + (r.check.total ? `，还有 ${r.check.total} 处要改` : ''), 4000); } else toast(r.reason, 4000);
+  } finally { b.disabled = false; b.textContent = t; }
+};
 $$('[data-copy]').forEach(b => b.onclick = async () => {
   const c = readCopy(); const t = b.dataset.copy === 'xhs' ? `${c.xhs_title}\n\n${c.xhs_body}\n\n${c.xhs_tags}` : `${c.dp_title}\n\n${c.dp_body}`;
   try { await navigator.clipboard.writeText(t); toast('已复制，打开 App 直接粘贴'); } catch (e) { toast('浏览器不让复制，请手动全选'); }
@@ -151,8 +157,13 @@ function renderSlots(slots) {
   $('#slots').innerHTML = slots.map(s => `<div class="slot"><div class="im"><img src="/api/admin/posters/slot/${s.slot}?v=${s.v}" alt="">${s.ai ? '<span class="aimark">AI生成</span>' : ''}</div>
     <div class="bd"><div class="h">${esc(s.label)}</div><div class="note">${esc(s.hint)}</div>
     <div class="row">${s.ai ? '<span class="tag amber">AI 示意图</span>' : '<span class="tag green">店主实拍</span>'}</div>
-    <div class="row"><button data-up="${s.slot}">${s.ai ? '上传实拍' : '换一张'}</button>${s.ai ? '' : `<button class="ghost" data-rm="${s.slot}">改回示意图</button>`}</div></div></div>`).join('');
+    <div class="row"><button data-up="${s.slot}">${s.ai ? '上传实拍' : '换一张'}</button>${s.ai ? `<button data-aiimg="${s.slot}">AI 重画</button>` : ''}${s.ai ? '' : `<button class="ghost" data-rm="${s.slot}">改回示意图</button>`}</div></div></div>`).join('');
   $$('[data-up]').forEach(b => b.onclick = () => { upSlot = b.dataset.up; $('#file').click(); });
+  $$('[data-aiimg]').forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = 'AI 作画中…';
+    try { const r = await api('/api/admin/posters/slot/' + b.dataset.aiimg + '/ai', {}); window.dispatchEvent(new Event('ai-called')); toast(`AI（${r.model}）已重画，带 AI 生成标识，点「重新出图」生效`, 4000); load(); }
+    catch (e) { toast(String(e.message || e), 5000); b.disabled = false; b.textContent = 'AI 重画'; }
+  });
   $$('[data-rm]').forEach(b => b.onclick = async () => { await api('/api/admin/posters/slot/' + b.dataset.rm, undefined, 'DELETE'); toast('已改回 AI 示意图，点「重新出图」生效'); load(); });
 }
 $('#file').onchange = async e => {
