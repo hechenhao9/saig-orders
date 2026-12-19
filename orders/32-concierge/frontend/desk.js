@@ -54,11 +54,41 @@ function renderQueue() {
   first = false;
 }
 
+// 详情区当前显示的工单：编号、状态、是否紧急、对话条数。用来判断只换对话区够不够。
+let shown = null;
+
+function buildContext(tk) {
+  const ctx = el('div', 'ctx');
+  tk.context.forEach(m => {
+    const d = el('div', 'm ' + m.role);
+    const who = {guest: '住客', bot: '助手', staff: '前台', system: '系统'}[m.role];
+    if (m.role !== 'system') d.append(el('div', 'who', who + (m.meta && m.meta.intent ? ` · 意图 ${m.meta.intent}` : '')));
+    d.append(el('div', null, m.text));
+    if (m.meta && m.meta.redacted) d.append(el('div', 'ts', `🔒 已自动隐藏 ${m.meta.redacted} 处疑似证件号`));
+    d.append(el('div', 'ts', hhmm(m.ts)));
+    ctx.append(d);
+  });
+  return ctx;
+}
+
+// 前台正在回复框里打字时只换对话区：回复框不重建，草稿、光标和输入法的候选词都不受影响，
+// 刚发出的回复和住客新发来的消息照常出现。工单换了、状态变了或转为紧急时仍整块重画。
+function renderContext() {
+  const tk = data.tickets.find(x => x.id === sel), old = $('#detail .ctx');
+  if (!tk || !old || !shown || shown.id !== tk.id || shown.status !== tk.status || shown.urgent !== !!tk.urgent) return renderDetail();
+  if (shown.n === tk.context.length) return;
+  const ctx = buildContext(tk);
+  old.replaceWith(ctx);
+  ctx.scrollTop = ctx.scrollHeight;
+  shown.n = tk.context.length;
+}
+
 function renderDetail() {
   const box = $('#detail');
   const tk = data.tickets.find(x => x.id === sel);
-  if (!tk) { box.replaceChildren(el('div', 'empty', '← 选择一张工单')); return; }
+  if (!tk) { shown = null; box.replaceChildren(el('div', 'empty', '← 选择一张工单')); return; }
   const keepDraft = $('#rtext') ? $('#rtext').value : '';
+  const hadFocus = document.activeElement && document.activeElement.id === 'rtext';
   box.replaceChildren();
   const h = el('div', 'dhead');
   h.append(el('h2', null, `#${tk.id} · ${tk.reason}`));
@@ -73,16 +103,7 @@ function renderDetail() {
     w.append(el('b', null, `🚨 紧急工单（${tk.reason}）：住客端已显示 120 / 119 / 110。请立即电话联系或到场，必要时代为报警/呼叫急救。`));
     box.append(w);
   }
-  const ctx = el('div', 'ctx');
-  tk.context.forEach(m => {
-    const d = el('div', 'm ' + m.role);
-    const who = {guest: '住客', bot: '助手', staff: '前台', system: '系统'}[m.role];
-    if (m.role !== 'system') d.append(el('div', 'who', who + (m.meta && m.meta.intent ? ` · 意图 ${m.meta.intent}` : '')));
-    d.append(el('div', null, m.text));
-    if (m.meta && m.meta.redacted) d.append(el('div', 'ts', `🔒 已自动隐藏 ${m.meta.redacted} 处疑似证件号`));
-    d.append(el('div', 'ts', hhmm(m.ts)));
-    ctx.append(d);
-  });
+  const ctx = buildContext(tk);
   box.append(ctx);
   if (tk.status !== 'done') {
     const tpl = el('div', 'tpl');
@@ -96,8 +117,10 @@ function renderDetail() {
     f.append(lab, inp, s);
     f.onsubmit = async ev => { ev.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = ''; await act(`/api/desk/tickets/${tk.id}/reply`, {text: v}); };
     box.append(f);
+    if (hadFocus) inp.focus();
   }
   ctx.scrollTop = ctx.scrollHeight;
+  shown = {id: tk.id, status: tk.status, urgent: !!tk.urgent, n: tk.context.length};
 }
 
 async function act(url, body) { await api(url, body || {}); await refresh(); }
@@ -122,7 +145,7 @@ async function refresh() {
     $('#loginBox').hidden = true; $('#app').hidden = false;
     if (sel == null && data.tickets.length) sel = data.tickets[0].id;
     renderKpis(); renderQueue();
-    if (!typing) renderDetail();
+    if (typing) renderContext(); else renderDetail();
     $('#live').textContent = '● 实时 ' + new Date().toLocaleTimeString('zh-CN');
   } catch (e) { /* 401 handled */ }
   busy = false;
