@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -25,7 +26,9 @@ from saigkit.llm.types import (
     LLMResult,
     LLMUnavailable,
     Message,
+    Provenance,
     Recorder,
+    TextStream,
 )
 from saigkit.settings import Role, Settings
 
@@ -101,7 +104,7 @@ class OpenAICompatLLM(LLM):
                     break
                 else:
                     self._log(purpose, role, model, started, result=result)
-                    return result
+                    return replace(result, fallback_reason=_why_not_primary(last))
         raise LLMUnavailable(f"大模型调用失败（{purpose}）：{last}") from last
 
     def stream(
@@ -111,27 +114,41 @@ class OpenAICompatLLM(LLM):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.3,
-    ) -> Iterator[str]:
+    ) -> TextStream:
         body = {**self._body(messages, temperature, None), "stream": True}
-        last: Exception | None = None
-        for model in self._models(role):
-            started = time.perf_counter()
-            sent_any = False
-            try:
-                for piece in self._stream_once({**body, "model": model}):
-                    sent_any = True
-                    yield piece
-                if not sent_any:
-                    raise _Retryable("空回复")
-            except (_Retryable, _Rejected) as exc:
-                last = exc
-                self._log(purpose, role, model, started, error=str(exc))
-                if sent_any:  # 已经吐了一半就不能换模型重来，否则用户会看到两段拼在一起
-                    break
-            else:
-                self._log(purpose, role, model, started, result=LLMResult("", model, 0))
-                return
-        raise LLMUnavailable(f"大模型调用失败（{purpose}）：{last}") from last
+        done: list[Provenance] = []
+
+        def pieces() -> Iterator[str]:
+            last: Exception | None = None
+            for model in self._models(role):
+                started = time.perf_counter()
+                sent_any = False
+                try:
+                    for piece in self._stream_once({**body, "model": model}):
+                        sent_any = True
+                        yield piece
+                    if not sent_any:
+                        raise _Retryable("空回复")
+                except (_Retryable, _Rejected) as exc:
+                    last = exc
+                    self._log(purpose, role, model, started, error=str(exc))
+                    if sent_any:  # 已经吐了一半就不能换模型重来，否则用户会看到两段拼在一起
+                        break
+                else:
+                    result = LLMResult(
+                        "", model, _elapsed_ms(started), fallback_reason=_why_not_primary(last)
+                    )
+                    self._log(purpose, role, model, started, result=result)
+                    done.append(result.provenance)
+                    return
+            raise LLMUnavailable(f"大模型调用失败（{purpose}）：{last}") from last
+
+        def provenance() -> Provenance:
+            if not done:
+                raise RuntimeError("流还没有读完，来源未知")
+            return done[0]
+
+        return TextStream(pieces(), provenance)
 
     # ------------------------------------------------------------------ 内部
     def _models(self, role: Role) -> list[str]:
@@ -234,6 +251,10 @@ class OpenAICompatLLM(LLM):
                 completion_tokens=result.completion_tokens if result else None,
             )
         )
+
+
+def _why_not_primary(last: Exception | None) -> str:
+    return f"首选模型失败，已换备用模型：{last}"[:200] if last else ""
 
 
 def _elapsed_ms(started: float) -> int:

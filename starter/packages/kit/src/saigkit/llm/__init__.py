@@ -4,7 +4,8 @@ from saigkit.llm import LLMDep, system, user
 
 @router.post("/api/things")
 def create(body: ThingIn, llm: LLMDep) -> ThingOut:
-    draft = llm.structured([system(PROMPT), user(body.text)], ThingDraft, purpose="整理需求")
+    parsed = llm.structured([system(PROMPT), user(body.text)], ThingDraft, purpose="整理需求")
+        # parsed.value 是校验过的数据；parsed.provenance 是来源（模型、耗时、有没有降级），一起存、一起返回
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from saigkit.llm.types import (
     LLMResult,
     LLMUnavailable,
     Message,
+    Parsed,
+    Provenance,
+    TextStream,
     assistant,
     extract_json,
     system,
@@ -50,6 +54,9 @@ __all__ = [
     "LLMUnavailable",
     "Message",
     "OpenAICompatLLM",
+    "Parsed",
+    "Provenance",
+    "TextStream",
     "assistant",
     "extract_json",
     "get_llm",

@@ -48,7 +48,15 @@ export const api = {
   delete: async (path: string): Promise<void> => void (await send(path, "DELETE")),
 };
 
-type StreamEvent = { delta?: string; error?: { code: string; message: string } };
+/** 一条输出是怎么来的，与后端 saigkit.llm.Provenance 一一对应。 */
+export type Provenance = {
+  source: "model" | "rule";
+  model: string;
+  ms: number;
+  fallback_reason: string;
+};
+
+type StreamEvent = { delta?: string; provenance?: Provenance; error?: { code: string; message: string } };
 
 /** 把收到的一段文本切成完整的 SSE 事件；不完整的尾巴留到下一次。 */
 export function splitEvents(buffer: string): { events: string[]; rest: string } {
@@ -61,26 +69,28 @@ export function splitEvents(buffer: string): { events: string[]; rest: string } 
   return { events, rest };
 }
 
-/** 流式接口：每来一段文字调一次 onDelta。中途出错抛 ApiError。 */
+/** 流式接口：每来一段文字调一次 onDelta，读完返回这段回答的来源。中途出错抛 ApiError。 */
 export async function streamText(
   path: string,
   body: unknown,
   onDelta: (piece: string) => void,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<Provenance | null> {
   const resp = await send(path, "POST", body, signal);
   if (!resp.body) throw new ApiError(resp.status, "no_stream", "服务器没有返回内容");
   const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
+  let provenance: Provenance | null = null;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return;
+    if (done) return provenance;
     const { events, rest } = splitEvents(buffer + value);
     buffer = rest;
     for (const payload of events) {
-      if (payload === "[DONE]") return;
+      if (payload === "[DONE]") return provenance;
       const event = JSON.parse(payload) as StreamEvent;
       if (event.error) throw new ApiError(502, event.error.code, event.error.message);
+      if (event.provenance) provenance = event.provenance;
       if (event.delta) onDelta(event.delta);
     }
   }

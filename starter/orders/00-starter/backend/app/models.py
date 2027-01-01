@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import JSON
 from sqlalchemy.orm import Mapped, mapped_column
@@ -36,3 +37,6 @@ class Ticket(Base):
     summary: Mapped[str]
     steps: Mapped[list[str]] = mapped_column(JSON)
     status: Mapped[Status] = mapped_column(default=Status.open)
+    provenance: Mapped[dict[str, Any]] = mapped_column(
+        JSON
+    )  # 这张工单是哪个模型整理的，见 saigkit.llm.Provenance

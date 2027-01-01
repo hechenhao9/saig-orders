@@ -3,7 +3,7 @@
 开赛时把这个目录复制成新仓库，第一道题十分钟内就能有：前后端分离、数据库、手机适配、明暗主题、
 大模型（带调用记录）、自动检查、一键上线。2026 年这些是在最后 6 小时里给 34 道题补的，这次提前备好。
 
-打法和时间安排见 [docs/打法.md](docs/打法.md)，赛前要准备的事见 [docs/赛前清单.md](docs/赛前清单.md)。
+打法和时间安排见 [docs/打法.md](docs/打法.md)，交付前怎么自查见 [docs/交付前自查.md](docs/交付前自查.md)，赛前要准备的事见 [docs/赛前清单.md](docs/赛前清单.md)。
 
 ## 十分钟上手
 
@@ -29,7 +29,7 @@ uv run python scripts/dev.py 07
 
 | 要改的 | 文件 |
 |---|---|
-| 验收标准（先抄原文，再开工） | `acceptance.toml` |
+| 拆题卡片：验收标准、证据、演示动作、红线、三分钟路线（先填完再开工） | `acceptance.toml` |
 | 数据表 | `backend/app/models.py` |
 | 接口的输入输出、要大模型输出的结构 | `backend/app/schemas.py` |
 | 提示词 | `backend/app/prompts.py` |
@@ -54,7 +54,8 @@ competition.toml  当届计分规则，记分表按它算
 | 做什么 | 命令 |
 |---|---|
 | 提交前自查（和自动检查同一套） | `uv run python scripts/check.py` |
-| 记分表：每题预计档位和得分 | `uv run python scripts/status.py --write` |
+| 记分表，并刷新各题 README 的评委速览 | `uv run python scripts/status.py --write` |
+| 交付前查“假 AI”和写死演示的痕迹 | `uv run python scripts/audit.py` |
 | 只起后端（评委电脑、服务器） | `uv run python -m saigkit.run 07` |
 | 本机模拟线上 | `npm run build && docker compose -f deploy/compose.yaml up --build` |
 | 上线后检查每题都能打开 | `uv run python scripts/smoke.py http://服务器地址` |
@@ -62,6 +63,9 @@ competition.toml  当届计分规则，记分表按它算
 ## 几条固定做法
 
 - **大模型是主功能，不是可选项。** 没配置时接口直接报错、页面右上角提示，不悄悄退回规则程序。
+- **每条产出标来源。** 接口把 `provenance`（模型名、耗时、降级原因）和结果一起返回，页面用 `<SourceTag>` 照着标；规则生成的标“非 AI”。
+- **每题首页有“评委体验”。** `<JudgeTour>` 一键用样例走完主流程，每一步调真实接口，和手动操作是同一条路。
+- **README 开头是给评委的速览**，由拆题卡片生成，没做到的照实写“未达标”。
 - **模型只负责理解和表达。** 价格、库存、金额、史实由我们自己的数据给出，并对模型输出做校验。
 - **测试用的大模型替身只验证我们自己的代码。** 真模型的效果用 `llm_check.py` 和当面演示来验。
 - **记分表只认保守分。** “自己测过”不算数，在选手电脑上实跑过或导师看过才算。

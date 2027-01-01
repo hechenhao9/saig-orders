@@ -8,7 +8,7 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -41,6 +41,25 @@ class LLMBadOutput(LLMError):
     code = "llm_bad_output"
 
 
+class Provenance(BaseModel):
+    """一条输出是怎么来的。接口原样返回给前端，页面照着标，不替模型说好话。
+
+    - ``source="model"``：大模型生成，``model`` 是实际作答的模型；
+    - ``source="rule"``：我们自己的规则或模板生成，没有经过大模型；
+    - ``fallback_reason``：没按首选方式生成时写明原因（主模型失败换了备用模型，或模型不可用退到规则）。
+    """
+
+    source: Literal["model", "rule"]
+    model: str = ""
+    ms: int = 0
+    fallback_reason: str = ""
+
+    @classmethod
+    def rule(cls, reason: str = "") -> Provenance:
+        """规则或模板生成的内容用它标注；``reason`` 写明为什么没用大模型。"""
+        return cls(source="rule", fallback_reason=reason)
+
+
 @dataclass(frozen=True, slots=True)
 class LLMResult:
     text: str
@@ -48,6 +67,34 @@ class LLMResult:
     ms: int
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    fallback_reason: str = ""  # 不是首选模型作答时，首选模型失败的原因
+
+    @property
+    def provenance(self) -> Provenance:
+        return Provenance(source="model", model=self.model, ms=self.ms, fallback_reason=self.fallback_reason)
+
+
+@dataclass(frozen=True, slots=True)
+class Parsed[T: BaseModel]:
+    """结构化输出：校验过的数据，加上它的来源。"""
+
+    value: T
+    provenance: Provenance
+
+
+class TextStream:
+    """流式回答：逐段迭代出文字；迭代结束后 ``provenance`` 才有值。"""
+
+    def __init__(self, pieces: Iterator[str], provenance: Callable[[], Provenance]) -> None:
+        self._pieces = pieces
+        self._provenance = provenance
+
+    def __iter__(self) -> Iterator[str]:
+        return self._pieces
+
+    @property
+    def provenance(self) -> Provenance:
+        return self._provenance()
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,7 +174,7 @@ class LLM(ABC):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.3,
-    ) -> Iterator[str]:
+    ) -> TextStream:
         """流式回答，逐段产出文字。"""
 
     def structured[T: BaseModel](
@@ -138,7 +185,7 @@ class LLM(ABC):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.1,
-    ) -> T:
+    ) -> Parsed[T]:
         """让模型按 ``schema`` 输出并校验；不合格时把错误告诉模型，让它改一次。
 
         模型负责理解和表达，事实（价格、库存、金额）仍要由调用方用自己的数据核对。
@@ -152,7 +199,7 @@ class LLM(ABC):
         for _ in range(2):
             reply = self.chat(convo, purpose=purpose, role=role, temperature=temperature, json_mode=True)
             try:
-                return schema.model_validate_json(extract_json(reply.text))
+                return Parsed(schema.model_validate_json(extract_json(reply.text)), reply.provenance)
             except ValidationError as exc:
                 problem = "；".join(
                     f"{'.'.join(map(str, e['loc'])) or '整体'}: {e['msg']}" for e in exc.errors()[:8]

@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from saigkit.db import Base, make_engine, make_session_factory, sqlite_url
-from saigkit.llm import LLM, LLMError, OpenAICompatLLM
+from saigkit.llm import LLM, LLMError, OpenAICompatLLM, TextStream
 from saigkit.llm.calls import db_recorder
 from saigkit.llm.calls import router as ai_router
 from saigkit.order import Order
@@ -74,16 +74,18 @@ def create_app(
     return app
 
 
-def sse_response(pieces: Iterator[str]) -> StreamingResponse:
-    """把逐段产出的文字包装成 SSE：``data: {"delta": "..."}``，结束发 ``data: [DONE]``。
+def sse_response(stream: TextStream) -> StreamingResponse:
+    """把流式回答包装成 SSE。
 
+    逐段发 ``{"delta": "..."}``，读完发一条 ``{"provenance": {...}}``，最后 ``[DONE]``。
     流已经开始后出的错没法再改状态码，所以作为一条 ``{"error": {...}}`` 事件发给前端。
     """
 
     def events() -> Iterator[str]:
         try:
-            for piece in pieces:
+            for piece in stream:
                 yield _event({"delta": piece})
+            yield _event({"provenance": stream.provenance.model_dump()})
         except LLMError as exc:
             yield _event({"error": {"code": exc.code, "message": str(exc)}})
         yield "data: [DONE]\n\n"

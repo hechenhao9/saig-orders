@@ -228,6 +228,41 @@ select {
   color: var(--ok);
 }
 
+.badge-ai {
+  color: var(--accent);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* 评委体验 */
+.tour-head {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+.tour-steps {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.tour-todo {
+  color: var(--muted);
+}
+
+.tour-now {
+  font-weight: 600;
+}
+
+.tour-done {
+  color: var(--ok);
+}
+
 .pill {
   display: inline-flex;
   align-items: center;

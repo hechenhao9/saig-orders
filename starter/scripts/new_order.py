@@ -19,17 +19,35 @@ from _common import ORDERS, ROOT, TEMPLATE, load_orders, read_toml
 SKIP = shutil.ignore_patterns("node_modules", "dist", "__pycache__", "*.tsbuildinfo")
 
 ACCEPTANCE = """\
-# 验收记分卡。写法见 orders/00-starter/acceptance.toml 顶部的说明。
-# 第一步：把手册里这道题的验收标准逐条抄进来（原文，不要改写），分值加起来应为 100。
+# 拆题卡片 + 验收记分卡。先填完这张再写代码；每一栏的写法见 orders/00-starter/acceptance.toml。
+# 原则：评分点就是演示脚本；先想红线，再想功能。
 
+red_lines = []      # 碰了就是 0 分的事 → 我们怎么保证不碰
+llm_role = ""       # 大模型在这题里做什么
+judge_route = []    # 评委三分钟路线，一步一句
+
+# 通用要求：没做到就写 false 并说明。
+{rules}
+# 验收标准：text 抄手册原文，分值加起来应为 100。
 # [[criteria]]
 # text = ""
 # points = 25
+# evidence = ""      # 导师能当场核对的证据：看到什么就算做到了
 # demo = ""          # 当面怎么演示：点哪里、看到什么
 # status = "todo"    # todo / self_tested / user_pc / mentor_seen
 # expect = 0
 # gap = ""
+
+# [[mentor_notes]]
+# at = ""
+# text = ""
 """
+
+
+def blank_rules() -> str:
+    """通用要求沿用模板里的条目，但新题一律从“未达标”开始，做到一条改一条。"""
+    names = [r["name"] for r in read_toml(TEMPLATE / "acceptance.toml").get("rules", [])]
+    return "".join(f'[[rules]]\nname = "{name}"\nmet = false\nevidence = ""\n\n' for name in names)
 
 
 def replace_in(path, replacements: dict[str, str]) -> None:
@@ -71,7 +89,7 @@ def main() -> None:
         f'grade = "{args.grade}"\nport = {port}\n',
         encoding="utf-8",
     )
-    (target / "acceptance.toml").write_text(ACCEPTANCE, encoding="utf-8")
+    (target / "acceptance.toml").write_text(ACCEPTANCE.format(rules=blank_rules()), encoding="utf-8")
     frontend = target / "frontend"
     replace_in(frontend / "package.json", {"order-00-starter": f"order-{slug}"})
     replace_in(frontend / "index.html", {f"#00 {old_title}": f"#{args.number} {args.title}"})
@@ -85,9 +103,10 @@ def main() -> None:
         {f"#00 {old_title}": f"#{args.number} {args.title}", "00-starter": slug, old_port: port},
     )
 
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_deploy.py")], check=True)
+    for script in (["gen_deploy.py"], ["status.py", "--write"]):  # 部署文件、README 里的评委速览
+        subprocess.run([sys.executable, str(ROOT / "scripts" / script[0]), *script[1:]], check=True)
     print(f"\n已生成 orders/{slug}/，端口 {port}。接下来：")
-    print("  1. 把验收标准抄进 acceptance.toml")
+    print("  1. 填拆题卡片 acceptance.toml：验收标准、证据、演示动作、红线、三分钟路线")
     print("  2. npm install（登记新前端）")
     print(f"  3. uv run python scripts/dev.py {args.number}")
 

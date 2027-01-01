@@ -1,12 +1,13 @@
-import { api, Spinner, streamText, useToast } from "@saig/ui";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, SourceTag, Spinner, useToast } from "@saig/ui";
+import type { FormEvent } from "react";
+import type { AskState } from "./useAsk";
 import { STATUS_LABEL, URGENCY_LABEL, type Status, type Ticket } from "./types";
 
-type Props = { ticket: Ticket; onChanged: (ticket: Ticket) => void; onBack: () => void };
+type Props = { ticket: Ticket; qa: AskState; onChanged: (ticket: Ticket) => void; onBack: () => void };
 
 const STATUSES: Status[] = ["open", "doing", "done"];
 
-export function TicketDetail({ ticket, onChanged, onBack }: Props) {
+export function TicketDetail({ ticket, qa, onChanged, onBack }: Props) {
   const toast = useToast();
 
   const setStatus = async (status: Status) => {
@@ -31,6 +32,7 @@ export function TicketDetail({ ticket, onChanged, onBack }: Props) {
           <span className="badge">{ticket.category}</span>
           <span className="muted">{new Date(ticket.created_at).toLocaleString("zh-CN")}</span>
         </div>
+        <SourceTag provenance={ticket.provenance} />
       </header>
 
       <p>{ticket.summary}</p>
@@ -66,37 +68,15 @@ export function TicketDetail({ ticket, onChanged, onBack }: Props) {
         </div>
       </section>
 
-      <Ask ticketId={ticket.id} />
+      <Ask ticketId={ticket.id} qa={qa} />
     </article>
   );
 }
 
-function Ask({ ticketId }: { ticketId: number }) {
-  const toast = useToast();
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [busy, setBusy] = useState(false);
-  const abort = useRef<AbortController | null>(null);
-
-  useEffect(() => () => abort.current?.abort(), []);
-
-  const submit = async (event: FormEvent) => {
+function Ask({ ticketId, qa }: { ticketId: number; qa: AskState }) {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    abort.current = new AbortController();
-    setBusy(true);
-    setAnswer("");
-    try {
-      await streamText(
-        `api/tickets/${ticketId}/ask`,
-        { text: question },
-        (piece) => setAnswer((prev) => prev + piece),
-        abort.current.signal,
-      );
-    } catch (err) {
-      if (!abort.current.signal.aborted) toast.error(err);
-    } finally {
-      setBusy(false);
-    }
+    void qa.ask(ticketId, qa.question);
   };
 
   return (
@@ -105,20 +85,21 @@ function Ask({ ticketId }: { ticketId: number }) {
       <form className="row ask" onSubmit={submit}>
         <input
           className="input"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
+          value={qa.question}
+          onChange={(e) => qa.setQuestion(e.target.value)}
           placeholder="例如：这单该先通知谁？"
           maxLength={500}
           aria-label="关于这张工单的问题"
         />
-        <button className="btn btn-primary" disabled={busy || !question.trim()}>
-          {busy ? <Spinner label="正在回答" /> : "提问"}
+        <button className="btn btn-primary" disabled={qa.busy || !qa.question.trim()}>
+          {qa.busy ? <Spinner label="正在回答" /> : "提问"}
         </button>
       </form>
-      {answer && (
-        <p className="answer" aria-live="polite">
-          {answer}
-        </p>
+      {qa.answer && (
+        <div className="answer" aria-live="polite">
+          <p>{qa.answer}</p>
+          {qa.provenance && <SourceTag provenance={qa.provenance} />}
+        </div>
       )}
     </section>
   );

@@ -1,3 +1,5 @@
+import type { Provenance } from "@saig/ui";
+
 /** 与后端 app/schemas.py 的 TicketOut 一一对应。 */
 export type Urgency = "low" | "normal" | "high";
 export type Status = "open" | "doing" | "done";
@@ -12,6 +14,7 @@ export type Ticket = {
   summary: string;
   steps: string[];
   status: Status;
+  provenance: Provenance;
 };
 
 export const URGENCY_LABEL: Record<Urgency, string> = { low: "不急", normal: "一般", high: "紧急" };

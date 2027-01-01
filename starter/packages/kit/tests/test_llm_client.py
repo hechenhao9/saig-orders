@@ -71,6 +71,7 @@ def test_chat_returns_text_and_records_the_call() -> None:
     result = llm.chat([user("hi")], purpose="问好")
 
     assert (result.text, result.model, result.completion_tokens) == ("你好", "fast-1", 5)
+    assert result.provenance.fallback_reason == ""
     assert [(r.purpose, r.model, r.ok) for r in records] == [("问好", "fast-1", True)]
 
 
@@ -90,6 +91,8 @@ def test_empty_reply_and_5xx_are_retried_then_fallback_model_is_used() -> None:
     result = llm.chat([user("hi")], purpose="x")
 
     assert result.model == "backup-1"
+    assert result.provenance.source == "model"
+    assert "HTTP 502" in result.provenance.fallback_reason
     assert [b["model"] for b in server.bodies] == ["fast-1", "fast-1", "backup-1"]
     assert [r.ok for r in records] == [False, False, True]
 
@@ -134,9 +137,10 @@ def test_structured_parses_fenced_json() -> None:
     server = Server(reply('好的：\n```json\n{"title": "修灯", "urgent": true}\n```'))
     llm, _ = client(server)
 
-    card = llm.structured([user("灯坏了")], Card, purpose="整理")
+    parsed = llm.structured([user("灯坏了")], Card, purpose="整理")
 
-    assert card == Card(title="修灯", urgent=True)
+    assert parsed.value == Card(title="修灯", urgent=True)
+    assert parsed.provenance.model == "fast-1"
     assert server.bodies[0]["response_format"] == {"type": "json_object"}
 
 
@@ -144,9 +148,9 @@ def test_structured_feeds_the_validation_error_back_once() -> None:
     server = Server(reply('{"title": "修灯"}'), reply('{"title": "修灯", "urgent": false}'))
     llm, _ = client(server)
 
-    card = llm.structured([user("灯坏了")], Card, purpose="整理")
+    parsed = llm.structured([user("灯坏了")], Card, purpose="整理")
 
-    assert card.urgent is False
+    assert parsed.value.urgent is False
     assert "urgent" in server.bodies[1]["messages"][-1]["content"]
 
 
@@ -176,14 +180,20 @@ def sse(*pieces: str) -> httpx.Response:
 def test_stream_yields_pieces() -> None:
     llm, records = client(Server(sse("你", "好", "呀")))
 
-    assert "".join(llm.stream([user("hi")], purpose="聊天")) == "你好呀"
+    stream = llm.stream([user("hi")], purpose="聊天")
+
+    assert "".join(stream) == "你好呀"
+    assert stream.provenance.model == "fast-1"
     assert records[-1].ok
 
 
 def test_stream_falls_back_when_nothing_was_sent_yet() -> None:
     llm, _ = client(Server(httpx.Response(503, text="busy"), sse("好")))
 
-    assert list(llm.stream([user("hi")], purpose="聊天")) == ["好"]
+    stream = llm.stream([user("hi")], purpose="聊天")
+
+    assert list(stream) == ["好"]
+    assert (stream.provenance.model, "HTTP 503" in stream.provenance.fallback_reason) == ("backup-1", True)
 
 
 @pytest.mark.parametrize(

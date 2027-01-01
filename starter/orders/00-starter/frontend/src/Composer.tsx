@@ -2,7 +2,7 @@ import { api, Spinner, useToast } from "@saig/ui";
 import { useState, type FormEvent } from "react";
 import type { Ticket } from "./types";
 
-const EXAMPLE = "3号楼电梯卡在5楼了，里面好像有人，按呼叫没反应";
+export const EXAMPLE = "3号楼电梯卡在5楼了，里面好像有人，按呼叫没反应";
 
 export function Composer({ onCreated }: { onCreated: (ticket: Ticket) => void }) {
   const toast = useToast();

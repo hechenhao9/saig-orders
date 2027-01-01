@@ -7,6 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import Status, Urgency
+from saigkit.llm import Provenance
 
 
 class TicketDraft(BaseModel):
@@ -39,6 +40,7 @@ class TicketOut(BaseModel):
     summary: str
     steps: list[str]
     status: Status
+    provenance: Provenance
 
 
 class Question(BaseModel):

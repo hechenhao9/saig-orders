@@ -6,10 +6,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from saigkit.llm.types import LLM, LLMResult, Message
+from saigkit.llm.types import LLM, LLMResult, Message, Provenance, TextStream
 from saigkit.settings import Role
 
 
@@ -48,7 +48,7 @@ class FakeLLM(LLM):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.3,
-    ) -> Iterator[str]:
+    ) -> TextStream:
         text = self._next(purpose, messages)
-        for i in range(0, len(text), 4):
-            yield text[i : i + 4]
+        pieces = (text[i : i + 4] for i in range(0, len(text), 4))
+        return TextStream(pieces, lambda: Provenance(source="model", model="fake"))

@@ -28,6 +28,7 @@ def test_one_sentence_becomes_a_saved_structured_ticket(client: TestClient, llm:
     assert ticket["urgency"] == "high"
     assert ticket["raw_text"] == "3号楼电梯卡在5楼了，里面有人！"
     assert ticket["status"] == "open"
+    assert ticket["provenance"] == {"source": "model", "model": "fake", "ms": 0, "fallback_reason": ""}
     assert client.get("/api/tickets").json()[0]["id"] == ticket["id"]
 
 
@@ -65,7 +66,8 @@ def test_asking_streams_an_answer_grounded_in_the_ticket(client: TestClient, llm
     resp = client.post(f"/api/tickets/{ticket['id']}/ask", json={"text": "现在什么情况？"})
 
     events = [json.loads(line[5:]) for line in resp.text.splitlines() if line.startswith("data: {")]
-    assert "".join(e["delta"] for e in events) == "电梯停在 5 楼，已通知维保。"
+    assert "".join(e.get("delta", "") for e in events) == "电梯停在 5 楼，已通知维保。"
+    assert events[-1] == {"provenance": {"source": "model", "model": "fake", "ms": 0, "fallback_reason": ""}}
     assert resp.text.rstrip().endswith("data: [DONE]")
     assert "3 号楼电梯困人" in llm.calls[-1][1][0]["content"]
 
