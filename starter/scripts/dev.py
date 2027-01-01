@@ -2,7 +2,8 @@
 
     uv run python scripts/dev.py 07
 
-后端在 order.toml 里的端口，前端在 Vite 打印的地址（同一 Wi-Fi 下手机也能打开）。按 Ctrl+C 一起停。
+打开终端里 Vite 打印的地址（同一 Wi-Fi 下手机也能打开）。后端只监听本机，由前端代理过去。
+按 Ctrl+C 一起停。
 """
 
 from __future__ import annotations
@@ -11,23 +12,32 @@ import shutil
 import subprocess
 import sys
 
-from _common import ROOT, load_orders
+from _common import ROOT, find_order
+
+
+def stop(proc: subprocess.Popen[bytes]) -> None:
+    """连同子进程一起结束。
+
+    Windows 上 npm 是个 cmd 外壳、uvicorn --reload 另有工作进程，只结束外层的话端口会一直被占着。
+    """
+    if proc.poll() is not None:
+        return
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False)
+    else:
+        proc.terminate()
+    proc.wait()
 
 
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    key = sys.argv[1]
-    order = next((o for o in load_orders() if key in (o.number, o.slug)), None)
-    if order is None:
-        sys.exit(f"没有这道题：{key}")
+    order = find_order(sys.argv[1])
     npm = shutil.which("npm")
     if npm is None:
         sys.exit("找不到 npm，请先安装 Node.js 22 或更新的版本")
 
-    backend = subprocess.Popen(
-        [sys.executable, "-m", "saigkit.run", order.slug, "--reload", "--host", "0.0.0.0"], cwd=ROOT
-    )
+    backend = subprocess.Popen([sys.executable, "-m", "saigkit.run", order.slug, "--reload"], cwd=ROOT)
     frontend = subprocess.Popen([npm, "run", "dev", "--workspace", f"orders/{order.slug}/frontend"], cwd=ROOT)
     try:
         while backend.poll() is None and frontend.poll() is None:
@@ -38,10 +48,8 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        for proc in (frontend, backend):
-            proc.terminate()
-        for proc in (frontend, backend):
-            proc.wait()
+        stop(frontend)
+        stop(backend)
 
 
 if __name__ == "__main__":

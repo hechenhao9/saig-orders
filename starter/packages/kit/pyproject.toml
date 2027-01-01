@@ -9,6 +9,8 @@ dependencies = [
   "sqlalchemy>=2.1",
   "pydantic-settings>=2.16",
   "httpx>=0.29",
+  "python-multipart>=0.0.37",  # 接收上传的文件
+  "pillow>=13.0",              # 校验并缩小上传的图片
 ]
 
 [build-system]

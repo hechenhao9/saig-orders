@@ -4,65 +4,76 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import MetaData
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from saigkit.db import Base, make_engine, make_session_factory, sqlite_url
-from saigkit.llm import LLM, LLMError, OpenAICompatLLM, TextStream
-from saigkit.llm.calls import db_recorder
+from saigkit.db import make_engine, make_session_factory, sqlite_url, sync_schema
+from saigkit.llm import LLM, LLMError, OpenAICompatLLM, Provenance, TextStream
+from saigkit.llm.calls import CallLog
 from saigkit.llm.calls import router as ai_router
 from saigkit.order import Order
 from saigkit.settings import Settings, get_settings
 
 log = logging.getLogger("saigkit")
 
+_MEMORY = "sqlite://"
+
 
 def create_app(
     order: Order,
     *,
     routers: Sequence[APIRouter],
+    metadata: MetaData,
     settings: Settings | None = None,
     llm: LLM | None = None,
     database_url: str | None = None,
 ) -> FastAPI:
-    """组装一道题的后端。
+    """组装一道题的后端。``metadata`` 是这道题自己的表（models.py 里 ``Base.metadata``）。
 
     ``settings``、``llm``、``database_url`` 平时不用传；测试里传入替身和内存数据库。
     """
     settings = settings or get_settings()
-    url = (
-        database_url or settings.database_url or sqlite_url(settings.resolved_data_dir() / f"{order.slug}.db")
-    )
+    url = database_url or settings.database_url
+    if url:
+        calls_url = _MEMORY if url == _MEMORY else url
+    else:
+        data = settings.resolved_data_dir()
+        url, calls_url = sqlite_url(data / f"{order.slug}.db"), sqlite_url(data / f"{order.slug}.calls.db")
     engine = make_engine(url)
-    session_factory = make_session_factory(engine)
-    owned_llm = OpenAICompatLLM(settings, recorder=db_recorder(session_factory)) if llm is None else None
+    call_log = CallLog(calls_url, max_per_hour=settings.llm_max_calls_per_hour)
+    owned_llm = (
+        OpenAICompatLLM(settings, recorder=call_log.record, guard=call_log.guard) if llm is None else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        Base.metadata.create_all(engine)
+        sync_schema(engine, metadata)
         log.info("#%s %s 已启动，数据库 %s", order.number, order.title, engine.url.render_as_string())
         yield
         if owned_llm is not None:
             owned_llm.close()
+        call_log.close()
         engine.dispose()
 
-    app = FastAPI(title=f"#{order.number} {order.title}", lifespan=lifespan)
+    app = FastAPI(title=f"#{order.number} {order.title}", lifespan=lifespan, root_path=settings.root_path)
     app.state.settings = settings
-    app.state.session_factory = session_factory
+    app.state.session_factory = make_session_factory(engine)
+    app.state.call_log = call_log
     app.state.llm = llm or owned_llm
     app.state.order = order
 
     _install_error_handlers(app)
 
-    @app.get("/api/health", tags=["运行状态"], summary="健康检查")
+    @app.get("/api/health", tags=["运行状态"], summary="健康检查，并告诉前端这是哪道题")
     def health() -> dict[str, str | bool]:
-        return {"ok": True, "order": order.slug, "title": order.title}
+        return {"ok": True, "order": order.slug, "number": order.number, "title": order.title}
 
     app.include_router(ai_router)
     for router in routers:
@@ -74,20 +85,33 @@ def create_app(
     return app
 
 
-def sse_response(stream: TextStream) -> StreamingResponse:
+def sse_response(
+    stream: TextStream, *, on_done: Callable[[str, Provenance], None] | None = None
+) -> StreamingResponse:
     """把流式回答包装成 SSE。
 
     逐段发 ``{"delta": "..."}``，读完发一条 ``{"provenance": {...}}``，最后 ``[DONE]``。
-    流已经开始后出的错没法再改状态码，所以作为一条 ``{"error": {...}}`` 事件发给前端。
+    ``on_done(全文, 来源)`` 在完整答完后调用，用来把回答存库。
+
+    流已经开始后出的错没法再改状态码，所以作为一条 ``{"error": {...}}`` 事件发给前端；
+    前端没收到 ``[DONE]`` 就当作中断处理，不会把半句话当成完整回答。
     """
 
     def events() -> Iterator[str]:
+        parts: list[str] = []
         try:
             for piece in stream:
+                parts.append(piece)
                 yield _event({"delta": piece})
+            if on_done is not None:
+                on_done("".join(parts), stream.provenance)
             yield _event({"provenance": stream.provenance.model_dump()})
         except LLMError as exc:
+            log.warning("流式回答失败：%s", exc)
             yield _event({"error": {"code": exc.code, "message": str(exc)}})
+        except Exception:
+            log.exception("流式回答出错")
+            yield _event({"error": {"code": "server_error", "message": "服务器出错了，请重试"}})
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(

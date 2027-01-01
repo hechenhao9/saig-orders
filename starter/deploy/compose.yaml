@@ -19,11 +19,14 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/etc/caddy:ro
       - ./site:/srv:ro
+      - ../caddy-data:/data
     depends_on:
       - o00-starter
 
   o00-starter:
     <<: *app
     command: ["00-starter"]
+    environment:
+      ROOT_PATH: /00-starter

@@ -23,11 +23,13 @@ def llm() -> FakeLLM:
 
 @pytest.fixture
 def client(llm: FakeLLM) -> Iterator[TestClient]:
-    from app.routes import router
+    from order00.models import Base
+    from order00.routes import router
 
     app = create_app(
         Order.load(ORDER_ROOT),
         routers=[router],
+        metadata=Base.metadata,
         settings=Settings(_env_file=None),
         llm=llm,
         database_url="sqlite://",

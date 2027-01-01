@@ -1,4 +1,4 @@
-# 每次推送和合并请求都跑：格式、规范、类型、测试、前端构建、镜像构建。
+# 每次推送和合并请求都跑：格式、规范、类型、测试、前端构建、新题脚手架、镜像构建。
 # 仓库首页的绿色对勾会被录进演示视频，必须保持绿色。
 name: ci
 on:
@@ -25,8 +25,27 @@ jobs:
           npm ci
       - name: 全套检查（与本机 scripts/check.py 相同）
         run: uv run python scripts/check.py
-      - name: 前端构建
-        run: npm run build
+
+  # 开赛后第一件事就是建新题。这里真的建一道，再把全套检查跑一遍，保证脚手架随时可用。
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 建一道新题（标题故意带引号）
+        run: |
+          pip install "uv>=0.11,<0.12"
+          uv sync --frozen
+          uv run python scripts/new_order.py 42 probe '探针 "带引号" 的题' --mentor "T00 自检" --grade S
+          npm install
+      - name: 新题也要过全套检查
+        run: uv run python scripts/check.py
 
   image:
     runs-on: ubuntu-latest

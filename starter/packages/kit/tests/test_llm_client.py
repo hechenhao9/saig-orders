@@ -13,9 +13,11 @@ from saigkit.llm import (
     FakeLLM,
     LLMBadOutput,
     LLMNotConfigured,
+    LLMRateLimited,
     LLMUnavailable,
     OpenAICompatLLM,
     extract_json,
+    system,
     user,
 )
 from saigkit.settings import Settings
@@ -64,6 +66,84 @@ def client(server: Server, **over: object) -> tuple[OpenAICompatLLM, list[CallRe
     return llm, records
 
 
+def test_a_retry_on_the_same_model_is_not_reported_as_a_fallback() -> None:
+    llm, _ = client(Server(httpx.Response(503, text="busy"), reply("好了")))
+
+    result = llm.chat([user("hi")], purpose="x")
+
+    assert (result.model, result.provenance.fallback_reason) == ("fast-1", "")
+
+
+def test_upstream_error_text_never_reaches_the_caller_or_the_call_log() -> None:
+    leak = '{"error":{"message":"Incorrect API key provided: sk-abc123"}}'
+    llm, records = client(Server(httpx.Response(401, text=leak)))
+
+    with pytest.raises(LLMUnavailable) as caught:
+        llm.chat([user("hi")], purpose="问好")
+
+    assert "sk-abc123" not in str(caught.value)
+    assert "鉴权失败" in str(caught.value)
+    assert [r.error for r in records] == ["鉴权失败"]  # 密钥不对：不重试，也不换模型
+
+
+def test_a_timeout_goes_straight_to_the_fallback_model() -> None:
+    server = Server(httpx.ReadTimeout("slow"), reply("备用答了"))
+    llm, _ = client(server)
+
+    result = llm.chat([user("hi")], purpose="x")
+
+    assert [b["model"] for b in server.bodies] == ["fast-1", "backup-1"]
+    assert result.provenance.fallback_reason == "首选模型 fast-1 超时，已换备用模型"
+
+
+def test_truncated_output_is_retried_with_a_bigger_budget() -> None:
+    cut = httpx.Response(
+        200, json={"choices": [{"message": {"content": '{"a": '}, "finish_reason": "length"}]}
+    )
+    server = Server(cut, reply("完整"))
+    llm, _ = client(server)
+
+    assert llm.chat([user("hi")], purpose="x").text == "完整"
+    assert [b["max_tokens"] for b in server.bodies] == [2000, 4000]
+
+
+def test_the_total_deadline_stops_further_attempts() -> None:
+    now = [0.0]
+    server = Server(httpx.Response(500, text="boom"))
+    llm = OpenAICompatLLM(
+        settings(llm_deadline_s=10),
+        transport=httpx.MockTransport(server),
+        sleep=lambda _: now.__setitem__(0, now[0] + 11),
+        clock=lambda: now[0],
+    )
+
+    with pytest.raises(LLMUnavailable):
+        llm.chat([user("hi")], purpose="x")
+    assert len(server.bodies) == 1
+
+
+def test_a_failing_recorder_does_not_fail_the_call() -> None:
+    def broken(_: CallRecord) -> None:
+        raise RuntimeError("database is locked")
+
+    llm = OpenAICompatLLM(settings(), recorder=broken, transport=httpx.MockTransport(Server(reply("好"))))
+
+    assert llm.chat([user("hi")], purpose="x").text == "好"
+
+
+def test_the_guard_runs_before_any_request() -> None:
+    server = Server()
+
+    def guard() -> None:
+        raise LLMRateLimited("超限")
+
+    llm = OpenAICompatLLM(settings(), guard=guard, transport=httpx.MockTransport(server))
+
+    with pytest.raises(LLMRateLimited):
+        llm.chat([user("hi")], purpose="x")
+    assert server.bodies == []
+
+
 def test_chat_returns_text_and_records_the_call() -> None:
     server = Server(reply("你好"))
     llm, records = client(server)
@@ -92,14 +172,14 @@ def test_empty_reply_and_5xx_are_retried_then_fallback_model_is_used() -> None:
 
     assert result.model == "backup-1"
     assert result.provenance.source == "model"
-    assert "HTTP 502" in result.provenance.fallback_reason
+    assert result.provenance.fallback_reason == "首选模型 fast-1 服务端错误，已换备用模型"
     assert [b["model"] for b in server.bodies] == ["fast-1", "fast-1", "backup-1"]
     assert [r.ok for r in records] == [False, False, True]
 
 
-def test_timeout_is_retried() -> None:
+def test_timeout_is_retried_when_there_is_no_fallback_model() -> None:
     server = Server(httpx.ReadTimeout("slow"), reply("好了"))
-    llm, _ = client(server)
+    llm, _ = client(server, llm_model_fallback="")
 
     assert llm.chat([user("hi")], purpose="x").text == "好了"
 
@@ -172,6 +252,27 @@ def test_provider_without_json_mode_is_remembered() -> None:
     assert ["response_format" in b for b in server.bodies] == [True, False, False]
 
 
+def test_an_unrelated_400_does_not_switch_json_mode_off() -> None:
+    server = Server(httpx.Response(400, text="content filtered"), reply("{}"), reply("{}"))
+    llm, _ = client(server)
+
+    llm.chat([user("a")], purpose="x", json_mode=True)  # 首选被拒，备用答了
+    llm.chat([user("b")], purpose="x", json_mode=True)
+
+    assert all("response_format" in b for b in server.bodies)
+
+
+def test_structured_sends_a_single_system_message() -> None:
+    server = Server(reply('{"title": "修灯", "urgent": true}'))
+    llm, _ = client(server)
+
+    llm.structured([system("你是接单员"), user("灯坏了")], Card, purpose="整理")
+
+    roles = [m["role"] for m in server.bodies[0]["messages"]]
+    assert roles == ["system", "user"]
+    assert server.bodies[0]["messages"][0]["content"].startswith("你是接单员")
+
+
 def sse(*pieces: str) -> httpx.Response:
     lines = [f"data: {json.dumps({'choices': [{'delta': {'content': p}}]})}\n\n" for p in pieces]
     return httpx.Response(200, text="".join(lines) + "data: [DONE]\n\n")
@@ -193,12 +294,35 @@ def test_stream_falls_back_when_nothing_was_sent_yet() -> None:
     stream = llm.stream([user("hi")], purpose="聊天")
 
     assert list(stream) == ["好"]
-    assert (stream.provenance.model, "HTTP 503" in stream.provenance.fallback_reason) == ("backup-1", True)
+    assert list(stream) == []  # 已经读完
+    assert stream.provenance.model == "fast-1"  # 同一个模型重试成功
+    assert stream.provenance.fallback_reason == ""
+
+
+def test_a_stream_that_ends_without_done_is_an_error_not_a_short_answer() -> None:
+    cut = httpx.Response(200, text='data: {"choices": [{"delta": {"content": "先通知"}}]}\n\n')
+    llm, records = client(Server(cut))
+    stream = llm.stream([user("hi")], purpose="聊天")
+
+    with pytest.raises(LLMUnavailable, match="回答中途断开"):
+        list(stream)
+    assert [r.ok for r in records] == [False]
+
+
+def test_an_abandoned_stream_still_leaves_a_record() -> None:
+    llm, records = client(Server(sse("你", "好")))
+    pieces = iter(llm.stream([user("hi")], purpose="聊天"))
+
+    next(pieces)
+    pieces.close()  # 浏览器关了页面
+
+    assert [(r.ok, r.error) for r in records] == [(False, "客户端中断")]
 
 
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
+        ('<think>先想想 {字段}</think>{"a": 1}', '{"a": 1}'),
         ('{"a": 1}', '{"a": 1}'),
         ('当然可以。{"a": {"b": "}"}} 希望有帮助', '{"a": {"b": "}"}}'),
         ("```\n[1, 2]\n```", "[1, 2]"),

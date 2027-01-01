@@ -48,6 +48,7 @@ class FakeLLM(LLM):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.3,
+        max_tokens: int | None = None,
     ) -> TextStream:
         text = self._next(purpose, messages)
         pieces = (text[i : i + 4] for i in range(0, len(text), 4))

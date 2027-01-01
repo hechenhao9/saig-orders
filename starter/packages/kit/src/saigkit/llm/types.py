@@ -35,6 +35,13 @@ class LLMUnavailable(LLMError):
     code = "llm_unavailable"
 
 
+class LLMRateLimited(LLMError):
+    """本小时的调用数到了上限（LLM_MAX_CALLS_PER_HOUR），先拒绝，保住密钥额度。"""
+
+    code = "llm_rate_limited"
+    status = 429
+
+
 class LLMBadOutput(LLMError):
     """模型有回复，但纠正一次后仍不符合要求的结构。"""
 
@@ -134,10 +141,12 @@ def assistant(text: str) -> Message:
 
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
+_THINK = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 def extract_json(text: str) -> str:
-    """从模型回复里取出 JSON：去掉代码块围栏和前后的客套话。"""
+    """从模型回复里取出 JSON：去掉推理模型的思考段、代码块围栏和前后的客套话。"""
+    text = _THINK.sub("", text)
     if m := _FENCE.search(text):
         text = m.group(1)
     start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
@@ -174,6 +183,7 @@ class LLM(ABC):
         purpose: str,
         role: Role = "fast",
         temperature: float = 0.3,
+        max_tokens: int | None = None,
     ) -> TextStream:
         """流式回答，逐段产出文字。"""
 
@@ -194,7 +204,11 @@ class LLM(ABC):
             "只输出一个 JSON 对象，不要解释，不要 Markdown 代码块。必须符合这个 JSON Schema：\n"
             + json.dumps(schema.model_json_schema(), ensure_ascii=False)
         )
-        convo: list[Message] = [system(rule), *messages]
+        # 只发一条 system 消息：有的接口不收两条，或者只认第一条
+        if messages and messages[0]["role"] == "system" and isinstance(messages[0]["content"], str):
+            convo: list[Message] = [system(f"{messages[0]['content']}\n\n{rule}"), *messages[1:]]
+        else:
+            convo = [system(rule), *messages]
         problem = ""
         for _ in range(2):
             reply = self.chat(convo, purpose=purpose, role=role, temperature=temperature, json_mode=True)

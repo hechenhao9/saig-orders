@@ -1,7 +1,9 @@
 # 由 scripts/gen_deploy.py 生成，不要手改。
-# 有域名后把第一行的 :80 换成域名，Caddy 会自动申请 HTTPS 证书（同时在 compose.yaml 里放开 443 端口）。
 :80 {
 	encode gzip
+	request_body {
+		max_size 20MB
+	}
 
 	redir /00-starter /00-starter/
 	handle_path /00-starter/* {

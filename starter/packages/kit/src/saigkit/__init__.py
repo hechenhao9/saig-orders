@@ -9,9 +9,18 @@
 """
 
 from saigkit.app import create_app
-from saigkit.db import Base, SessionDep
+from saigkit.db import TYPE_ANNOTATIONS, SessionDep, SessionFactoryDep
 from saigkit.llm import LLMDep
 from saigkit.order import Order
 from saigkit.settings import Settings, get_settings
 
-__all__ = ["Base", "LLMDep", "Order", "SessionDep", "Settings", "create_app", "get_settings"]
+__all__ = [
+    "TYPE_ANNOTATIONS",
+    "LLMDep",
+    "Order",
+    "SessionDep",
+    "SessionFactoryDep",
+    "Settings",
+    "create_app",
+    "get_settings",
+]

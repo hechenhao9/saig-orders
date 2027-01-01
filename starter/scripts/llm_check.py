@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Callable
 
+import _common  # noqa: F401  统一输出编码
 from pydantic import BaseModel
 
-from saigkit.llm import LLMError, OpenAICompatLLM, user
+from saigkit.llm import LLM, LLMError, OpenAICompatLLM, user
 from saigkit.settings import get_settings
 
 
@@ -23,7 +25,7 @@ class Sum(BaseModel):
     total: int
 
 
-def timed(label: str, fn) -> bool:  # type: ignore[no-untyped-def]
+def timed(label: str, fn: Callable[[], str]) -> bool:
     started = time.perf_counter()
     try:
         detail = fn()
@@ -34,14 +36,14 @@ def timed(label: str, fn) -> bool:  # type: ignore[no-untyped-def]
     return True
 
 
-def check(llm: OpenAICompatLLM) -> bool:
+def check(llm: LLM) -> bool:
     def structured() -> str:
-        result = llm.structured([user("17 加 25 等于多少？")], Sum, purpose="自检-结构化")
-        return f"total={result.total}" + ("" if result.total == 42 else "（算错了）")
+        total = llm.structured([user("17 加 25 等于多少？")], Sum, purpose="自检-结构化").value.total
+        return f"total={total}" + ("" if total == 42 else "（算错了）")
 
     def stream() -> str:
         started = time.perf_counter()
-        first = None
+        first = 0.0
         pieces = 0
         for _ in llm.stream([user("用一句话介绍西湖。")], purpose="自检-流式"):
             first = first or time.perf_counter() - started

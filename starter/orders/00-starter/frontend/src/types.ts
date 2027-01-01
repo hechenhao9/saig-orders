@@ -1,6 +1,6 @@
 import type { Provenance } from "@saig/ui";
 
-/** 与后端 app/schemas.py 的 TicketOut 一一对应。 */
+/** 与后端 order00/schemas.py 的 TicketOut、AnswerOut 一一对应。 */
 export type Urgency = "low" | "normal" | "high";
 export type Status = "open" | "doing" | "done";
 
@@ -14,6 +14,15 @@ export type Ticket = {
   summary: string;
   steps: string[];
   status: Status;
+  provenance: Provenance;
+  has_photo: boolean;
+};
+
+export type Answer = {
+  id: number;
+  created_at: string;
+  question: string;
+  text: string;
   provenance: Provenance;
 };
 

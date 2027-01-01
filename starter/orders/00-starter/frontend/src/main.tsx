@@ -7,7 +7,7 @@ import "./app.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AppShell number="00" title="工单助手（模板示例）">
+    <AppShell>
       <App />
     </AppShell>
   </StrictMode>,

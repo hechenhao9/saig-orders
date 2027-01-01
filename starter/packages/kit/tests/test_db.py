@@ -5,9 +5,13 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import StatementError
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from saigkit.db import Base, make_engine, make_session_factory, utcnow
+from saigkit.db import TYPE_ANNOTATIONS, make_engine, make_session_factory, utcnow
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = TYPE_ANNOTATIONS
 
 
 class Note(Base):

@@ -1,32 +1,38 @@
-"""按 orders/ 下现有的题，生成部署文件 deploy/compose.yaml、deploy/Caddyfile 和首页。
+"""按 orders/ 下现有的题，生成部署文件 deploy/compose.yaml、deploy/caddy/Caddyfile 和作品目录页。
 
     uv run python scripts/gen_deploy.py           # 生成
     uv run python scripts/gen_deploy.py --check   # 只检查是否最新（自动检查里用）
 
 线上每题一个容器，Caddy 在前面按路径分流：http://服务器/07-trace/ 。
+有域名时在 competition.toml 里填 site_address，这里会改用域名并放开 443 端口，Caddy 自动申请证书。
+模板示例题只在还没有别的题时才部署，不会出现在正式的作品目录里。
 """
 
 from __future__ import annotations
 
 import html
 import sys
+from pathlib import Path
 
-from _common import ROOT, OrderInfo, load_orders
+from _common import ROOT, Order, all_orders, read_toml, real_orders, service_name
 
 DEPLOY = ROOT / "deploy"
 HEADER = "# 由 scripts/gen_deploy.py 生成，不要手改。\n"
 
 
-def compose(orders: list[OrderInfo]) -> str:
+def compose(orders: list[Order], https: bool) -> str:
     services = "".join(
         f"""
-  {o.service}:
+  {service_name(o)}:
     <<: *app
     command: ["{o.slug}"]
+    environment:
+      ROOT_PATH: /{o.slug}
 """
         for o in orders
     )
-    depends = "".join(f"      - {o.service}\n" for o in orders)
+    depends = "".join(f"      - {service_name(o)}\n" for o in orders)
+    ports = '      - "80:80"\n' + ('      - "443:443"\n' if https else "")
     return f"""{HEADER}# 服务器上：docker compose -f deploy/compose.yaml up -d
 x-app: &app
   image: saig-app:latest
@@ -45,29 +51,31 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "80:80"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+{ports}    volumes:
+      - ./caddy:/etc/caddy:ro
       - ./site:/srv:ro
+      - ../caddy-data:/data
     depends_on:
 {depends}{services}"""
 
 
-def caddyfile(orders: list[OrderInfo]) -> str:
+def caddyfile(orders: list[Order], address: str) -> str:
     routes = "".join(
         f"""
 	redir /{o.slug} /{o.slug}/
 	handle_path /{o.slug}/* {{
-		reverse_proxy {o.service}:{o.port} {{
+		reverse_proxy {service_name(o)}:{o.port} {{
 			flush_interval -1
 		}}
 	}}
 """
         for o in orders
     )
-    return f"""{HEADER}# 有域名后把第一行的 :80 换成域名，Caddy 会自动申请 HTTPS 证书（同时在 compose.yaml 里放开 443 端口）。
-:80 {{
+    return f"""{HEADER}{address} {{
 	encode gzip
+	request_body {{
+		max_size 20MB
+	}}
 {routes}
 	handle {{
 		root * /srv
@@ -77,9 +85,10 @@ def caddyfile(orders: list[OrderInfo]) -> str:
 """
 
 
-def index_page(orders: list[OrderInfo]) -> str:
+def index_page(orders: list[Order]) -> str:
     items = "\n".join(
-        f'      <li><a href="{o.slug}/"><span>#{html.escape(o.number)}</span> {html.escape(o.title)}</a></li>'
+        f'      <li><a href="{html.escape(o.slug)}/"><span>#{html.escape(o.number)}</span>'
+        f" {html.escape(o.title)}</a></li>"
         for o in orders
     )
     return f"""<!doctype html>
@@ -107,13 +116,18 @@ def index_page(orders: list[OrderInfo]) -> str:
 """
 
 
-def main() -> None:
-    orders = load_orders()
-    files = {
-        DEPLOY / "compose.yaml": compose(orders),
-        DEPLOY / "Caddyfile": caddyfile(orders),
+def render() -> dict[Path, str]:
+    orders = real_orders() or all_orders()
+    address = str(read_toml(ROOT / "competition.toml").get("site_address", "")).strip()
+    return {
+        DEPLOY / "compose.yaml": compose(orders, https=bool(address)),
+        DEPLOY / "caddy" / "Caddyfile": caddyfile(orders, address or ":80"),
         DEPLOY / "site" / "index.html": index_page(orders),
     }
+
+
+def main() -> None:
+    files = render()
     if "--check" in sys.argv:
         stale = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
         if stale:
@@ -122,7 +136,7 @@ def main() -> None:
         return
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         print(f"已生成 {path.relative_to(ROOT)}")
 
 

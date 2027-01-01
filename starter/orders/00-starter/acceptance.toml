@@ -16,6 +16,7 @@ judge_route = [
   "打开首页，点“评委体验”的“开始”",
   "看右侧自动生成的工单：标题、类别、紧急程度、处理步骤，下方标着是哪个模型生成的",
   "看“问问 AI”里逐字出现的回答；再自己问一个工单里没有的信息",
+  "点“拍照或选图”，拍一张现场照片，看看图模型整理出的工单",
   "点右上角的模型名，看每一次大模型调用的记录",
 ]
 
@@ -24,7 +25,7 @@ judge_route = [
 [[rules]]
 name = "手机适配"
 met = true
-evidence = "手机上列表和详情分两屏，按钮不小于 44 像素；见 packages/ui/src/styles.css"
+evidence = "手机上列表和详情分两屏，“评委体验”一直在最上面，按钮不小于 44 像素；可以直接拍照上传"
 
 [[rules]]
 name = "明暗主题"
@@ -39,12 +40,12 @@ evidence = "frontend/ 只调 api/ 接口，不碰数据库"
 [[rules]]
 name = "数据库持久化"
 met = true
-evidence = "SQLite，data/00-starter.db，重启不丢"
+evidence = "SQLite，data/00-starter.db，工单、照片、问答都入库，重启不丢"
 
 [[rules]]
 name = "大模型为主路径并标注来源"
 met = true
-evidence = "建单和问答都走大模型，每条产出下方标模型名和耗时；没配置时接口报错，不退回规则"
+evidence = "文字建单、拍照建单、问答都走大模型，每条产出下方标模型名和耗时；没配置时接口报错，不退回规则"
 
 [[rules]]
 name = "公网网址"
@@ -62,33 +63,45 @@ evidence = "未录制"
 #   self_tested  我们自己测过（自动测试或自己点过）——不算数，只说明没坏
 #   user_pc      在选手自己的电脑上、用真实大模型、按 demo 的步骤跑通过
 #   mentor_seen  导师看过并认可
+# status 写 user_pc 或 mentor_seen 时必须同时写 proof：什么时候、谁、在哪台设备上、看到了什么。
+# 不写凭证脚本不认，退回 self_tested。
 # expect 是“现在去验收，这一条能拿几分”的估计；todo 的条目按 0 分算。
 [[criteria]]
 text = "（示例）一句话描述问题，系统自动整理成带类别和紧急程度的工单"
-points = 40
+points = 30
 evidence = "右侧出现工单，紧急程度为“紧急”，下方标注模型名；导师现场换一句话也能整理"
 demo = "点“填入示例”→“生成工单”；再请导师自己说一句"
 status = "self_tested"
-expect = 30
+expect = 22
 gap = "只用替身模型测过，真实模型的分类准确率没测"
 
 [[criteria]]
 text = "（示例）工单保存到数据库，刷新或重启后仍在，可更新处理状态"
-points = 30
-evidence = "刷新页面后工单和状态都还在"
+points = 25
+evidence = "刷新页面后工单、状态、问过的问答都还在"
 demo = "点“处理中”，刷新页面；重启后端再看一次"
 status = "self_tested"
-expect = 28
+expect = 23
 gap = ""
 
 [[criteria]]
 text = "（示例）可就工单内容追问，回答只依据工单，不编造"
-points = 30
+points = 25
 evidence = "问工单里没有的信息，回答“工单里没有写”"
 demo = "在“问问 AI”里问“先通知谁”，回答逐字出现；再问“维保公司电话多少”"
-status = "todo"
-expect = 0
+status = "self_tested"
+expect = 15
 gap = "没有用真实模型验证“不编造”"
+
+[[criteria]]
+text = "（示例）可拍照报修，系统看图整理成工单"
+points = 20
+evidence = "上传一张现场照片，生成的工单内容和照片对得上，下方标注看图模型名；工单里能看到照片"
+demo = "点“拍照或选图”选一张照片→“生成工单”；再请导师用手机现拍一张"
+status = "self_tested"
+expect = 12
+gap = "只用替身模型测过，真实看图模型没测"
+# proof = "12-18 14:20 选手笔记本 + 比赛方 qwen-vl，导师现拍的配电箱照片，整理结果导师认可"
 
 # 导师或评委说过的话，原话记在这里，带时间。这是最硬的依据。
 # [[mentor_notes]]

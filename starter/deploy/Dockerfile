@@ -2,12 +2,21 @@
 #   docker build -f deploy/Dockerfile -t saig-app .
 #   docker run -p 8100:8100 saig-app 00-starter
 
+# 在内地服务器上直接构建（备用上线）时，用国内镜像源：
+#   docker build --build-arg NPM_REGISTRY=https://registry.npmmirror.com \
+#                --build-arg PYPI_INDEX=https://mirrors.aliyun.com/pypi/simple/ ...
+ARG NPM_REGISTRY=https://registry.npmjs.org
+ARG PYPI_INDEX=https://pypi.org/simple
+
 FROM node:22-slim AS web
+ARG NPM_REGISTRY
 WORKDIR /src
 COPY . .
-RUN npm ci && npm run build
+RUN npm ci --registry "$NPM_REGISTRY" && npm run build
 
 FROM python:3.12-slim
+ARG PYPI_INDEX
+ENV PIP_INDEX_URL=$PYPI_INDEX UV_DEFAULT_INDEX=$PYPI_INDEX
 RUN pip install --no-cache-dir "uv>=0.11,<0.12"
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH" HOST=0.0.0.0 SAIG_ROOT=/app
 WORKDIR /app

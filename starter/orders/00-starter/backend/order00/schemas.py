@@ -6,12 +6,12 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import Status, Urgency
+from order00.models import Status, Urgency
 from saigkit.llm import Provenance
 
 
 class TicketDraft(BaseModel):
-    """大模型把一句话整理成的工单草稿。字段说明会随 JSON Schema 一起发给模型。"""
+    """大模型把一句话（或一张照片）整理成的工单草稿。字段说明会随 JSON Schema 一起发给模型。"""
 
     title: str = Field(min_length=2, max_length=30, description="一句话标题，不超过 30 个字")
     category: str = Field(max_length=10, description="类别，如：报修、咨询、投诉、建议")
@@ -41,7 +41,18 @@ class TicketOut(BaseModel):
     steps: list[str]
     status: Status
     provenance: Provenance
+    has_photo: bool
 
 
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+
+
+class AnswerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+    question: str
+    text: str
+    provenance: Provenance

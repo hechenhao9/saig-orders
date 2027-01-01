@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> None:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     uvicorn.run(
-        "app.main:app",
+        f"{order.package}.main:app",
         app_dir=str(order.backend_dir),
         host=args.host or get_settings().host,
         port=order.port,

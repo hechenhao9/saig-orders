@@ -8,7 +8,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = ["saigkit"]
 
 [dependency-groups]
-dev = ["pytest>=9.2", "ruff>=0.17", "mypy>=2.5"]
+dev = ["pytest>=9.2", "ruff>=0.17", "mypy>=2.5", "httpx2>=2.18"]  # httpx2：FastAPI 的测试客户端要用
 
 [tool.uv]
 package = false
@@ -35,13 +35,17 @@ ignore = [
 "scripts/gen_deploy.py" = ["E501"]  # 内嵌的配置文件模板，按原样排版
 
 [tool.ruff.lint.isort]
-known-first-party = ["saigkit", "app"]
+known-first-party = ["saigkit"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["packages/kit/src"]
+explicit_package_bases = true
+mypy_path = "packages/kit/src:scripts"
+files = ["packages/kit/src", "scripts"]   # 各题后端由 scripts/check.py 逐题检查（每题的包在各自目录下）
 
 [tool.pytest.ini_options]
-addopts = "-q -p no:cacheprovider"
+addopts = "-q -p no:cacheprovider --import-mode=importlib"
+testpaths = ["packages/kit", "orders", "scripts"]
+pythonpath = ["scripts"]
