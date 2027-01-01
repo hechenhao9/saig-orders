@@ -48,7 +48,7 @@ uv run python scripts/dev.py 07
 packages/kit/     各题共用的后端底座 saigkit：配置、数据库、大模型、图片上传、应用工厂
 packages/ui/      各题共用的界面库：外框、明暗主题、手机适配、接口调用、提示条、大模型面板
 orders/NN-名字/   一道题 = order.toml + frontend/ + backend/ + acceptance.toml + README.md
-scripts/          新建题目、开发启动、提交前自查、记分表、大模型自检、上线冒烟
+scripts/          新建题目、开发启动、提交前自查、记分表、大模型自检、上线冒烟、录视频（video/）
 deploy/           镜像、容器编排、反向代理（后两个由脚本生成）
 competition.toml  当届计分规则，记分表按它算
 ```
@@ -63,6 +63,7 @@ competition.toml  当届计分规则，记分表按它算
 | 只起后端（评委电脑、服务器） | `uv run python -m saigkit.run 07` |
 | 本机模拟线上 | `npm run build && docker compose -f deploy/compose.yaml up --build` |
 | 上线后检查每题能打开、大模型配好了 | `uv run python scripts/smoke.py http://服务器地址` |
+| 按脚本真实点击，录带字幕的演示视频 | `node scripts/video/record.mjs 07`（脚本是每题的 `video.mjs`） |
 | 线上出问题，退回上一个版本 | 服务器上 `bash /opt/saig/release.sh rollback` |
 
 ## 几条固定做法
@@ -78,6 +79,7 @@ competition.toml  当届计分规则，记分表按它算
 - **记分表只认保守分。** “自己测过”不算数，在选手电脑上实跑过或导师看过才算，而且要写凭证（什么时候、谁、看到了什么），不写脚本不认。
 - **数据库加字段不用删库。** 启动时自动补上新加的可空列或带默认值的列；其它改动明确报错，不带病启动。
 - **上传的图片先校验再用。** `saigkit.uploads.read_photo` 真的解码一遍、摆正方向、缩到长边 1568 像素，再交给看图模型。
+- **视频不摆拍，数字不手写。** 演示视频由 `video.mjs` 驱动真实浏览器录制；旁白里的每个数字都和当时的页面核对，对不上就不出片。
 - **时间一律带时区存 UTC**，前端按本地时间显示。
 - **前端只写相对地址 `api/...`**，同一份产物在本机、子路径、域名下都能用。
 
