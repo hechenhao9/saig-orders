@@ -1,0 +1,48 @@
+# 明年比赛的起手模板（starter/）。模板搬到新仓库后用的是 starter/.github/workflows/ci.yml，
+# 这里是同一套检查，只是多了 working-directory，保证模板在本仓库里也一直是绿的。
+name: starter
+on:
+  push:
+    branches: [main]
+    paths: ["starter/**", ".github/workflows/starter.yml"]
+  pull_request:
+    paths: ["starter/**", ".github/workflows/starter.yml"]
+
+defaults:
+  run:
+    working-directory: starter
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: starter/.python-version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter/package-lock.json
+      - name: 安装依赖
+        run: |
+          pip install "uv>=0.11,<0.12"
+          uv sync --frozen
+          npm ci
+      - name: 全套检查
+        run: uv run python scripts/check.py
+      - name: 前端构建
+        run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建镜像
+        run: docker build -f deploy/Dockerfile -t saig-app:latest .
+      - name: 起一道题，确认容器里能跑
+        run: |
+          docker run -d --name smoke -p 8100:8100 saig-app:latest 00-starter
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8100/api/health && exit 0; sleep 1; done
+          docker logs smoke; exit 1

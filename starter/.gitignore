@@ -1,0 +1,12 @@
+.env
+.venv/
+node_modules/
+dist/
+data/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.tsbuildinfo
+deploy/*.tar.gz

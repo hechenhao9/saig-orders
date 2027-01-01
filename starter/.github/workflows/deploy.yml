@@ -1,0 +1,68 @@
+# 推送到 main 后自动上线到云服务器。
+#
+# 镜像在 GitHub 上构建好，打包传到服务器再加载，服务器不需要访问任何镜像仓库
+# （国内服务器拉 Docker Hub 经常失败，这样绕开）。
+#
+# 启用前在仓库 Settings → Secrets and variables → Actions 里配置：
+#   Variables:  DEPLOY_ENABLED = true
+#   Secrets:    DEPLOY_HOST（服务器地址）  DEPLOY_USER（登录用户）  DEPLOY_SSH_KEY（私钥全文）
+# 服务器先跑一次 deploy/server-setup.sh。
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      USER_AT_HOST: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: 部署文件必须是最新的
+        run: python scripts/gen_deploy.py --check
+
+      - name: 构建并打包镜像
+        run: |
+          docker build -f deploy/Dockerfile -t saig-app:latest .
+          docker pull caddy:2-alpine
+          docker save saig-app:latest caddy:2-alpine | gzip > bundle.tar.gz
+
+      - name: 配置 SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/id_deploy\n  ServerAliveInterval 30\n' > ~/.ssh/config
+
+      - name: 上传并切换
+        run: |
+          rsync -az --delete deploy/compose.yaml deploy/Caddyfile deploy/site "$USER_AT_HOST:/opt/saig/deploy/"
+          rsync -az bundle.tar.gz "$USER_AT_HOST:/opt/saig/bundle.tar.gz"
+          ssh "$USER_AT_HOST" '
+            set -e
+            cd /opt/saig
+            gunzip -c bundle.tar.gz | docker load
+            docker compose -f deploy/compose.yaml up -d --no-build --remove-orphans
+            docker compose -f deploy/compose.yaml exec caddy caddy reload --config /etc/caddy/Caddyfile
+            docker image prune -f
+            rm bundle.tar.gz
+          '
+
+      - name: 冒烟检查
+        run: |
+          pip install httpx
+          sleep 5
+          python scripts/smoke.py "http://$HOST"
