@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -95,6 +96,23 @@ def _summary(report: dict[str, Any], kit: Path) -> dict[str, Any]:
     }
 
 
+def _run(command: list[str], kit: Path) -> tuple[int, dict[str, int]]:
+    """跑套件，原样转出它的输出，并记下 pytest 最后那行“多少通过、多少跳过、多少失败”。"""
+    counts: dict[str, int] = {}
+    with subprocess.Popen(
+        command, cwd=kit, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as run:
+        assert run.stdout is not None
+        for line in run.stdout:
+            sys.stdout.write(line)
+            tallies = re.findall(r"(\d+) (passed|failed|skipped|error)", line)
+            found = {word: int(n) for n, word in tallies}
+            if "passed" in found and " in " in line:
+                counts = {"passed": 0, "failed": 0, "skipped": 0, **found}
+    counts["total"] = sum(counts.get(key, 0) for key in ("passed", "failed", "skipped", "error"))
+    return run.returncode, counts
+
+
 def _spec_version(kit: Path) -> str:
     version = json.loads((kit / "specification" / "version.json").read_text(encoding="utf8"))
     return f"{version['branch']}（{version['commitHash'][:12]}）"
@@ -114,12 +132,19 @@ def main() -> int:
         try:
             target = ["--sut-host", f"http://127.0.0.1:{port}/a2a/tck", "--transport", TRANSPORTS]
             run = [str(_kit_python(kit)), "run_tck.py", *target]
-            code = subprocess.run(run, cwd=kit, check=False).returncode
+            code, functions = _run(run, kit)
         finally:
             server.terminate()
             server.wait(10)
         report = json.loads((kit / "reports" / "compatibility.json").read_text(encoding="utf8"))
         summary = _summary(report, kit)
+        summary["口径"] = (
+            "三种数法，数的不是同一样东西，不要相加或混用："
+            "“测试函数”是套件里 pytest 测试函数的个数（含没做的 gRPC 那一批，全部跳过）；"
+            "“各调法”是套件自己按调法给的小结（同一条要求在两种调法下各算一次）；"
+            "“按要求统计”是规范里的要求条目，一条要求只算一次。"
+        )
+        summary["测试函数"] = functions
 
     OUT.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(f"\n{summary['各调法']}\n小结写到了 {OUT}")

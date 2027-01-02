@@ -5,6 +5,12 @@
 账本对得上（钱包、担保、发放三个数各有来源）；没有人余额为负；冻结的钱只属于还没结束的单；
 进入办理的单一定有验得过、且签的就是这一单这一步的授权书；一轮问的人不超过三个；
 被真人认领的同学，没有任何一次“同意”是系统替他点的。
+
+真人的钥匙由测试自己拿着（服务器只有公钥），每次同意都先取原文、自己签。检查授权书时用的是测试手里的
+这把钥匙，不是授权书自带的那把：服务器要是自己造一把钥匙替真人签，这里验不过。
+
+默认每次跑同一批序列（可复现）。想换一批：ERRAND_PROPERTY_SEED=random，或者给一个整数当种子；
+ERRAND_PROPERTY_EXAMPLES 改跑多少组。
 """
 
 from __future__ import annotations
@@ -16,8 +22,15 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, settings
+from hypothesis import seed as hypothesis_seed
 from hypothesis import strategies as st
-from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule
+from hypothesis.stateful import (
+    RuleBasedStateMachine,
+    invariant,
+    precondition,
+    rule,
+    run_state_machine_as_test,
+)
 from order11 import mandate
 from order11.engine import Engine, Refused
 from order11.matching import MAX_ROUNDS, ROUND_SIZE
@@ -56,6 +69,7 @@ class Campus(RuleBasedStateMachine):
         self.rt = app.state.runtime
         self.rt.set_clock("11:40")
         self.claimed: set[str] = set()
+        self.keys: dict[str, str] = {}
         for student in HUMANS:
             self.claim(student)
 
@@ -80,11 +94,29 @@ class Campus(RuleBasedStateMachine):
         return found
 
     def claim(self, student: str) -> None:
+        key = mandate.new_private_key()
+
         def write(engine: Engine) -> None:
             engine.student(student).claim_hash = f"held-{student}"
+            engine.student(student).device_jwk = mandate.public_jwk(key)
 
         self.rt.run(write)
         self.claimed.add(student)
+        self.keys[student] = key  # 私钥只在测试手里
+
+    def human_answers(self, ask_id: int, body: AskAnswer) -> None:
+        """真人回答一条待办：要同意时先取授权原文，用自己手里的钥匙签了再交。"""
+
+        def write(engine: Engine) -> None:
+            ask = engine.session.get(Ask, ask_id)
+            if ask is not None and body.decision != "decline" and ask.kind != "rate":
+                text = engine.challenge(ask_id, body)
+                signed = {"signing_input": text, "signature": mandate.sign(self.keys[ask.student_id], text)}
+                engine.answer(ask_id, body.model_copy(update=signed), by="human")
+            else:
+                engine.answer(ask_id, body, by="human")
+
+        self.attempt(write)
 
     @rule(who=st.sampled_from(HUMANS), card=cards)
     def say(self, who: str, card: Card) -> None:
@@ -117,8 +149,7 @@ class Campus(RuleBasedStateMachine):
             "fee": fee,
             "dispute": dispute,
         }
-        body = AskAnswer(**fields, stars=1 + fee % 5)
-        self.attempt(lambda e: e.answer(ask_id, body, by="human"))
+        self.human_answers(ask_id, AskAnswer(**fields, stars=1 + fee % 5))
 
     @precondition(lambda self: self.open_asks())
     @rule(pick=st.integers(0, 50), stars=st.integers(1, 5))
@@ -127,7 +158,7 @@ class Campus(RuleBasedStateMachine):
         asks = [ask for ask in self.open_asks() if ask[1] in self.claimed]
         if asks:
             body = AskAnswer(decision="approve", spend=True, meet=True, stars=stars)
-            self.attempt(lambda e: e.answer(asks[pick % len(asks)][0], body, by="human"))
+            self.human_answers(asks[pick % len(asks)][0], body)
 
     @rule(seconds=st.sampled_from([5, 12]), rounds=st.integers(1, 3), keep_delivery=st.booleans())
     def everyone_cooperates_for_a_while(self, seconds: int, rounds: int, keep_delivery: bool) -> None:
@@ -136,9 +167,14 @@ class Campus(RuleBasedStateMachine):
             for ask_id, student in self.open_asks():
                 kind = self.read(lambda e, ask_id=ask_id: e.session.get(Ask, ask_id).kind)
                 if student in self.claimed and not (keep_delivery and kind == "confirm_delivery"):
-                    body = AskAnswer(decision="approve", spend=True, meet=True, stars=5)
-                    self.attempt(lambda e, ask_id=ask_id, body=body: e.answer(ask_id, body, by="human"))
+                    self.human_answers(ask_id, AskAnswer(decision="approve", spend=True, meet=True, stars=5))
             self.rt.run_until_idle(seconds)
+
+    @rule(reason=st.sampled_from(["not_received", "wrong_item", "other"]), seconds=st.sampled_from([5, 12]))
+    def cooperate_then_dispute(self, reason: str, seconds: int) -> None:
+        """大家配合到送达，发起方却说有问题。送达只停留很短一会儿，光靠乱点很难正好在这时提异议。"""
+        self.everyone_cooperates_for_a_while(seconds, 3, True)
+        self.dispute(0, reason)
 
     @rule(pick=st.integers(0, 50), reason=st.sampled_from(["not_received", "wrong_item", "other"]))
     def dispute(self, pick: int, reason: str) -> None:
@@ -154,7 +190,7 @@ class Campus(RuleBasedStateMachine):
         )
         if waiting:
             body = AskAnswer(**{"decision": "decline", "dispute": reason})
-            self.attempt(lambda e: e.answer(waiting[pick % len(waiting)], body, by="human"))
+            self.human_answers(waiting[pick % len(waiting)], body)
 
     @rule(seconds=st.sampled_from([2, 10, 10, 40, 40, 120, 2000]))
     def time_passes(self, seconds: int) -> None:
@@ -267,9 +303,15 @@ class Campus(RuleBasedStateMachine):
                     for part in row.wire["parts"]:
                         consent = (part.get("data") or {}).get("consent")
                         if consent:
-                            assert mandate.verify(
-                                consent["jwk"], consent["signingInput"], consent["signature"]
-                            )
+                            owner = consent["owner"]
+                            if owner in self.keys:
+                                # 真人的授权书：必须是测试手里这把钥匙签的，不看它自带的公钥
+                                assert consent["custody"] == "device", (row.kind, consent["custody"])
+                                key = mandate.public_jwk(self.keys[owner])
+                            else:
+                                assert consent["custody"] == "simulated", (row.kind, consent["custody"])
+                                key = engine.platform.jwk
+                            assert mandate.verify(key, consent["signingInput"], consent["signature"])
                             found[row.kind] = (consent, json.loads(consent["signingInput"]))
                 assert {"errand.offer", "errand.accept", "errand.confirm"} <= set(found)
                 steps = {"errand.offer": "offer", "errand.accept": "accept", "errand.confirm": "confirm"}
@@ -304,18 +346,29 @@ class Campus(RuleBasedStateMachine):
         self.read(check)
 
 
-Campus.TestCase.settings = settings(
-    max_examples=int(os.environ.get("ERRAND_PROPERTY_EXAMPLES", "60")),
-    stateful_step_count=50,
-    deadline=None,
-    derandomize=True,  # 每次跑的是同一批序列：结果可复现，下面“走到过每种结局”的检查也就不会时灵时不灵
-    database=None,
-    suppress_health_check=list(HealthCheck),
-)
-TestCampus = Campus.TestCase
+def _settings() -> settings:
+    seed = os.environ.get("ERRAND_PROPERTY_SEED", "")
+    return settings(
+        max_examples=int(os.environ.get("ERRAND_PROPERTY_EXAMPLES", "60")),
+        stateful_step_count=50,
+        deadline=None,
+        derandomize=not seed,  # 默认每次跑同一批序列：结果可复现
+        database=None,
+        suppress_health_check=list(HealthCheck),
+    )
 
 
-def test_random_runs_actually_reach_every_ending() -> None:
-    """性质测试不是只在“发了单没人理”的浅水区打转：随机序列确实走到了成交、放款、异议、撤单、没人接。"""
+def test_random_operations_keep_every_invariant_and_reach_every_ending() -> None:
+    """随机操作序列下几条性质始终成立；并且这些序列不是只在“发了单没人理”的浅水区打转：
+    成交、送达、放款、异议、撤单、没人接，每一种结局都确实走到过。两件事放在一条测试里，单独跑哪一条都成立。"""
+    REACHED.clear()
+    seed = os.environ.get("ERRAND_PROPERTY_SEED", "")
+    machine: Any = Campus
+    if seed.lstrip("-").isdigit():
+        machine = hypothesis_seed(int(seed))(Campus)
+    run_state_machine_as_test(machine, settings=_settings())
+    if seed:
+        print(f"性质测试用的种子：{seed}；各状态走到的次数：{REACHED}")
+        return  # 换了种子的一批序列不保证走到每种结局，只检查性质
     for ending in ("in_progress", "delivered", "completed", "cancelled", "failed", "disputed"):
-        assert REACHED.get(ending, 0) > 0, (ending, REACHED)
+        assert REACHED.get(ending, 0) > 0, f"{ending} 没走到：{sorted(REACHED.items())}"

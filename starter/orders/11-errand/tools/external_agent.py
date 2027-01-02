@@ -1,10 +1,14 @@
 """一只“外面来的豚豚”：不用本项目任何代码，只照协议文档，用标准 HTTP 完成一整单。
 
     uv run python orders/11-errand/tools/external_agent.py http://127.0.0.1:8111
+    uv run python orders/11-errand/tools/external_agent.py http://127.0.0.1:8111 --out=/tmp/errand
+
+第二种写法把回执和平台公钥存成文件。
 
 它做的事和任何第三方要做的一样：
 存下平台公钥 → 登记 → 读名片并验平台的签名 → 发互助单（带主人签名的授权书）→ 等对方主人答复 →
-核对对方提出的约定和它主人的授权书 → 确认约定 → 等送达 → 确认收货 → 互评 → 拿到完成回执并离线验证。
+核对对方提出的约定和它主人的授权书 → 确认约定 → 等送达 → 确认收货 → 互评 → 拿到完成回执
+（加 --out 存成文件，再交给 verify_receipt.py 不联网验证）。
 跑通就说明协议文档足够让别人接进来。这里的“主人”是脚本自己生成的一把钥匙；真实场景里这把钥匙在主人的设备上。
 对方按真实节奏回话（主人要想一想、路上要走一阵），所以每一步都是“等到轮到我”再往下走，不假设对方立刻回。
 
@@ -22,6 +26,7 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -396,7 +401,9 @@ def run(
 
 
 def main() -> int:
-    base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8111"
+    args = [a for a in sys.argv[1:] if not a.startswith("--out")]
+    base = args[0] if args else "http://127.0.0.1:8111"
+    out = next((a.partition("=")[2] for a in sys.argv[1:] if a.startswith("--out=")), "")
     with httpx.Client(base_url=base, timeout=150, trust_env=False) as http:
         try:
             receipt = run(http)
@@ -404,7 +411,15 @@ def main() -> int:
             print(f"没走通：{exc}", file=sys.stderr)
             return 1
     jwks = receipt.pop("_jwks")
-    print(json.dumps({"receipt": receipt, "jwks": jwks}, ensure_ascii=False, indent=2))
+    if out:
+        # 存成两个文件，正好交给 verify_receipt.py 不联网验证
+        folder = Path(out)
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, content in (("receipt.json", receipt), ("jwks.json", jwks)):
+            (folder / name).write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"完成回执和平台公钥存到了 {folder}/receipt.json 和 {folder}/jwks.json")
+    else:
+        print(json.dumps({"receipt": receipt, "jwks": jwks}, ensure_ascii=False, indent=2))
     return 0
 
 
