@@ -11,7 +11,7 @@ import { canListen, listen } from "./voice";
 const EXAMPLE = "帮我从二食堂带一份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分";
 const CATEGORIES = ["带饭", "取快递", "代买", "其他"];
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)); // audit: ok（评委体验里等对方真实回应时的轮询间隔）
 
 /** 一位同学的手机。``embed`` 用在三机同屏的演示台里：不显示评委体验。 */
 export function Phone({ studentId, embed }: { studentId: string; embed: boolean }) {
@@ -98,14 +98,20 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
         <div className="row">
           <div>
             <strong className="me-name">{me.name}</strong>
-            <span className="muted small"> {me.dorm} · {me.bio}</span>
+            <span className="muted small">
+              {" "}
+              {me.dorm} · {me.bio}
+            </span>
           </div>
           <strong className="points" aria-label={`${me.points} 积分`}>
             {me.points} <span className="small">分</span>
           </strong>
         </div>
         <div className="row chips">
-          <span className="badge">校园时间 {home.clock}{home.demo_clock && "（演示）"}</span>
+          <span className="badge">
+            校园时间 {home.clock}
+            {home.demo_clock && "（演示）"}
+          </span>
           <span className={`badge ${me.signing === "device" ? "badge-ok" : ""}`} title={canSignHere ? "" : "这个地址不是 https，浏览器不开放本机钥匙"}>
             {me.signing === "device" ? "本机签名已开启" : "服务器代签"}
           </span>
@@ -130,9 +136,7 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
           {home.asks.map((ask) => (
             <AskCard key={ask.id} ask={ask} me={me} onDone={() => void refresh()} />
           ))}
-          {home.errands.length === 0 && home.asks.length === 0 && (
-            <Empty title="还没有互助单" hint="对豚豚说一句话试试，或者等别的同学来请你帮忙。" />
-          )}
+          {home.errands.length === 0 && home.asks.length === 0 && <Empty title="还没有互助单" hint="对豚豚说一句话试试，或者等别的同学来请你帮忙。" />}
           {home.errands.map((errand) => (
             <ErrandCard key={errand.id} errand={errand} me={studentId} people={people} places={world.places} onChanged={() => void refresh()} />
           ))}
@@ -224,7 +228,12 @@ function Rules({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const save = async () => {
     const hours = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
     try {
-      await api.put(`api/students/${me.id}/rules`, { min_fee: minFee, max_walk: maxWalk, accepts, free_hours: hours });
+      await api.put(`api/students/${me.id}/rules`, {
+        min_fee: minFee,
+        max_walk: maxWalk,
+        accepts,
+        free_hours: hours,
+      });
       onSaved();
     } catch (err) {
       toast.error(err);
@@ -233,9 +242,7 @@ function Rules({ me, onSaved }: { me: Me; onSaved: () => void }) {
 
   return (
     <section className="card stack rules">
-      <p className="muted small">
-        这是你私下给豚豚定的规矩。别人来请你帮忙时，豚豚先按它筛：不合适的直接婉拒，不来打扰你，也不会把这些数字告诉对方。
-      </p>
+      <p className="muted small">这是你私下给豚豚定的规矩。别人来请你帮忙时，豚豚先按它筛：不合适的直接婉拒，不来打扰你，也不会把这些数字告诉对方。</p>
       <label className="row">
         <span>跑腿费低于</span>
         <input className="input fee-input" type="number" min={0} max={50} value={minFee} onChange={(e) => setMinFee(Number(e.target.value))} />

@@ -32,7 +32,8 @@ class ScriptedLLM(LLM):
         return LLMResult(text=content.split("要表达的意思：", 1)[1], model="fake", ms=1)
 
     def stream(self, messages: Sequence[Message], *, purpose: str, **_: object) -> TextStream:
-        return TextStream(iter(()), lambda: Provenance(source="model", model="fake"))
+        stamp = Provenance(source="model", model="fake")  # audit: ok（测试替身，只被测试引用）
+        return TextStream(iter(()), lambda: stamp)
 
 
 LUNCH = {

@@ -16,7 +16,7 @@ export function useEvents(url: string | null): [number, boolean] {
     source.onerror = () => setConnected(false); // 浏览器会自己重连
     source.onmessage = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setTick((n) => n + 1), 60); // 一连串通知合成一次
+      timer = window.setTimeout(() => setTick((n) => n + 1), 60); // audit: ok（把一连串通知合成一次重拉，不是假装思考）
     };
     return () => {
       window.clearTimeout(timer);
@@ -35,20 +35,17 @@ export function useLive<T>(path: string | null, tick = 0): [T | null, () => Prom
   const [data, setData] = useState<T | null>(null);
   const latest = useRef(0);
 
-  const refresh = useCallback(async () => {
-    if (!path) return;
+  const refresh = useCallback((): Promise<void> => {
+    if (!path) return Promise.resolve();
     const ticket = ++latest.current;
-    try {
-      const fresh = await api.get<T>(path);
-      if (ticket === latest.current) setData(fresh); // 只认最后一次请求，慢的旧结果不覆盖新的
-    } catch (err) {
-      if (ticket === latest.current) toast.error(err);
-    }
+    // 只认最后一次请求，慢的旧结果不覆盖新的
+    return api.get<T>(path).then(
+      (fresh) => void (ticket === latest.current && setData(fresh)),
+      (err: unknown) => void (ticket === latest.current && toast.error(err)),
+    );
   }, [path, toast]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh, tick]);
+  useEffect(() => void refresh(), [refresh, tick]);
 
   return [data, refresh];
 }

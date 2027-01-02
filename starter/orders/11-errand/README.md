@@ -37,8 +37,12 @@
 - **“主人同意了”拿得出凭据。** 常见做法是在数据库里记一个“已确认”。这里每次点头都是一份带数字签名的授权书：
   私钥在主人手机的浏览器里生成、不可导出，服务器只有公钥，所以服务器想替主人点头也点不了。
   一单做完，回执里有四份授权书，在页面上或用 `tools/verify_receipt.py` 不联网就能验证。思路来自支付行业给智能体代付定的做法（Google AP2 的 mandate）。
-- **豚豚之间说的是行业标准协议。** 信封是 A2A 1.0（Linux 基金会）的 HTTP+JSON 绑定，本站的豚豚互相说话和外部豚豚进来，走的是同一个入口，没有“内部通道”。
-  `tools/external_agent.py` 不用本项目任何代码，只照 [协议文档](protocol/README.md) 就完成一单。
+- **豚豚之间说的是行业标准协议，并且用官方工具验过。** 信封是 A2A 1.0（Linux 基金会），HTTP+JSON 和 JSON-RPC 两种调法都支持。
+  A2A 官方一致性测试套件（a2a-tck，内附 1.0.1 规范）对着这两种调法跑：152 项通过，0 项失败；没测的项目逐条列在 [docs/实测-一致性.json](docs/实测-一致性.json)。
+  第一遍只过了 15 项，查出错误格式、内容类型、版本协商等十几处和规范不一致的地方，都已改掉。
+- **两个方向都通。** 别人家的豚豚可以进来请本站的同学帮忙（`tools/external_agent.py`），本站的豚豚也会出去请别人家的豚豚（`tools/external_helper.py`）。
+  这两只第三方豚豚不用本项目任何代码，只照 [协议文档](protocol/README.md) 写。本站的豚豚互相说话走的也是同一个入口，没有“内部通道”。
+  对方说的约定和授权书一样要验，对不上不采信；对方没说的话，本站不替它编。
 - **大模型只管听和说，改不了约定。** 钱、时间、地点由代码决定。大模型整理的任务卡要和主人的原话逐项核对，编出来的、被带偏的都不算；
   它替豚豚说的每句话也要核对数字和地点，对不上就弃用并标明。对方豚豚发来的话不会进入我方的大模型。
 - **不群发。** 每轮最多问三位最顺路的同学，都回绝了才问下一轮，最多四轮。
@@ -52,8 +56,10 @@
 | 200 张互助单的撮合（24 位同学按各自作息和底线回答） | 186 单办成（93%）；163 单第一轮就成交；每单平均问 3.98 人，群发要打扰 23 人；帮忙的人平均来回走 11.1 分钟 | `uv run python orders/11-errand/tools/simulate.py` |
 | 同一次仿真的事后审计 | 2400 分发行，钱包加冻结始终等于 2400；1525 份授权书逐一验签，0 份无效；没有人余额为负 | 同上 |
 | 随机操作下的不变量（发单、同意、拒绝、还价、撤单、超时、拨时钟随机组合） | 120 组、每组 40 步，每一步之后检查 6 条性质，全部成立 | `uv run pytest orders/11-errand/backend/tests/test_invariants.py` |
-| 对抗测试（改数字、夹带联系方式、伪造签名、冒充主人、乱序消息、超限金额等） | 208 项全部守住 | `uv run pytest orders/11-errand/backend/tests/test_redteam.py` |
-| 第三方接入 | 外部脚本照文档完成一单，回执四份授权书离线验证通过；改动回执后验证失败 | `uv run pytest orders/11-errand/backend/tests/test_a2a.py` |
+| 对抗测试（改数字、夹带联系方式、伪造签名、冒充主人、乱序消息、超限金额等）和原话核对 | 对抗 182 项、原话核对 26 项，全部守住 | `uv run pytest orders/11-errand/backend/tests/test_redteam.py orders/11-errand/backend/tests/test_grounding.py` |
+| A2A 官方一致性测试（a2a-tck，规范 1.0.1） | HTTP+JSON 79 项、JSON-RPC 82 项、名片 9 项，合计 152 项通过，0 项失败。按要求算：82 条通过，0 条不通过，51 条没测（没做的 gRPC、声明不支持的推送通知和扩展名片、要人工核对的名片签名和 TLS） | `uv run python orders/11-errand/tools/run_tck.py` |
+| 第三方来请本站的豚豚 | 外部脚本照文档完成一单，回执四份授权书离线验证通过；改动回执后验证失败 | `uv run pytest orders/11-errand/backend/tests/test_a2a.py` |
+| 本站的豚豚去请第三方 | 对方还价、报三次进度、收回执，整单走通；对方换了东西再算指纹、地址指向内网、中途连不上，各有测试 | `uv run pytest orders/11-errand/backend/tests/test_outbound.py` |
 | 真模型：听懂一句话、说话是否改动约定 | 见下一节 | `uv run python orders/11-errand/tools/eval_llm.py` |
 
 <!-- llm-eval:start -->
@@ -95,20 +101,22 @@
 
 - 前端 `frontend/`：React + TypeScript + Vite。手机页、三机同屏（三个独立的手机页并排）、全校看板。签名用浏览器自带的 WebCrypto，语音用浏览器自带的语音识别。
 - 后端 `backend/order11/`：FastAPI + SQLAlchemy + SQLite。
-  - `a2a.py` A2A 1.0 的数据结构；`errand.py` 互助单扩展；`a2a_routes.py` 标准接口（名片、发消息、流式、查询、列表、撤回、订阅）。
+  - `a2a.py` A2A 1.0 的数据结构；`errand.py` 互助单扩展；`a2a_service.py` 协议规定的几个操作（发消息、流式、查询、列表、撤回、订阅）。
+    两种调法各一个薄文件：`a2a_routes.py`（HTTP+JSON）、`a2a_jsonrpc.py`（JSON-RPC），做的事完全一样。
   - `engine.py` 一张单怎么走（所有“能不能”都在这里）；`runtime.py` 串行执行、提交后推送和计时；`mandate.py` 授权书；`matching.py` 找谁帮忙；`grounding.py` 原话核对。
+  - `outbound.py` 去外部豚豚的服务器上请它帮忙（地址先做安全检查）；`conformance.py` 给官方测试套件用的“协议自检豚豚”，平时不存在。
 - 实时：一条 SSE 长连接，通知只说“有变化”，页面收到后重新拉数据，断线重连不丢状态。
-- 自动测试：`uv run pytest orders/11-errand/backend`，共 240 多项，不联网。
+- 自动测试：`uv run pytest orders/11-errand/backend`，共 257 项，不联网。
 
 ## 已知没做的
 
-- 没有跑 A2A 官方一致性测试套件（a2a-tck）。接口是照官方 proto 文件写的，但没有第三方工具证明。
-- 外部豚豚只能当发起方。让外部豚豚当接单方需要本站主动去调它的地址，还没做。
+- A2A 的三种调法里没做 gRPC。推送通知和扩展名片也没做，调用时会明确返回规范规定的“不支持”。
+- 去请外部豚豚时，进度是定时去查的（每隔几秒一次），没有用流式订阅；对方必须支持 HTTP+JSON 调法。
 - 名片没有按 A2A 的规定做整体签名（JWS），只在扩展参数里公布了主人的公钥。
 - 没有登录。谁都可以扮演任何一位虚构同学；防冒充靠的是授权书，而同一位同学在新设备上登记会顶掉旧设备的钥匙。真实产品需要账号体系。
 - 语音输入依赖浏览器（Chrome、Edge、Safari 有，Firefox 没有），没有在嘈杂环境实测过。
 - 大模型只在本容器里用本地 3B 小模型测过，比赛方的模型要在选手电脑上重跑 `tools/eval_llm.py`。
-- 演示视频没录，截图没放。
+- 演示视频录的是无声带字幕的版本（`video-out/`，不入库），配音和截图还没放。
 
 ## 数据与素材来源
 
