@@ -130,6 +130,24 @@ def test_when_the_sentence_says_two_things_the_model_does_not_get_to_choose(
     assert any("不止一个说法" in note and "先按第一个填了" in note for note in parsed.notes)
 
 
+def test_library_is_the_dropoff_when_the_sentence_also_names_a_canteen() -> None:
+    """图书馆既能取也能送：“从清真食堂带……放图书馆”里它是送达点，不是第二个取货点（真模型实测里被这一条绊过）。"""
+    parsed = _parse(
+        "帮我从清真食堂带麻辣烫微辣放图书馆，12点前，3分",
+        pickup="清真食堂",
+        dropoff="图书馆",
+        deadline="12:00",
+        fee=3,
+    )
+    assert (parsed.card.pickup, parsed.card.dropoff) == ("清真食堂", "图书馆")
+    assert "dropoff" not in parsed.guessed
+    assert not any("不止一个说法" in note for note in parsed.notes)
+    parsed = _parse(
+        "帮我从图书馆带本书到东3舍，12点前，3分", pickup="图书馆", dropoff="东3舍", deadline="12:00", fee=3
+    )
+    assert (parsed.card.pickup, parsed.card.dropoff) == ("图书馆", "东3舍")
+
+
 def test_wrong_place_is_corrected_from_the_sentence() -> None:
     parsed = _parse(
         "帮我从二食带份黄焖鸡米饭到宿舍，12点前，3分", pickup="一食堂", dropoff=None, deadline="12:00", fee=3

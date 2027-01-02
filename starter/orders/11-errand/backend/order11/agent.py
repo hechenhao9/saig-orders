@@ -19,6 +19,8 @@ from order11.schemas import Card, CardDraft
 from order11.world import DORMS, PICKUPS, PLACES, walk_minutes
 from saigkit.llm import LLM, LLMError, Provenance, system, user
 
+DROPOFFS = [*DORMS, "图书馆"]  # 可以送达的地点
+
 # 会改变意思的说法：原意里没有、润色后却冒出来，就当作大模型加了戏
 _LOADED = (
     "不用",
@@ -83,7 +85,7 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
         [
             f"现在是 {now:%H:%M}。主人住在{dorm}。",
             f"可以取东西的地点：{'、'.join(PICKUPS)}",
-            f"可以送达的地点：{'、'.join([*DORMS, '图书馆'])}",
+            f"可以送达的地点：{'、'.join(DROPOFFS)}",
             "",
             f"主人说：{text}",
         ]
@@ -113,7 +115,9 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
             notes.append(f"你的话里{label}有不止一个说法（{listed}），先按第一个填了，请核对")
 
     places = grounding.places_said(text)
-    pickups = [p for p in places if p in PICKUPS]
+    # 图书馆既能取也能送。话里另有只能取的地方（食堂、驿站、超市）时，图书馆是送达点，不算第二个取货点
+    only_pickup = [p for p in places if p in PICKUPS and p not in DROPOFFS]
+    pickups = only_pickup or [p for p in places if p in PICKUPS]
     pickup, fixed = grounding.settle(draft.pickup, pickups)
     check("去哪取", pickups)
     if pickup is None:
@@ -122,8 +126,8 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
         notes.append(f"取的地点按你的原话填了{pickup}")
     nowhere = grounding.unknown_dropoff(text)
     if nowhere:
-        raise CannotCard(f"“{nowhere}”不在可以送达的地点里。可以送到：{'、'.join([*DORMS, '图书馆'])}。")
-    dropoffs = [p for p in places if p not in pickups]
+        raise CannotCard(f"“{nowhere}”不在可以送达的地点里。可以送到：{'、'.join(DROPOFFS)}。")
+    dropoffs = [p for p in places if p in DROPOFFS and p not in pickups]
     dropoff, fixed = grounding.settle(draft.dropoff, dropoffs)
     check("送到哪", dropoffs)
     if dropoff is None:
