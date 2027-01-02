@@ -63,3 +63,24 @@ def settle(rt: Runtime) -> Callable[..., None]:
 def me(client: TestClient) -> Phone:
     """沈星河的手机：认领了，并登记了本机钥匙。其他同学没人认领，由模拟主人回答。"""
     return Phone.claim(client, ME, with_key=True)
+
+
+@pytest.fixture
+def points(rt: Runtime) -> Callable[[str], int]:
+    """直接从库里看一位同学的积分（页面接口只给本人看自己的）。"""
+    return lambda student_id: rt.read(lambda e: e.student(student_id).points)
+
+
+@pytest.fixture
+def rules(rt: Runtime) -> Callable[..., None]:
+    """直接改一位没人认领的同学给豚豚定的规矩。"""
+
+    def change(student_id: str, **values: object) -> None:
+        def write(engine: object) -> None:
+            student = engine.student(student_id)  # type: ignore[attr-defined]
+            for name, value in values.items():
+                setattr(student, name, value)
+
+        rt.run(write)
+
+    return change

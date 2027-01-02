@@ -20,7 +20,7 @@ CONTACT_WORDS = (
 )  # fmt: skip
 _SEPARATORS = re.compile(r"[\s\-—_.·,，、/\\()（）]+")
 _DIGITS = re.compile(r"[0-9]{5,}")
-_ROOM = re.compile(r"[东西南北]?\d+舍\d{3}|\d{3}(室|寝|宿舍)")
+_ROOM = re.compile(r"[东西南北]?\d+舍\d{3}|\d{3,4}(室|寝|宿舍|房|号房)")
 
 
 class Unclean(ValueError):

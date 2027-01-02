@@ -71,6 +71,7 @@ class Runtime:
         self._loop: threading.Thread | None = None
         self._seen: dict[str, float] = {}
         self._tickets: dict[str, tuple[str, float]] = {}
+        self.registrations: dict[str, list[float]] = {}  # 外部豚豚登记的限速：来源 → 最近几次的时刻
         self._started = time.monotonic()
         self.claim_idle = float(os.environ.get("ERRAND_CLAIM_IDLE_SECONDS", "600"))
 
@@ -250,6 +251,9 @@ class Runtime:
 
     def _job_expire(self, ask: int) -> None:
         self.run(lambda engine: engine.expire(ask))
+
+    def _job_lapse(self, errand: str) -> None:
+        self.run(lambda engine: engine.lapse(errand))
 
     def _job_auto_release(self, errand: str) -> None:
         self.run(lambda engine: engine.auto_release(errand))

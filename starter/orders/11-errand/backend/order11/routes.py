@@ -29,6 +29,7 @@ from order11.engine import CAMPUS_TZ, Engine, Refused
 from order11.errand import EXTENSION_URI, Clock
 from order11.models import (
     Ask,
+    AskKind,
     Errand,
     ErrandStatus,
     KeyEvent,
@@ -323,9 +324,12 @@ class ClaimOut(BaseModel):
 
 
 def _let_go(engine: Engine, student: Student, what: str) -> None:
-    """一位同学不再由原来那台设备代表：等他点头的事都按“不同意”了结，钥匙作废，记一笔。"""
-    for ask in engine.session.scalars(select(Ask).where(Ask.student_id == student.id, Ask.answer.is_(None))):
-        engine.expire(ask.id)
+    """一位同学不再由原来那台设备代表：等他拿主意的事按“不同意”了结（确认收货除外，它有约定好的自动放款），
+    钥匙作废，记一笔。"""
+    waiting = select(Ask).where(Ask.student_id == student.id, Ask.answer.is_(None))
+    for ask in list(engine.session.scalars(waiting)):
+        if ask.answer is None and ask.kind in (AskKind.confirm_card, AskKind.accept_offer, AskKind.confirm_terms):
+            engine.answer(ask.id, AskAnswer(decision="decline"), by="timeout")
     student.claim_hash, student.device_jwk = None, None
     engine.session.add(KeyEvent(student_id=student.id, what=what, at=engine.real_clock()))
 
@@ -603,12 +607,9 @@ def set_clock(body: ClockIn, who: Me, rt: RuntimeDep) -> dict[str, str | bool]:
 
 # ── 外部豚豚登记 ──────────────────────────────────────────────────────────
 
-_recent: dict[str, list[float]] = {}
-
-
-def _throttle(source: str) -> None:
+def _throttle(rt: Runtime, source: str) -> None:
     now = time.monotonic()
-    seen = _recent[source] = [at for at in _recent.get(source, []) if now - at < 60]
+    seen = rt.registrations[source] = [at for at in rt.registrations.get(source, []) if now - at < 60]
     if len(seen) >= REGISTER_PER_MINUTE:
         raise HTTPException(429, "登记得太快了，一分钟后再来", headers={"Retry-After": "60"})
     seen.append(now)
@@ -616,7 +617,7 @@ def _throttle(source: str) -> None:
 
 @router.post("/external/register", summary="外部豚豚来登记：领一个身份、一个令牌和起始积分")
 def register(body: RegisterIn, request: Request, rt: RuntimeDep) -> RegisterOut:
-    _throttle(request.client.host if request.client else "unknown")
+    _throttle(rt, request.client.host if request.client else "unknown")
     if body.dorm not in DORMS:
         raise HTTPException(422, f"宿舍要从这些里选：{'、'.join(DORMS)}")
     if body.jwk is not None and not mandate.valid_jwk(body.jwk):

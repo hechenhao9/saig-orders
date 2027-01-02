@@ -525,6 +525,7 @@ class Engine:
                 raise Refused(f"跑腿费和代垫的东西钱加起来不能超过 {ext.MAX_FEE} 分", status=422)
             errand.card, errand.guessed, errand.notes = card.model_dump(), [], []
         errand.due_at = matching.due_at(errand.card["deadline"], self.now())
+        self._lapse_at_deadline(errand)
         self._freeze(owner, errand, errand.card["fee"] + errand.card["goods"])
         errand.status = ErrandStatus.dispatching
         self._next_round(errand)
@@ -698,6 +699,17 @@ class Engine:
         errand.status, errand.closed_reason = status, reason
         self.notify(owner.id, errand.id, "errand")
 
+    def _lapse_at_deadline(self, errand: Errand) -> None:
+        """到了最晚时间还没成交的单自动收场、退回积分：没人管的单不会一直占着钱。"""
+        if errand.due_at is not None:
+            due = errand.due_at if errand.due_at.tzinfo else errand.due_at.replace(tzinfo=self.now().tzinfo)
+            self.schedule("lapse", max(0.0, (due - self.now()).total_seconds()), errand=errand.id)
+
+    def lapse(self, errand_id: str) -> None:
+        errand = self.session.get(Errand, errand_id)
+        if errand is not None and errand.status in OPEN:
+            self._close(errand, ErrandStatus.failed, "到了最晚时间还没成交，冻结的积分已退回")
+
     def cancel_errand(self, requester_id: str, errand_id: str) -> Errand:
         """发起方主人撤单。成交前随时可以；成交后只有对方超时没送到才行。积分原路退回。"""
         errand = self.errand(errand_id)
@@ -826,12 +838,16 @@ class Engine:
             self.session.add(errand)
             self.session.flush()
             self._freeze(client, errand, total)
+            self._lapse_at_deadline(errand)
         elif errand.requester_id != client.id:
             raise Refused("没有这张互助单", status=404, reason="NOT_FOUND")  # 不说它存在，也不说是谁的
         elif errand.status not in OPEN:
             raise Refused("这张互助单已经成交或结束了")
         elif errand.card != card:
             raise Refused("同一张互助单发给不同人的内容必须一样", status=400, reason="INVALID_ARGUMENT")
+        elif client.external and offer.consent.signature != self._first_offer_signature(errand.id):
+            # 主人为这张单点过一次头：问后面几位用的必须还是那一份授权书，换一份不认
+            raise Refused("问同一张单的其他人，要带主人最初签的那份授权书", status=403, reason="MANDATE_INVALID")
         tasks = list(self.session.scalars(select(TaskRow).where(TaskRow.context_id == errand.id)))
         if any(t.agent_id == agent.id for t in tasks):
             raise Refused("这张互助单已经问过这位同学了")
@@ -892,6 +908,16 @@ class Engine:
             slots=slots,
         )
         return task
+
+    def _first_offer_signature(self, errand_id: str) -> str:
+        first = self.session.scalar(
+            select(MessageRow)
+            .where(MessageRow.context_id == errand_id, MessageRow.kind == "errand.offer")
+            .order_by(MessageRow.id)
+            .limit(1)
+        )
+        consent = wire_payload(first.wire).get("consent", {}) if first else {}
+        return str(consent.get("signature", ""))
 
     def _terms_from(self, errand: Errand, helper_id: str, offer: ext.Offer, answer: AskAnswer) -> ext.Terms:
         """接单方主人答应之后的这一版约定。交接点只到楼栋大厅，不到寝室。"""
@@ -1160,6 +1186,11 @@ class Engine:
                 status=400,
                 reason="INVALID_ARGUMENT",
             )
+        already = select(RatingRow.id).where(
+            RatingRow.errand_id == done.context_id, RatingRow.from_id == client.id
+        )
+        if self.session.scalar(already) is not None:
+            raise Refused("这一单你已经评过了")
         task = self.open_task(client, agent, done.context_id, message, payload=rating)
         self._rate(done.context_id, client.id, agent.id, rating.stars, rating.comment)
         self._reply(task, agent, TaskState.completed, None, "收到评价，谢谢")
@@ -1233,6 +1264,11 @@ class Engine:
         errand = self.errand(task.context_id)
         if errand.task_id == task.id and errand.status == ErrandStatus.negotiating:
             errand.status, errand.task_id = ErrandStatus.dispatching, None
+        if client.external and not force and errand.status in OPEN:
+            others = select(TaskRow.state).where(TaskRow.context_id == errand.id, TaskRow.id != task.id)
+            if all(TaskState(state).terminal for state in self.session.scalars(others)):
+                # 外部发起方撤回了最后一个还在问的询问：这张单就此收场，冻结的积分退回
+                self._close(errand, ErrandStatus.cancelled, "发起方撤回了所有询问")
         return task
 
     # ── 请外部豚豚帮忙：我方是 A2A 的客户端 ───────────────────────────────

@@ -82,7 +82,8 @@ def agent_card(
 ) -> Response:
     card = rt.read(lambda e: service.card(service.agent(e, tenant), base_url(request), rt.platform)).wire()
     # 名片内容的指纹当 ETag：内容没变，再来问只回 304，不重发（规范 8.6 节）
-    etag = f'"{hashlib.sha256(json.dumps(card, sort_keys=True).encode()).hexdigest()[:32]}"'
+    content = {key: value for key, value in card.items() if key != "signatures"}  # 签名每次不同，不算内容
+    etag = f'"{hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:32]}"'
     headers = {"Cache-Control": "public, max-age=60", "ETag": etag}
     if if_none_match and etag in {tag.strip() for tag in if_none_match.split(",")}:
         return Response(status_code=304, headers=headers)
