@@ -390,7 +390,10 @@ class Campus:
         deals = [t for t in tracks if t.deal_at is not None]
         done = [t for t in tracks if t.status == "completed"]
         waits = sorted(t.deal_at - t.posted for t in deals if t.deal_at is not None)
-        delivered = [t for t in deals if t.on_time is not None]
+        why = Counter(
+            self.rt.read(lambda e: [reason(x.closed_reason) for x in e.session.scalars(select(Errand))])
+        )
+        why.pop("", None)
         per_helper = Counter(t.helper for t in deals)
         outcomes = Counter(t.status for t in tracks)
         return {
@@ -402,7 +405,8 @@ class Campus:
             "办成率": ratio(len(done), len(tracks)),
             "结局": dict(outcomes),
             "发单到成交_秒": {"中位数": pct(waits, 0.5), "九成以内": pct(waits, 0.9)},
-            "约定时间内送达率": ratio(sum(bool(t.on_time) for t in delivered), len(delivered)),
+            "没办成的原因": dict(why),
+            "成交后约定时间内送达率": ratio(sum(bool(t.on_time) for t in deals), len(deals)),
             "每单打扰了几位主人": round(statistics.mean(t.asked for t in tracks), 2) if tracks else 0,
             "被问到的人次": self.counts["被问到的人次"],
             "想接但来晚了_人次": self.counts["想接但来晚了"],
@@ -421,6 +425,22 @@ def matching_tz() -> Any:
     from order11.engine import CAMPUS_TZ
 
     return CAMPUS_TZ
+
+
+def reason(closed: str) -> str:
+    """把结束原因归成几类（办成的不算）。"""
+    if not closed or "放款" in closed or "确认收货" in closed:
+        return ""
+    for key, label in (
+        ("还没成交", "到点还没成交"),
+        ("没有送到", "接了单没送到"),
+        ("人工处理", "异议后判退回"),
+        ("没有同意", "主人没确认"),
+        ("没人能接", "问遍了没人接"),
+    ):
+        if key in closed:
+            return label
+    return closed[:20]
 
 
 def ratio(part: int, whole: int) -> float:

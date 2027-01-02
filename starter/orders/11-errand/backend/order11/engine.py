@@ -699,16 +699,33 @@ class Engine:
         errand.status, errand.closed_reason = status, reason
         self.notify(owner.id, errand.id, "errand")
 
+    def due(self, errand: Errand, deadline: str = "") -> datetime:
+        """这一单的最晚时间（校园时间）。还没定下来的单，按任务卡上的 ``deadline`` 现算。
+
+        库里存的是校园时间的钟点、不带时区（SQLite 不存时区）。读出来要明说它是校园时间；
+        直接 ``astimezone`` 会把它当成服务器所在地的时间，服务器不在东八区就差出几个小时。
+        """
+        value = errand.due_at or matching.due_at(deadline or errand.card["deadline"], self.now())
+        return value.replace(tzinfo=CAMPUS_TZ) if value.tzinfo is None else value.astimezone(CAMPUS_TZ)
+
     def _lapse_at_deadline(self, errand: Errand) -> None:
         """到了最晚时间还没成交的单自动收场、退回积分：没人管的单不会一直占着钱。"""
         if errand.due_at is not None:
-            due = errand.due_at if errand.due_at.tzinfo else errand.due_at.replace(tzinfo=self.now().tzinfo)
-            self.schedule("lapse", max(0.0, (due - self.now()).total_seconds()), errand=errand.id)
+            wait = (self.due(errand) - self.now()).total_seconds()
+            self.schedule("lapse", max(0.0, wait), errand=errand.id)
 
     def lapse(self, errand_id: str) -> None:
         errand = self.session.get(Errand, errand_id)
         if errand is not None and errand.status in OPEN:
             self._close(errand, ErrandStatus.failed, "到了最晚时间还没成交，冻结的积分已退回")
+
+    def cancellable(self, errand: Errand) -> bool:
+        """发起方现在能不能撤这一单。"""
+        if errand.status in OPEN:
+            return True
+        if errand.status != ErrandStatus.in_progress or errand.due_at is None:
+            return False
+        return -matching.minutes_left(self.due(errand), self.now()) >= OVERDUE_GRACE
 
     def cancel_errand(self, requester_id: str, errand_id: str) -> Errand:
         """发起方主人撤单。成交前随时可以；成交后只有对方超时没送到才行。积分原路退回。"""
@@ -718,8 +735,8 @@ class Engine:
         if errand.status in OPEN:
             self._close(errand, ErrandStatus.cancelled, "主人撤回了这一单")
         elif errand.status == ErrandStatus.in_progress and errand.due_at is not None:
-            late = -matching.minutes_left(errand.due_at.astimezone(CAMPUS_TZ), self.now())
-            if late < OVERDUE_GRACE:
+            late = -matching.minutes_left(self.due(errand), self.now())
+            if not self.cancellable(errand):
                 raise Refused(f"对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，才可以撤单退积分")
             task = self.task(errand.task_id)
             helper = self.student(task.agent_id)
@@ -882,8 +899,7 @@ class Engine:
         if agent.external:  # 对方的豚豚在别人的服务器上：规则筛选和问主人都是它自己的事
             return task
 
-        due = errand.due_at or matching.due_at(offer.deadline, self.now())
-        if matching.rule_check(agent, offer, self.now(), due.astimezone(CAMPUS_TZ)) is not None:
+        if matching.rule_check(agent, offer, self.now(), self.due(errand, offer.deadline)) is not None:
             # 只说“规则不允许”，不把主人的底线告诉对方
             self._reply(
                 task, agent, TaskState.rejected, ext.Decline(reason="rule"), "我主人这会儿接不了这类单，抱歉"
@@ -941,7 +957,7 @@ class Engine:
         task = self.task(ask.task_id)
         helper = self.student(task.agent_id)
         offer = ext.Offer.model_validate(ask.payload["offer"])
-        due = (errand.due_at or matching.due_at(offer.deadline, self.now())).astimezone(CAMPUS_TZ)
+        due = self.due(errand, offer.deadline)
         if answer.decision == "decline":
             reason: ext.DeclineReason = "timeout" if by == "timeout" else "owner"
             said = "我主人一直没回，先不耽误你了" if by == "timeout" else "问过主人了，主人这会儿不方便，抱歉"

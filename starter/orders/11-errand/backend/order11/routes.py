@@ -132,7 +132,11 @@ def _detail(engine: Engine, errand: Errand) -> ErrandDetail:
         select(MessageRow).where(MessageRow.context_id == errand.id).order_by(MessageRow.id)
     )
     asks = session.scalars(select(Ask).where(Ask.errand_id == errand.id).order_by(Ask.id))
+    deal = session.get(TaskRow, errand.task_id) if errand.task_id else None
+    receipt = next((a for a in (deal.artifacts if deal else []) if a["artifactId"] == "receipt"), None)
     return ErrandDetail(
+        receipt=receipt["parts"][0]["data"] if receipt else None,
+        cancellable=engine.cancellable(errand),
         **ErrandOut.model_validate(errand).model_dump(),
         tasks=[TaskOut.model_validate(t) for t in tasks],
         messages=[MessageOut.model_validate(m) for m in messages],
@@ -147,6 +151,9 @@ def _visible(detail: ErrandDetail, student_id: str) -> ErrandDetail:
     detail.asks = [a for a in detail.asks if a.student_id == student_id]
     if detail.requester_id == student_id:
         return detail
+    detail.cancellable = False
+    if detail.helper_id != student_id:
+        detail.receipt = None
     detail.tasks = [t for t in detail.tasks if t.agent_id == student_id]
     own = {t.id for t in detail.tasks}
     detail.messages = [m for m in detail.messages if m.task_id in own]

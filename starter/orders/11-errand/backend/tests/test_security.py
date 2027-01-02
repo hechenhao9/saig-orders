@@ -50,7 +50,9 @@ def test_every_private_endpoint_needs_a_session(client: TestClient) -> None:
                 continue
             url = path.replace("{student_id}", "s05").replace("{errand_id}", "E1").replace("{ask_id}", "1")
             response = client.request(method, url, json={})
-            assert response.status_code == 401, (method, path, response.status_code)
+            # 运营入口没设口令时根本不存在（404）；设了口令，同学的会话也进不去（另有测试）
+            expected = 404 if path.startswith("/api/ops/") else 401
+            assert response.status_code == expected, (method, path, response.status_code)
             checked += 1
     assert checked >= 14
 

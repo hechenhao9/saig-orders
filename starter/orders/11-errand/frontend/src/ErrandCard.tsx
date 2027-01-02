@@ -1,8 +1,9 @@
-import { api, SourceTag, Spinner, useToast } from "@saig/ui";
+import { SourceTag, Spinner, useToast } from "@saig/ui";
 import { useState } from "react";
 import { CampusMap } from "./CampusMap";
-import { checkMandate, fingerprint } from "./keys";
-import { STATE_TEXT, STATUS_TEXT, type ErrandDetail, type Message, type Place, type Profile, type Task } from "./types";
+import { open, type Phone } from "./session";
+import { STATE_TEXT, STATUS_FOR_HELPER, STATUS_TEXT, type ErrandDetail, type Jwks, type Message, type Place, type Profile, type Task } from "./types";
+import { verifyReceipt, type Check } from "./verify";
 
 const STEPS = ["确认发单", "问人", "确认约定", "取货送达", "确认收货"];
 const STEP_OF: Record<ErrandDetail["status"], number> = {
@@ -11,6 +12,7 @@ const STEP_OF: Record<ErrandDetail["status"], number> = {
   negotiating: 2,
   in_progress: 3,
   delivered: 4,
+  disputed: 4,
   completed: 5,
   failed: 1,
   cancelled: 0,
@@ -18,36 +20,44 @@ const STEP_OF: Record<ErrandDetail["status"], number> = {
 const STAGE_NEXT: Record<string, { stage: string; label: string }> = {
   agreed: { stage: "picked_up", label: "东西取到了" },
   picked_up: { stage: "on_the_way", label: "我在路上了" },
-  on_the_way: { stage: "delivered", label: "送到了" },
+  on_the_way: { stage: "delivered", label: "送到一楼大厅了" },
 };
-const CUSTODY = {
-  device: "主人手机本机签名",
-  custodial: "本站代签",
-  declared: "对方声明，无签名",
-};
-const MANDATE_IN: Record<string, string> = {
-  "errand.offer": "发起方主人同意发单并冻结积分",
-  "errand.accept": "接单方主人同意接单并当面交接",
-  "errand.confirm": "发起方主人确认这一版约定",
-  "errand.receipt": "发起方主人确认收货并放款",
-};
+const OVERDUE_GRACE = 15; // 过了约定时间这么多分钟还没送到，发起方可以撤单。能不能撤由后端说了算，这里只用来写提示
+const PINNED = "tuntun-platform-keys";
 
-type Check = { label: string; note: string; ok: boolean | null };
-
-function pick(source: Record<string, unknown>, keys: string[]): Record<string, unknown> {
-  return Object.fromEntries(keys.map((key) => [key, source[key]]));
+/**
+ * 平台的公钥，第一次见到时存在这台设备上，之后只认存下的这一份：
+ * 验回执时不用和回执一起拿到的钥匙，不然等于让被检查的人自己出示标准答案。
+ */
+async function pinnedKeys(): Promise<{ jwks: Jwks; since: string; fresh: boolean }> {
+  try {
+    const saved = window.localStorage.getItem(PINNED);
+    if (saved) return { ...(JSON.parse(saved) as { jwks: Jwks; since: string }), fresh: false };
+  } catch {
+    // 存不了就每次现取，并如实告诉主人
+  }
+  const jwks = await open.get<Jwks>(".well-known/jwks.json");
+  const since = new Date().toISOString();
+  try {
+    window.localStorage.setItem(PINNED, JSON.stringify({ jwks, since }));
+  } catch {
+    // 同上
+  }
+  return { jwks, since, fresh: true };
 }
 
 /** 一张互助单的全部经过。``me`` 是正在看的人：发起方看到每个被问的人，被问的人只看到自己这一路。 */
 export function ErrandCard({
   errand,
   me,
+  phone,
   people,
   places,
   onChanged,
 }: {
   errand: ErrandDetail;
   me: string;
+  phone: Phone;
   people: Map<string, Profile>;
   places: Place[];
   onChanged: () => void;
@@ -55,16 +65,23 @@ export function ErrandCard({
   const toast = useToast();
   const [raw, setRaw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [checks, setChecks] = useState<Check[] | null>(null);
+  const [spentText, setSpentText] = useState("");
+  const [checks, setChecks] = useState<{ list: Check[]; since: string; fresh: boolean } | null>(null);
   const mine = errand.requester_id === me;
-  const name = (id: string | null) => (id ? (people.get(id)?.name ?? id) : "");
+  const name = (id: string | null) => (id ? (people.get(id)?.name ?? "外部豚豚的主人") : "");
   const deal = errand.tasks.find((t) => t.id === errand.task_id);
   const card = errand.card;
+  const terms = errand.terms;
   const closed = errand.status === "failed" || errand.status === "cancelled";
   const step = STEP_OF[errand.status];
   const others = errand.helper_id ? errand.tasks.filter((t) => t.id !== errand.task_id) : [];
   const helping = errand.helper_id === me && errand.status === "in_progress" && deal;
   const next = helping ? STAGE_NEXT[deal.stage] : undefined;
+  const cap = terms?.goods ?? 0;
+  const delivering = next?.stage === "delivered" && cap > 0;
+  const spent = spentText.trim() === "" ? null : Number(spentText);
+  const spentOk = !delivering || (spent !== null && Number.isInteger(spent) && spent >= 0 && spent <= cap);
+  const canCancel = mine && errand.cancellable;
 
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);
@@ -79,43 +96,13 @@ export function ErrandCard({
   };
 
   const verify = async () => {
-    const terms = errand.terms;
-    if (!terms) return;
-    const { hash, ...body } = terms;
-    const sealed = (await fingerprint(body)) === hash;
-    const results: Check[] = [
-      {
-        label: `约定指纹 ${hash} 和约定内容`,
-        note: sealed ? "一致" : "不一致",
-        ok: sealed,
-      },
-    ];
-    for (const message of errand.messages.filter((m) => m.task_id === errand.task_id)) {
-      const data = message.wire.parts.find((p) => p.data?.consent)?.data;
-      if (!data?.consent) continue;
-      const consent = {
-        ...data.consent,
-        signingInput: data.consent.signingInput ?? data.consent.signing_input,
-      };
-      // 发单那一份签的是任务卡；之后三份签的是这一版约定
-      const offer = message.kind === "errand.offer" ? pick(data, ["item", "pickup", "dropoff", "deadline", "fee", "note"]) : null;
-      const expect = offer
-        ? {
-            owner: message.sender_id,
-            fee: Number(offer.fee),
-            subject: await fingerprint(offer),
-          }
-        : { owner: message.sender_id, fee: terms.fee, subject: hash };
-      const found = await checkMandate(consent, expect);
-      const key = found.keyId ? `，钥匙 ${found.keyId}${found.mine ? "，这台设备里存着这一把" : ""}` : "";
-      const note = found.ok === null ? "没有签名可验" : found.ok ? `签名有效，签的金额和内容都对得上${key}` : `${found.problem}${key}`;
-      results.push({
-        label: `${MANDATE_IN[message.kind] ?? message.kind}（${CUSTODY[consent.custody]}）`,
-        note,
-        ok: found.ok,
-      });
+    if (!errand.receipt) return;
+    try {
+      const { jwks, since, fresh } = await pinnedKeys();
+      setChecks({ list: await verifyReceipt(errand.receipt, jwks), since, fresh });
+    } catch (err) {
+      toast.error(err);
     }
-    setChecks(results);
   };
 
   const lines = errand.tasks.map((task) => ({
@@ -123,19 +110,20 @@ export function ErrandCard({
     to: card.pickup,
     tone: task.id === errand.task_id ? ("go" as const) : task.state === "TASK_STATE_REJECTED" ? ("no" as const) : ("ask" as const),
   }));
+  const fee = terms?.fee ?? card.fee;
+  const status = mine ? STATUS_TEXT[errand.status] : STATUS_FOR_HELPER[errand.status];
 
   return (
     <article className={`card errand stack ${closed ? "is-closed" : ""}`} data-status={errand.status}>
-      <header className="row errand-head">
-        <div>
-          <strong>
-            {card.item} · {card.pickup} → {card.dropoff}
-          </strong>
-          <p className="muted small">
-            {mine ? "我发起的" : `${name(errand.requester_id)}发起的`} · {card.deadline} 前 · {errand.terms?.fee ?? card.fee} 分{card.note && ` · ${card.note}`}
-          </p>
-        </div>
-        <span className={`pill ${errand.status === "completed" ? "pill-ok" : closed ? "pill-warn" : ""}`}>{STATUS_TEXT[errand.status]}</span>
+      <header className="errand-head">
+        <span className={`pill ${errand.status === "completed" ? "pill-ok" : closed || errand.status === "disputed" ? "pill-warn" : ""}`}>{status}</span>
+        <strong>
+          {card.item} · {card.pickup} → {card.dropoff}
+        </strong>
+        <p className="muted small">
+          {mine ? "我发起的" : `${name(errand.requester_id)}发起的`} · {card.deadline} 前 · 跑腿费 {fee} 分{cap > 0 || card.goods > 0 ? ` · 代垫最多 ${terms ? cap : card.goods} 分` : ""}
+          {card.note && ` · ${card.note}`}
+        </p>
       </header>
 
       {mine && (
@@ -149,30 +137,51 @@ export function ErrandCard({
           </ol>
           <p className="muted small">
             你的原话：“{errand.raw_text}” <SourceTag provenance={errand.provenance} />
-            {errand.guessed.length > 0 && " 你没说的部分豚豚补了默认值，发出去前可以改。"}
           </p>
+          {errand.frozen > 0 && <p className="small">现在为这一单冻结着 {errand.frozen} 分。</p>}
         </>
       )}
-      {closed && errand.closed_reason && <p className="notice">{errand.closed_reason}</p>}
+      {errand.code && (errand.status === "in_progress" || mine) && !closed && errand.status !== "completed" && (
+        <p className="notice small">
+          取件码 <code>{errand.code}</code>
+          {mine ? "：只在成交后发给接单的那一位，别人看不到。" : "：对方只发给了你，取完就不用留着了。"}
+        </p>
+      )}
+      {(closed || errand.status === "completed" || errand.status === "disputed") && errand.closed_reason && (
+        <p className={errand.status === "completed" ? "muted small" : "notice"}>{errand.closed_reason}</p>
+      )}
+      {errand.status === "disputed" && !mine && <p className="notice">对方提出了异议，这笔积分先冻结着，等人工处理。处理结果会记在这一单和你的流水里。</p>}
 
       {errand.tasks.length > 0 && <CampusMap places={places} lines={lines} marks={{ [card.pickup]: "取", [card.dropoff]: "送" }} />}
 
       {helping && next && (
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() =>
-            void act(() =>
-              api.post(`api/errands/${errand.id}/progress`, {
-                student_id: me,
-                stage: next.stage,
-              }),
-            )
-          }
-        >
-          {busy && <Spinner />}
-          {next.label}
-        </button>
+        <div className="stack">
+          {delivering && (
+            <label className="row fee-row">
+              <span>我实际垫了</span>
+              <input
+                className="input fee-input"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={cap}
+                value={spentText}
+                aria-invalid={!spentOk}
+                aria-label="实际垫了多少分"
+                onChange={(e) => setSpentText(e.target.value)}
+              />
+              <span>分（约定最多 {cap} 分，对方确认收货后连跑腿费一起给你）</span>
+            </label>
+          )}
+          <button
+            className="btn btn-primary"
+            disabled={busy || !spentOk}
+            onClick={() => void act(() => phone.post(`api/errands/${errand.id}/progress`, { stage: next.stage, spent: delivering ? spent : 0 }))}
+          >
+            {busy && <Spinner />}
+            {next.label}
+          </button>
+        </div>
       )}
 
       {errand.tasks
@@ -191,27 +200,36 @@ export function ErrandCard({
         </details>
       )}
 
-      {errand.status === "completed" && (
+      {errand.receipt && (
         <div className="receipt stack">
           <div className="row">
             <strong>完成回执</strong>
             <button className="btn" onClick={() => void verify()}>
-              在本机验证四次主人点头
+              在这台手机上验证
             </button>
           </div>
           <p className="muted small">
-            成交 {errand.terms?.fee} 分，约定指纹 <code>{errand.terms?.hash}</code>
-            。验证在你的浏览器里进行，不问服务器：查签名、签的人、签的金额、签的是不是这一版约定。 钥匙后面的 8
-            位是它的编号，和对方当面对一下，就知道是不是对方手机里那一把。
+            实付 {errand.receipt.paid} 分（跑腿费 {fee}
+            {errand.receipt.spent > 0 && ` + 代垫 ${errand.receipt.spent}`}）。回执由平台签名，里面有每一次主人点头的授权书。
+            验证在你的浏览器里做，不问服务器；用的平台公钥是这台设备第一次见到时存下的那一份。
           </p>
           {checks && (
-            <ul className="checks">
-              {checks.map((check, index) => (
-                <li key={index} className={check.ok === false ? "bad" : "good"}>
-                  <span aria-hidden>{check.ok === false ? "✕" : check.ok === null ? "○" : "✓"}</span> {check.label}：{check.note}
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className={`small ${checks.list.every((c) => c.ok) ? "plus" : "minus"}`} role="status">
+                {checks.list.every((c) => c.ok) ? `${checks.list.length} 项全部通过` : `有 ${checks.list.filter((c) => !c.ok).length} 项没通过`}
+                {checks.fresh
+                  ? "。这台设备是第一次存平台公钥，所以这一次只能说明回执和现在的公钥对得上；以后再验，用的就是今天存下的这一份。"
+                  : `。平台公钥存于 ${new Date(checks.since).toLocaleString("zh-CN")}。`}
+              </p>
+              <ul className="checks">
+                {checks.list.map((check, index) => (
+                  <li key={index} className={check.ok ? "good" : "bad"}>
+                    <span aria-hidden>{check.ok ? "✓" : "✕"}</span> <span className="sr-only">{check.ok ? "通过：" : "没通过："}</span>
+                    {check.label}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
       )}
@@ -222,21 +240,12 @@ export function ErrandCard({
             {raw ? "收起原始消息" : "看豚豚之间的原始消息（A2A）"}
           </button>
         )}
-        {mine && ["awaiting_owner", "dispatching", "negotiating", "in_progress"].includes(errand.status) && (
-          <button
-            className="btn btn-ghost small"
-            disabled={busy}
-            onClick={() =>
-              void act(() =>
-                api.post(`api/errands/${errand.id}/cancel`, {
-                  student_id: me,
-                }),
-              )
-            }
-          >
-            撤回这一单
+        {canCancel && (
+          <button className="btn btn-ghost small" disabled={busy} onClick={() => void act(() => phone.post(`api/errands/${errand.id}/cancel`))}>
+            {errand.status === "in_progress" ? "对方超时没送到，撤单退积分" : "撤回这一单"}
           </button>
         )}
+        {mine && errand.status === "in_progress" && !canCancel && <span className="muted small">对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，这里会出现撤单按钮。</span>}
       </footer>
     </article>
   );
@@ -244,19 +253,19 @@ export function ErrandCard({
 
 function TaskThread({ task, errand, people, raw, chosen }: { task: Task; errand: ErrandDetail; people: Map<string, Profile>; raw: boolean; chosen: boolean }) {
   const agent = people.get(task.agent_id);
+  const who = agent?.name ?? "外部";
   const messages = errand.messages.filter((m) => m.task_id === task.id);
   return (
-    <section className={`thread ${chosen ? "is-chosen" : ""}`} aria-label={`和${agent?.name ?? task.agent_id}的豚豚的对话`}>
+    <section className={`thread ${chosen ? "is-chosen" : ""}`} aria-label={`和${who}的豚豚的对话`}>
       <div className="row thread-head">
         <span>
-          <strong>{agent?.name ?? task.agent_id}</strong>的豚豚{" "}
+          <strong>{who}</strong>的豚豚{" "}
           <span className="muted small">
-            第 {task.round} 轮 · {task.reasons.join("，")}
+            第 {task.round} 轮{task.reasons.length > 0 && ` · ${task.reasons.join("，")}`}
+            {agent && !agent.external && (agent.claimed ? " · 真人在用" : " · 模拟主人")}
           </span>
         </span>
-        <span className={`badge ${task.state === "TASK_STATE_REJECTED" || task.state === "TASK_STATE_CANCELED" ? "" : "badge-ok"}`}>
-          {STATE_TEXT[task.state] ?? task.state}
-        </span>
+        <span className={`badge ${task.state === "TASK_STATE_REJECTED" || task.state === "TASK_STATE_CANCELED" ? "" : "badge-ok"}`}>{STATE_TEXT[task.state] ?? task.state}</span>
       </div>
       <ul className="chat">
         {messages.map((message) => (
@@ -267,15 +276,29 @@ function TaskThread({ task, errand, people, raw, chosen }: { task: Task; errand:
   );
 }
 
+const CUSTODY_SHORT: Record<string, string> = {
+  device: "主人手机签名",
+  external: "外部主人签名",
+  witnessed: "平台见证",
+  simulated: "模拟主人",
+  declared: "对方声明，未签名",
+};
+
 function Bubble({ message, own, raw }: { message: Message; own: boolean; raw: boolean }) {
+  const consent = message.wire.parts.find((part) => part.data?.consent)?.data?.consent;
   return (
     <li className={`bubble ${own ? "own" : ""}`}>
       <p>{message.persona ? <span className="typing" aria-label="正在组织语言" /> : message.text}</p>
       <p className="bubble-meta">
         {message.kind !== "text" && <code>{message.kind}</code>}
+        {consent && <span className={`badge ${consent.custody === "device" || consent.custody === "external" ? "badge-ok" : ""}`}>{CUSTODY_SHORT[consent.custody] ?? consent.custody}</span>}
         {!message.persona && <SourceTag provenance={message.provenance} />}
       </p>
-      {raw && <pre className="wire">{JSON.stringify(message.wire, null, 2)}</pre>}
+      {raw && (
+        <pre className="wire" tabIndex={0}>
+          {JSON.stringify(message.wire, null, 2)}
+        </pre>
+      )}
     </li>
   );
 }

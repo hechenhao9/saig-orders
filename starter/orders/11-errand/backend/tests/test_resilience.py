@@ -221,3 +221,23 @@ def test_an_errand_placed_just_before_midnight_is_due_tomorrow(
         me.approve("confirm_terms")
         refused = me.http.post(f"/api/errands/{errand['id']}/cancel", headers=me.auth)
         assert refused.status_code == 409
+
+
+@pytest.mark.parametrize("zone", ["UTC", "America/New_York", "Asia/Shanghai"])
+def test_deadline_means_campus_time_wherever_the_server_is(
+    me: Phone, llm: ScriptedLLM, rt: Runtime, monkeypatch: pytest.MonkeyPatch, zone: str
+) -> None:
+    """库里的最晚时间不带时区。服务器放在哪个时区，读出来都得是校园时间的那个钟点，不能差出几个小时。"""
+    monkeypatch.setenv("TZ", zone)
+    time.tzset()
+    try:
+        llm.cards.append(dict(LUNCH))
+        errand = me.post("/api/me/errands", {"text": "帮我从二食堂带份黄焖鸡到宿舍，十二点半前"})
+        me.approve("confirm_card")
+        due = rt.read(lambda e: e.due(e.errand(errand["id"])))  # 新开的会话：从库里读回来的
+        assert (due.hour, due.minute, due.utcoffset()) == (12, 30, timedelta(hours=8))
+        left = rt.read(lambda e: (e.due(e.errand(errand["id"])) - e.now()).total_seconds() // 60)
+        assert 45 <= left <= 50  # 现在是校园时间 11:40，离 12:30 还有 50 分钟
+    finally:
+        monkeypatch.delenv("TZ")
+        time.tzset()

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from order11.testing import LUNCH, Phone, ScriptedLLM
+from order11.testing import LUNCH, Phone, ScriptedLLM, load_tool
 
 SAID = "帮我从二食堂带份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分"
 Settle = Callable[..., None]
@@ -59,6 +59,10 @@ def test_one_sentence_to_payout(me: Phone, llm: ScriptedLLM, settle: Settle, cli
     assert stats["mandates"]["device"] == 3  # 我点的三次头，都是这台手机签的
     kinds = [m["kind"] for m in errand["messages"] if m["task_id"] == errand["task_id"]]
     assert kinds[:4] == ["errand.offer", "errand.asking", "errand.accept", "errand.confirm"]
+    receipt = errand["receipt"]  # 页面拿它在浏览器里验证：和命令行工具验的是同一份
+    assert (receipt["paid"], receipt["from"], receipt["to"]) == (3, "s05", helper)
+    jwks = client.get("/.well-known/jwks.json").json()
+    assert all(ok for ok, _ in load_tool("verify_receipt").verify(receipt, jwks))
     assert kinds.count("errand.progress") == 3
     assert "errand.receipt" in kinds
     del helper

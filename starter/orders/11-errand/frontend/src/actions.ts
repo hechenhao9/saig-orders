@@ -1,6 +1,7 @@
-import { api, ApiError } from "@saig/ui";
-import { devicePublicKey, signHere } from "./keys";
-import type { Ask, ErrandDetail, Me } from "./types";
+import { canonical, keyId, knownPublicKey, newKeyPair, signHere, storeKeyPair } from "./keys";
+import type { Phone } from "./session";
+import type { Ask, Card, Me } from "./types";
+import { checkBeforeSigning, type Shown } from "./verify";
 
 export type Answer = {
   decision: "approve" | "decline" | "counter";
@@ -9,33 +10,64 @@ export type Answer = {
   fee?: number;
   stars?: number;
   comment?: string;
-  card?: ErrandDetail["card"];
+  card?: Card;
+  dispute?: "not_received" | "wrong_item" | "other";
 };
 
-/** 把这台设备登记为这位同学的“主人手机”。不支持本机签名的环境什么都不做。 */
-export async function enroll(studentId: string): Promise<Me | null> {
-  const jwk = await devicePublicKey(studentId);
-  return jwk ? api.put<Me>(`api/students/${studentId}/key`, { jwk }) : null;
+export type KeyState =
+  | "device" // 这台手机里有钥匙，服务器登记的就是它
+  | "none" // 这个环境做不了本机签名：同意由平台见证
+  | "lost"; // 服务器登记着一把钥匙，但这台设备里没有：只能交还后重新认领
+
+/**
+ * 认领之后把这台设备的钥匙登记上去。已经登记过同一把就什么都不做。
+ * 服务器不会接受没有旧钥匙签字的更换，所以这里也不会悄悄顶掉别人的钥匙。
+ */
+export async function enroll(phone: Phone, me: Me): Promise<KeyState> {
+  const mine = await knownPublicKey(phone.studentId);
+  if (me.key_id) return mine && (await keyId(mine)) === me.key_id ? "device" : "lost";
+  const fresh = mine ? null : await newKeyPair();
+  const jwk = mine ?? fresh?.jwk;
+  if (!jwk) return "none";
+  if (fresh) await storeKeyPair(phone.studentId, fresh.pair);
+  await phone.put("api/me/key", { jwk });
+  return "device";
+}
+
+/** 换一把钥匙：新钥匙在本机生成，换钥匙的声明用旧钥匙签字，服务器验过才换。 */
+export async function rotateKey(phone: Phone): Promise<void> {
+  const fresh = await newKeyPair();
+  if (!fresh) throw new Error("这台设备做不了本机签名");
+  const at = new Date().toISOString().slice(0, 19) + "Z";
+  const text = canonical({ typ: "tuntun.key.rotate", student: phone.studentId, newKey: await keyId(fresh.jwk), at });
+  const signature = await signHere(phone.studentId, text);
+  if (!signature) throw new Error("这台设备里没有旧钥匙，换不了。只能交还这位同学后重新认领");
+  await phone.put("api/me/key", { jwk: fresh.jwk, signing_input: text, signature });
+  await storeKeyPair(phone.studentId, fresh.pair);
+}
+
+export class WontSign extends Error {
+  constructor(readonly problems: string[]) {
+    super(`没有签名：服务器给的授权原文和屏幕上的内容对不上（${problems.join("；")}）`);
+    this.name = "WontSign";
+  }
 }
 
 /**
- * 回答一条待办。同意花钱、见面时：先向服务器要授权书原文，在本机签名，再连同回答一起交回。
- * 服务器说签名对不上（比如这位同学刚在另一台设备上登记过），就重新登记本机钥匙再签一次。
+ * 回答一条待办。要同意时：向服务器要授权原文，先在本机核对它说的就是屏幕上这件事，对得上才用本机钥匙签名，
+ * 再连同回答一起交回。``shown`` 是屏幕上显示给主人的金额和内容。没有本机钥匙时不签，由平台见证。
  */
-export async function answer(ask: Ask, body: Answer, retry = true): Promise<void> {
+export async function answer(phone: Phone, ask: Ask, body: Answer, shown: Shown | null): Promise<void> {
   let signed: { signing_input?: string; signature?: string } = {};
-  if (body.decision !== "decline" && ask.kind !== "rate") {
-    const { signing_input } = await api.post<{ signing_input: string }>(`api/asks/${ask.id}/challenge`, body);
-    const signature = await signHere(ask.student_id, signing_input);
+  if (body.decision !== "decline" && ask.kind !== "rate" && (await knownPublicKey(phone.studentId))) {
+    const { signing_input } = await phone.post<{ signing_input: string }>(`api/asks/${ask.id}/challenge`, body);
+    if (shown) {
+      const problems = await checkBeforeSigning(ask, signing_input, shown);
+      if (problems.length > 0) throw new WontSign(problems);
+    }
+    const signature = await signHere(phone.studentId, signing_input);
     if (signature) signed = { signing_input, signature };
   }
-  try {
-    await api.post(`api/asks/${ask.id}/answer`, { ...body, ...signed });
-  } catch (err) {
-    if (retry && err instanceof ApiError && err.status === 403) {
-      await enroll(ask.student_id);
-      return answer(ask, body, false);
-    }
-    throw err;
-  }
+  await phone.post(`api/asks/${ask.id}/answer`, { ...body, ...signed });
 }
+

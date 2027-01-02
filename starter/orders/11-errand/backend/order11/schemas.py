@@ -181,6 +181,8 @@ class ErrandDetail(ErrandOut):
     tasks: list[TaskOut]
     messages: list[MessageOut]
     asks: list[AskOut]
+    receipt: dict[str, Any] | None = None  # 完成回执（平台签过名）；只有成交的双方看得到
+    cancellable: bool = False  # 发起方现在能不能撤单（成交前随时；成交后要对方超时没送到）
 
 
 class LedgerOut(BaseModel):
