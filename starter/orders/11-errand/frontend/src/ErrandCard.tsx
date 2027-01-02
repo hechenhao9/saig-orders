@@ -4,7 +4,7 @@ import { CampusMap } from "./CampusMap";
 import { checkMandate, fingerprint } from "./keys";
 import { STATE_TEXT, STATUS_TEXT, type ErrandDetail, type Message, type Place, type Profile, type Task } from "./types";
 
-const STEPS = ["确认任务卡", "问人", "确认约定", "取货送达", "确认收货"];
+const STEPS = ["确认发单", "问人", "确认约定", "取货送达", "确认收货"];
 const STEP_OF: Record<ErrandDetail["status"], number> = {
   awaiting_owner: 0,
   dispatching: 1,
@@ -107,7 +107,7 @@ export function ErrandCard({
           }
         : { owner: message.sender_id, fee: terms.fee, subject: hash };
       const found = await checkMandate(consent, expect);
-      const key = found.keyId ? `，钥匙 ${found.keyId}${found.mine ? "，就是这台手机里的那一把" : ""}` : "";
+      const key = found.keyId ? `，钥匙 ${found.keyId}${found.mine ? "，这台设备里存着这一把" : ""}` : "";
       const note = found.ok === null ? "没有签名可验" : found.ok ? `签名有效，签的金额和内容都对得上${key}` : `${found.problem}${key}`;
       results.push({
         label: `${MANDATE_IN[message.kind] ?? message.kind}（${CUSTODY[consent.custody]}）`,
