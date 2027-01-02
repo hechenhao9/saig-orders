@@ -1,0 +1,58 @@
+# 拆题卡片 + 验收记分卡。先填完这张再写代码；每一栏的写法见 orders/00-starter/acceptance.toml。
+# 原则：评分点就是演示脚本；先想红线，再想功能。
+
+red_lines = []      # 碰了就是 0 分的事 → 我们怎么保证不碰
+llm_role = ""       # 大模型在这题里做什么
+judge_route = []    # 评委三分钟路线，一步一句
+
+# 通用要求：没做到就写 false 并说明。
+[[rules]]
+name = "手机适配"
+met = false
+evidence = ""
+
+[[rules]]
+name = "明暗主题"
+met = false
+evidence = ""
+
+[[rules]]
+name = "前后端分离"
+met = false
+evidence = ""
+
+[[rules]]
+name = "数据库持久化"
+met = false
+evidence = ""
+
+[[rules]]
+name = "大模型为主路径并标注来源"
+met = false
+evidence = ""
+
+[[rules]]
+name = "公网网址"
+met = false
+evidence = ""
+
+[[rules]]
+name = "演示视频"
+met = false
+evidence = ""
+
+
+# 验收标准：text 抄手册原文，分值加起来应为 100。
+# [[criteria]]
+# text = ""
+# points = 25
+# evidence = ""      # 导师能当场核对的证据：看到什么就算做到了
+# demo = ""          # 当面怎么演示：点哪里、看到什么
+# status = "todo"    # todo / self_tested / user_pc / mentor_seen
+# proof = ""         # status 是 user_pc 或 mentor_seen 时必填：什么时候、谁、看到了什么
+# expect = 0
+# gap = ""
+
+# [[mentor_notes]]
+# at = ""
+# text = ""

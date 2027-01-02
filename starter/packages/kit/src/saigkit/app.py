@@ -15,6 +15,7 @@ from sqlalchemy import MetaData
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from saigkit.db import make_engine, make_session_factory, sqlite_url, sync_schema
+from saigkit.events import EventBus
 from saigkit.llm import LLM, LLMError, OpenAICompatLLM, Provenance, TextStream
 from saigkit.llm.calls import CallLog
 from saigkit.llm.calls import router as ai_router
@@ -34,10 +35,12 @@ def create_app(
     settings: Settings | None = None,
     llm: LLM | None = None,
     database_url: str | None = None,
+    on_startup: Callable[[FastAPI], None] | None = None,
 ) -> FastAPI:
     """组装一道题的后端。``metadata`` 是这道题自己的表（models.py 里 ``Base.metadata``）。
 
     ``settings``、``llm``、``database_url`` 平时不用传；测试里传入替身和内存数据库。
+    ``on_startup`` 在建好表之后调用一次，用来写入初始数据、启动后台任务。
     """
     settings = settings or get_settings()
     url = database_url or settings.database_url
@@ -53,8 +56,10 @@ def create_app(
     )
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         sync_schema(engine, metadata)
+        if on_startup is not None:
+            on_startup(app)
         log.info("#%s %s 已启动，数据库 %s", order.number, order.title, engine.url.render_as_string())
         yield
         if owned_llm is not None:
@@ -68,6 +73,7 @@ def create_app(
     app.state.call_log = call_log
     app.state.llm = llm or owned_llm
     app.state.order = order
+    app.state.events = EventBus()
 
     _install_error_handlers(app)
 

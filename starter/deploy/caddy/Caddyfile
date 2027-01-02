@@ -5,9 +5,9 @@
 		max_size 20MB
 	}
 
-	redir /00-starter /00-starter/
-	handle_path /00-starter/* {
-		reverse_proxy o00-starter:8100 {
+	redir /11-errand /11-errand/
+	handle_path /11-errand/* {
+		reverse_proxy o11-errand:8111 {
 			flush_interval -1
 		}
 	}

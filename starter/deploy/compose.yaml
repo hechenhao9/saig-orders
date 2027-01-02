@@ -23,10 +23,10 @@ services:
       - ./site:/srv:ro
       - ../caddy-data:/data
     depends_on:
-      - o00-starter
+      - o11-errand
 
-  o00-starter:
+  o11-errand:
     <<: *app
-    command: ["00-starter"]
+    command: ["11-errand"]
     environment:
-      ROOT_PATH: /00-starter
+      ROOT_PATH: /11-errand
