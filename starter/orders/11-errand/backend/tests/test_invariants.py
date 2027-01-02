@@ -129,6 +129,17 @@ class Campus(RuleBasedStateMachine):
             body = AskAnswer(decision="approve", spend=True, meet=True, stars=stars)
             self.attempt(lambda e: e.answer(asks[pick % len(asks)][0], body, by="human"))
 
+    @rule(seconds=st.sampled_from([5, 12]), rounds=st.integers(1, 3), keep_delivery=st.booleans())
+    def everyone_cooperates_for_a_while(self, seconds: int, rounds: int, keep_delivery: bool) -> None:
+        """大家都配合的一小段：真人把手上的待办都点同意，再过几秒。随机乱点很难碰巧把一单走到送达，靠这一步走深。"""
+        for _ in range(rounds):
+            for ask_id, student in self.open_asks():
+                kind = self.read(lambda e, ask_id=ask_id: e.session.get(Ask, ask_id).kind)
+                if student in self.claimed and not (keep_delivery and kind == "confirm_delivery"):
+                    body = AskAnswer(decision="approve", spend=True, meet=True, stars=5)
+                    self.attempt(lambda e, ask_id=ask_id, body=body: e.answer(ask_id, body, by="human"))
+            self.rt.run_until_idle(seconds)
+
     @rule(pick=st.integers(0, 50), reason=st.sampled_from(["not_received", "wrong_item", "other"]))
     def dispute(self, pick: int, reason: str) -> None:
         """发起方主人说“没收到 / 不对”。"""
@@ -295,8 +306,10 @@ class Campus(RuleBasedStateMachine):
 
 Campus.TestCase.settings = settings(
     max_examples=int(os.environ.get("ERRAND_PROPERTY_EXAMPLES", "60")),
-    stateful_step_count=40,
+    stateful_step_count=50,
     deadline=None,
+    derandomize=True,  # 每次跑的是同一批序列：结果可复现，下面“走到过每种结局”的检查也就不会时灵时不灵
+    database=None,
     suppress_health_check=list(HealthCheck),
 )
 TestCampus = Campus.TestCase
