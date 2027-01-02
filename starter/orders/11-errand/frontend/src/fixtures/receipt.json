@@ -1,0 +1,142 @@
+{
+  "receipt": {
+    "errandId": "Eb5fca78c",
+    "card": {
+      "item": "黄焖鸡",
+      "pickup": "二食堂",
+      "dropoff": "东3舍",
+      "deadline": "12:30",
+      "fee": 2,
+      "goods": 15,
+      "note": ""
+    },
+    "terms": {
+      "version": 1,
+      "errandId": "Eb5fca78c",
+      "requester": "s05",
+      "helper": "s06",
+      "item": "黄焖鸡",
+      "pickup": "二食堂",
+      "handoff": "东3舍一楼大厅",
+      "deadline": "12:30",
+      "fee": 4,
+      "goods": 15,
+      "autoReleaseMinutes": 30,
+      "hash": "f51d52c0ca42b48d5c03e7e92f0c1947e7567074d12327dc9e478ab71b7997e0"
+    },
+    "spent": 15,
+    "paid": 19,
+    "from": "s05",
+    "to": "s06",
+    "settledBy": "主人确认收货",
+    "settledAt": "2027-01-02T17:21:06Z",
+    "mandates": [
+      {
+        "in": "errand.offer",
+        "owner": "s05",
+        "scope": [
+          "spend",
+          "meet"
+        ],
+        "askId": 1,
+        "custody": "device",
+        "signingInput": "{\"amount\":17,\"at\":\"2027-01-02T17:21:01Z\",\"errandId\":\"Eb5fca78c\",\"kind\":\"offer\",\"owner\":\"s05\",\"scope\":[\"meet\",\"spend\"],\"subject\":\"d3fff46a7996f34eb010ddefa3b8186bd6544b501d5912562ed2e39237038d1f\",\"typ\":\"tuntun.errand.mandate\",\"v\":2}",
+        "signature": "z4swBxltbeGIWtKskZfuJ827EYBIF4TftOw-JDOCnI0dZYvG62ZC6itsI1jn-_9oZ883D4fiF7182Fb__e_UVw",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "OKfsOymfKHKy4MDRPdi6WFtwF8Q8GYHlNaWJbsgcS3I",
+          "y": "Sy-cJut-zlibfIwCeQF-wF7ejigkXuWaRfKqUXEP1aM"
+        },
+        "kid": ""
+      },
+      {
+        "in": "errand.accept",
+        "owner": "s06",
+        "scope": [
+          "meet"
+        ],
+        "askId": 2,
+        "custody": "simulated",
+        "signingInput": "{\"amount\":4,\"at\":\"2027-01-02T17:21:03Z\",\"errandId\":\"Eb5fca78c\",\"kind\":\"accept\",\"owner\":\"s06\",\"scope\":[\"meet\"],\"subject\":\"f51d52c0ca42b48d5c03e7e92f0c1947e7567074d12327dc9e478ab71b7997e0\",\"typ\":\"tuntun.errand.mandate\",\"v\":2}",
+        "signature": "ciAut4uOGIqBeEHFYHPrprqpxdfOm9y9j663cQOExXo58y51W3Cm9ZWms6CDRqseTIgm6rQvRTaHhqLrNwWa4Q",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "c_eB4ynweCZh2zEZm1jRbN8lv2cryJmO6gw2aoq96XY",
+          "y": "w-f3zJ7_sLOSfFoqtLsQQh9goG_dg4RWIBhecRXGclQ"
+        },
+        "kid": "VbqicDG3NEjRdhla6fQroj2FHGdUANO4in4hEePoiyg"
+      },
+      {
+        "in": "errand.confirm",
+        "owner": "s05",
+        "scope": [
+          "spend",
+          "meet"
+        ],
+        "askId": 5,
+        "custody": "device",
+        "signingInput": "{\"amount\":19,\"at\":\"2027-01-02T17:21:03Z\",\"errandId\":\"Eb5fca78c\",\"kind\":\"confirm\",\"owner\":\"s05\",\"scope\":[\"meet\",\"spend\"],\"subject\":\"f51d52c0ca42b48d5c03e7e92f0c1947e7567074d12327dc9e478ab71b7997e0\",\"typ\":\"tuntun.errand.mandate\",\"v\":2}",
+        "signature": "HFSkeatKQbO_kZdQirjmrkSCrTGmfLGhiXTRuP3_NntEMVVbkxOaLzJlE2s56RvA8M_XQe3Bg_5Xm4Yd9NWUsw",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "OKfsOymfKHKy4MDRPdi6WFtwF8Q8GYHlNaWJbsgcS3I",
+          "y": "Sy-cJut-zlibfIwCeQF-wF7ejigkXuWaRfKqUXEP1aM"
+        },
+        "kid": ""
+      },
+      {
+        "in": "errand.receipt",
+        "owner": "s05",
+        "scope": [
+          "spend"
+        ],
+        "askId": 6,
+        "custody": "device",
+        "signingInput": "{\"amount\":19,\"at\":\"2027-01-02T17:21:06Z\",\"errandId\":\"Eb5fca78c\",\"kind\":\"receipt\",\"owner\":\"s05\",\"scope\":[\"spend\"],\"subject\":\"f51d52c0ca42b48d5c03e7e92f0c1947e7567074d12327dc9e478ab71b7997e0\",\"typ\":\"tuntun.errand.mandate\",\"v\":2}",
+        "signature": "P3v56rRf99_ZEGaPn4TgSoQhl2UWo4EkR0hJuUYUDozyjkQSnVdbhACqqbjs3I12w90Z85Md1rPNAAFvxEiiwQ",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "OKfsOymfKHKy4MDRPdi6WFtwF8Q8GYHlNaWJbsgcS3I",
+          "y": "Sy-cJut-zlibfIwCeQF-wF7ejigkXuWaRfKqUXEP1aM"
+        },
+        "kid": ""
+      }
+    ],
+    "keyEvents": {
+      "s05": [
+        {
+          "at": "2027-01-02T17:21:01Z",
+          "what": "claimed",
+          "keyId": ""
+        },
+        {
+          "at": "2027-01-02T17:21:01Z",
+          "what": "enrolled",
+          "keyId": "nZ2Lwde7obiLLVv2yE2fsli68iAv039S1wwTwNFUYiU"
+        }
+      ],
+      "s06": []
+    },
+    "signature": {
+      "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6IlZicWljREczTkVqUmRobGE2ZlFyb2oyRkhHZFVBTk80aW40aEVlUG9peWciLCJ0eXAiOiJ0dW50dW4uZXJyYW5kLnJlY2VpcHQifQ",
+      "signature": "nQkJH640IZebQI_4ebEdR8tL7YMvbtjvYsws_Psfgysij7dEVbusqFRyD0ihG_f0EDRjrmQcNB8ZZf6w9xBIDw"
+    }
+  },
+  "jwks": {
+    "keys": [
+      {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "c_eB4ynweCZh2zEZm1jRbN8lv2cryJmO6gw2aoq96XY",
+        "y": "w-f3zJ7_sLOSfFoqtLsQQh9goG_dg4RWIBhecRXGclQ",
+        "kid": "VbqicDG3NEjRdhla6fQroj2FHGdUANO4in4hEePoiyg",
+        "use": "sig",
+        "alg": "ES256"
+      }
+    ]
+  }
+}

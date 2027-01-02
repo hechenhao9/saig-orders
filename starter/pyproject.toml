@@ -1,0 +1,55 @@
+# 整个仓库共用一个 Python 环境：uv sync 一条命令装好，uv.lock 锁死版本，
+# 保证本机、评委电脑、自动检查、云服务器装到的是同一批库。
+[project]
+name = "saig-starter"
+version = "0.1.0"
+description = "比赛起手模板：每道题一个前后端分离的应用，共用 saigkit"
+requires-python = ">=3.12,<3.14"
+dependencies = ["saigkit", "cryptography>=45"]  # cryptography：#11 的授权凭证签名
+
+[dependency-groups]
+dev = ["pytest>=9.2", "hypothesis>=6.130", "ruff>=0.17", "mypy>=2.5", "httpx2>=2.18"]  # httpx2：FastAPI 的测试客户端要用
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/kit"]
+
+[tool.uv.sources]
+saigkit = { workspace = true }
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["**/node_modules", "**/dist", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RUF"]
+ignore = [
+  "RUF001", "RUF002", "RUF003",  # 中文标点是有意的
+  "B008",                        # FastAPI 的 Depends() 写在默认值里是官方写法
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/gen_deploy.py" = ["E501"]  # 内嵌的配置文件模板，按原样排版
+"orders/*/backend/tests/test_redteam.py" = ["E501"]  # 对抗样例表，一行一组更好读
+"orders/*/backend/tests/test_grounding.py" = ["E501"]
+"orders/*/backend/tests/test_bindings.py" = ["E501"]  # 成行的 JSON-RPC 请求样例
+"orders/*/tools/eval_llm.py" = ["E501"]  # 评测样例表
+
+[tool.ruff.lint.isort]
+known-first-party = ["saigkit"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+explicit_package_bases = true
+mypy_path = "packages/kit/src:scripts"
+files = ["packages/kit/src", "scripts"]   # 各题后端由 scripts/check.py 逐题检查（每题的包在各自目录下）
+
+[tool.pytest.ini_options]
+addopts = "-q -p no:cacheprovider --import-mode=importlib"
+testpaths = ["packages/kit", "orders", "scripts"]
+pythonpath = ["scripts"]

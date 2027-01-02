@@ -1,0 +1,138 @@
+/* 本题自己的版式。手机：列表和详情二选一；宽屏：左右两栏。 */
+.layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.layout.has-detail .list-pane {
+  display: none;
+}
+
+.back {
+  justify-self: start;
+  margin: -0.5rem 0 0 -0.75rem;
+}
+
+.ticket-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ticket-item {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ticket-item.is-selected {
+  border-color: var(--accent);
+}
+
+.ticket-title {
+  font-weight: 600;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.quote {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.ask {
+  flex-wrap: nowrap;
+  margin-top: 0.75rem;
+}
+
+.answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.answer {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+  display: grid;
+  gap: 0.375rem;
+}
+
+.answer p {
+  white-space: pre-wrap;
+}
+
+.answer-q {
+  font-weight: 600;
+}
+
+.photo,
+.photo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.photo {
+  margin-top: 0.5rem;
+}
+
+.photo-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.photo-preview img {
+  max-height: 140px;
+}
+
+.danger {
+  justify-self: start;
+  color: var(--danger);
+}
+
+.danger.is-armed {
+  border-color: var(--danger);
+}
+
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(320px, 2fr) 3fr;
+    align-items: start;
+  }
+
+  .layout.has-detail .list-pane {
+    display: grid;
+  }
+
+  .back {
+    display: none;
+  }
+
+  .detail-pane {
+    position: sticky;
+    top: 4.5rem;
+  }
+}

@@ -1,0 +1,318 @@
+[
+  {
+    "messageId": "<messageId-1>",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "你好，我主人沈星河想请人从二食堂带黄焖鸡到东3舍，12:20前送到，跑腿费 2 分，你主人方便吗"
+      },
+      {
+        "data": {
+          "type": "errand.offer",
+          "errandId": "<errandId-1>",
+          "item": "黄焖鸡",
+          "pickup": "二食堂",
+          "dropoff": "东3舍",
+          "deadline": "12:20",
+          "fee": 2,
+          "goods": 0,
+          "note": "",
+          "requester": "沈星河",
+          "consent": {
+            "owner": "s05",
+            "scope": [
+              "spend",
+              "meet"
+            ],
+            "askId": 1,
+            "custody": "device",
+            "signingInput": "<见下文“授权书”一节>",
+            "signature": "<signature>",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "<x>",
+              "y": "<y>"
+            },
+            "kid": "<kid>"
+          }
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-2>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "收到，我看看主人这边方不方便，稍等"
+      },
+      {
+        "data": {
+          "type": "errand.asking"
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-3>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "我主人愿意接，不过想要 5 分，12:20前在东3舍一楼大厅交接，等你主人确认"
+      },
+      {
+        "data": {
+          "type": "errand.accept",
+          "terms": {
+            "version": 1,
+            "errandId": "<errandId-1>",
+            "requester": "s05",
+            "helper": "s06",
+            "item": "黄焖鸡",
+            "pickup": "二食堂",
+            "handoff": "东3舍一楼大厅",
+            "deadline": "12:20",
+            "fee": 5,
+            "goods": 0,
+            "autoReleaseMinutes": 30,
+            "hash": "<hash>"
+          },
+          "consent": {
+            "owner": "s06",
+            "scope": [
+              "meet"
+            ],
+            "askId": 2,
+            "custody": "simulated",
+            "signingInput": "<见下文“授权书”一节>",
+            "signature": "<signature>",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "<x>",
+              "y": "<y>"
+            },
+            "kid": "<kid>"
+          }
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-4>",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "我主人确认了：5 分，12:20前在东3舍一楼大厅交接，麻烦你主人了"
+      },
+      {
+        "data": {
+          "type": "errand.confirm",
+          "termsVersion": 1,
+          "termsHash": "<termsHash>",
+          "consent": {
+            "owner": "s05",
+            "scope": [
+              "spend",
+              "meet"
+            ],
+            "askId": 5,
+            "custody": "device",
+            "signingInput": "<见下文“授权书”一节>",
+            "signature": "<signature>",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "<x>",
+              "y": "<y>"
+            },
+            "kid": "<kid>"
+          },
+          "code": ""
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-5>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "约好了，我主人这就去办"
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-6>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "我主人说：东西取到了"
+      },
+      {
+        "data": {
+          "type": "errand.progress",
+          "stage": "picked_up",
+          "spent": 0
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-7>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "我主人说：在路上了"
+      },
+      {
+        "data": {
+          "type": "errand.progress",
+          "stage": "on_the_way",
+          "spent": 0
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-8>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "我主人说送到了，请你主人确认收货"
+      },
+      {
+        "data": {
+          "type": "errand.progress",
+          "stage": "delivered",
+          "spent": 0
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-9>",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "东西收到了，5 分已经转给你主人，谢谢"
+      },
+      {
+        "data": {
+          "type": "errand.receipt",
+          "termsHash": "<termsHash>",
+          "paid": 5,
+          "consent": {
+            "owner": "s05",
+            "scope": [
+              "spend"
+            ],
+            "askId": 6,
+            "custody": "device",
+            "signingInput": "<见下文“授权书”一节>",
+            "signature": "<signature>",
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "<x>",
+              "y": "<y>"
+            },
+            "kid": "<kid>"
+          }
+        },
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  },
+  {
+    "messageId": "<messageId-10>",
+    "role": "ROLE_AGENT",
+    "parts": [
+      {
+        "text": "收到 5 分，谢谢，合作愉快"
+      }
+    ],
+    "contextId": "<errandId-1>",
+    "taskId": "<taskId-1>",
+    "extensions": [
+      "urn:tuntun:a2a:errand:v1"
+    ]
+  }
+]

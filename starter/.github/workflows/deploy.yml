@@ -1,0 +1,79 @@
+# 自动检查（ci）在 main 上通过后，自动上线到云服务器；没通过的代码不会上线。
+# 上线后做冒烟检查，不通过就自动退回上一个版本。
+#
+# 镜像在 GitHub 上构建好，打包传到服务器再加载，服务器不需要访问任何镜像仓库
+# （国内服务器拉 Docker Hub 经常失败，这样绕开）。
+#
+# 启用前在仓库 Settings → Secrets and variables → Actions 里配置：
+#   Variables:  DEPLOY_ENABLED = true
+#               SITE_URL（可选，配了域名时填 https://域名；不填就用 http://服务器地址）
+#   Secrets:    DEPLOY_HOST（服务器地址）  DEPLOY_USER（登录用户）  DEPLOY_SSH_KEY（私钥全文）
+# 服务器先跑一次 deploy/server-setup.sh。
+# GitHub 用不了的时候的备用办法见 docs/赛前清单.md 的“备用上线”。
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+      SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: 安装脚本依赖
+        run: |
+          pip install "uv>=0.11,<0.12"
+          uv sync --frozen
+
+      - name: 部署文件必须是最新的
+        run: uv run python scripts/gen_deploy.py --check
+
+      - name: 构建并打包镜像
+        run: |
+          docker build -f deploy/Dockerfile -t saig-app:latest .
+          docker pull caddy:2-alpine
+          docker save saig-app:latest caddy:2-alpine | gzip > bundle.tar.gz
+
+      - name: 配置 SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/id_deploy\n  ServerAliveInterval 30\n' > ~/.ssh/config
+
+      - name: 上传并切换
+        run: |
+          rsync -az --delete --exclude Dockerfile --exclude server-setup.sh deploy/ "$TARGET:/opt/saig/incoming/deploy/"
+          rsync -az bundle.tar.gz deploy/release.sh "$TARGET:/opt/saig/incoming/"
+          ssh "$TARGET" 'bash /opt/saig/incoming/release.sh up'
+
+      - name: 冒烟检查
+        id: smoke
+        run: |
+          sleep 5
+          uv run python scripts/smoke.py "${SITE_URL:-http://$HOST}"
+
+      - name: 冒烟没过，退回上一个版本
+        if: failure() && steps.smoke.conclusion == 'failure'
+        run: ssh "$TARGET" 'bash /opt/saig/release.sh rollback'

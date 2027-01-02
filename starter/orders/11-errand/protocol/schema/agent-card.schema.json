@@ -1,0 +1,298 @@
+{
+  "$defs": {
+    "AgentCapabilities": {
+      "properties": {
+        "streaming": {
+          "default": true,
+          "title": "Streaming",
+          "type": "boolean"
+        },
+        "pushNotifications": {
+          "default": false,
+          "title": "Pushnotifications",
+          "type": "boolean"
+        },
+        "extensions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AgentExtension"
+          },
+          "title": "Extensions",
+          "type": "array"
+        }
+      },
+      "title": "AgentCapabilities",
+      "type": "object"
+    },
+    "AgentExtension": {
+      "properties": {
+        "uri": {
+          "title": "Uri",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Params"
+        }
+      },
+      "required": [
+        "uri",
+        "description"
+      ],
+      "title": "AgentExtension",
+      "type": "object"
+    },
+    "AgentInterface": {
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "protocolBinding": {
+          "default": "HTTP+JSON",
+          "title": "Protocolbinding",
+          "type": "string"
+        },
+        "tenant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tenant"
+        },
+        "protocolVersion": {
+          "default": "1.0",
+          "title": "Protocolversion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "AgentInterface",
+      "type": "object"
+    },
+    "AgentProvider": {
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "organization": {
+          "title": "Organization",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "organization"
+      ],
+      "title": "AgentProvider",
+      "type": "object"
+    },
+    "AgentSkill": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "examples": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Examples",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "tags"
+      ],
+      "title": "AgentSkill",
+      "type": "object"
+    },
+    "HTTPAuthSecurityScheme": {
+      "properties": {
+        "scheme": {
+          "default": "Bearer",
+          "title": "Scheme",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "title": "HTTPAuthSecurityScheme",
+      "type": "object"
+    },
+    "SecurityScheme": {
+      "properties": {
+        "httpAuthSecurityScheme": {
+          "$ref": "#/$defs/HTTPAuthSecurityScheme"
+        }
+      },
+      "required": [
+        "httpAuthSecurityScheme"
+      ],
+      "title": "SecurityScheme",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "supportedInterfaces": {
+      "items": {
+        "$ref": "#/$defs/AgentInterface"
+      },
+      "title": "Supportedinterfaces",
+      "type": "array"
+    },
+    "provider": {
+      "$ref": "#/$defs/AgentProvider"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "documentationUrl": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Documentationurl"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/AgentCapabilities"
+    },
+    "securitySchemes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SecurityScheme"
+      },
+      "default": {},
+      "title": "Securityschemes",
+      "type": "object"
+    },
+    "securityRequirements": {
+      "default": [],
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Securityrequirements",
+      "type": "array"
+    },
+    "defaultInputModes": {
+      "default": [
+        "application/json",
+        "text/plain"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "title": "Defaultinputmodes",
+      "type": "array"
+    },
+    "defaultOutputModes": {
+      "default": [
+        "application/json",
+        "text/plain"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "title": "Defaultoutputmodes",
+      "type": "array"
+    },
+    "skills": {
+      "items": {
+        "$ref": "#/$defs/AgentSkill"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "signatures": {
+      "anyOf": [
+        {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signatures"
+    }
+  },
+  "required": [
+    "name",
+    "description",
+    "supportedInterfaces",
+    "provider",
+    "version",
+    "capabilities",
+    "skills"
+  ],
+  "title": "AgentCard",
+  "type": "object"
+}

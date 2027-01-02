@@ -1,0 +1,107 @@
+{
+  "套件": {
+    "仓库": "https://github.com/a2aproject/a2a-tck.git",
+    "版本": "5e6f37c2d38eb3d7684686243c34d365c83df49b",
+    "规范": "v1.0.1（3303592588e3）"
+  },
+  "测的调法": [
+    "http_json",
+    "jsonrpc"
+  ],
+  "各调法": {
+    "agent_card": {
+      "total": 11,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 2
+    },
+    "jsonrpc": {
+      "total": 97,
+      "passed": 82,
+      "failed": 0,
+      "skipped": 15
+    },
+    "http_json": {
+      "total": 93,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 14
+    }
+  },
+  "按要求统计": {
+    "NOT TESTED": 18,
+    "MANUAL": 9,
+    "SKIPPED": 24,
+    "PASS": 82
+  },
+  "没通过的要求": {},
+  "没测的要求": {
+    "NOT TESTED": [
+      "AUTH-INTASK-001",
+      "AUTH-INTASK-002",
+      "AUTH-INTASK-003",
+      "AUTH-INTASK-004",
+      "AUTH-INTASK-005",
+      "AUTH-INTASK-006",
+      "AUTH-SCOPE-001",
+      "AUTH-SCOPE-002",
+      "AUTH-SCOPE-003",
+      "AUTH-SERVER-002",
+      "BIND-EQUIV-001",
+      "BIND-EQUIV-002",
+      "BIND-EQUIV-003",
+      "BIND-EQUIV-004",
+      "GRPC-SVC-003",
+      "VER-CLIENT-001",
+      "VER-CLIENT-002",
+      "VER-SERVER-001"
+    ],
+    "MANUAL": [
+      "AUTH-SERVER-001",
+      "AUTH-TLS-001",
+      "AUTH-TLS-002",
+      "BIND-CUSTOM-002",
+      "CARD-CLIENT-001",
+      "CARD-SIGN-001",
+      "CARD-SIGN-002",
+      "CARD-SIGN-003",
+      "CARD-SIGN-004"
+    ],
+    "SKIPPED": [
+      "BIND-CUSTOM-001",
+      "CARD-CACHE-003",
+      "CARD-EXT-001",
+      "CARD-EXT-002",
+      "CORE-CAP-002",
+      "CORE-CAP-004",
+      "CORE-HIST-005",
+      "CORE-HIST-006",
+      "GRPC-ERR-001",
+      "GRPC-ERR-002",
+      "GRPC-ERR-003",
+      "GRPC-META-001",
+      "GRPC-SVC-001",
+      "GRPC-SVC-002",
+      "PUSH-CREATE-001",
+      "PUSH-CREATE-002",
+      "PUSH-DEL-001",
+      "PUSH-DEL-002",
+      "PUSH-DELIVER-001",
+      "PUSH-DELIVER-002",
+      "PUSH-DELIVER-003",
+      "PUSH-GET-001",
+      "PUSH-GET-002",
+      "PUSH-LIST-001"
+    ]
+  },
+  "套件给的总分": "82.0%",
+  "总分说明": "总分把没做的 gRPC 调法和声明不支持的能力也算进分母，所以不是 100%",
+  "时间": "2027-01-02T17:49:41.266875+00:00",
+  "口径": "三种数法，数的不是同一样东西，不要相加或混用：“测试函数”是套件里 pytest 测试函数的个数（含没做的 gRPC 那一批，全部跳过）；“各调法”是套件自己按调法给的小结（同一条要求在两种调法下各算一次）；“按要求统计”是规范里的要求条目，一条要求只算一次。",
+  "测试函数": {
+    "passed": 152,
+    "failed": 0,
+    "skipped": 111,
+    "total": 263
+  }
+}

@@ -1,0 +1,19 @@
+# 由 scripts/gen_deploy.py 生成，不要手改。
+:80 {
+	encode gzip
+	request_body {
+		max_size 20MB
+	}
+
+	redir /11-errand /11-errand/
+	handle_path /11-errand/* {
+		reverse_proxy o11-errand:8111 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}

@@ -1,0 +1,7 @@
+# 一道题的基本信息。新题用 scripts/new_order.py 生成，不要手抄。
+number = "00"
+title = "工单助手（模板示例）"
+mentor = "T00 示例导师席"
+grade = "B"          # S / A / B / C，分值见根目录 competition.toml
+port = 8100          # 本机和容器里的端口，每题不同
+smoke_path = "api/tickets"   # 上线冒烟时额外访问的业务接口：表结构对不上会在这里暴露
