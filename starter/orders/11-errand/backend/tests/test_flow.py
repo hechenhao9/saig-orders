@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
+from order11.engine import Engine
 from order11.testing import LUNCH, ScriptedLLM
 
 ME = "s05"  # 沈星河，东3舍
@@ -118,3 +120,33 @@ def test_not_an_errand(client: TestClient, llm: ScriptedLLM) -> None:
     llm.cards.append({"is_errand": False})
     response = client.post(f"/api/students/{ME}/errands", json={"text": "今天天气怎么样"})
     assert response.status_code == 422
+
+
+def test_simulated_owner_yields_once_to_a_human_who_is_still_reading(
+    client: TestClient, llm: ScriptedLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同一单里有在线真人还没回答时，模拟主人先让一让；让过一次就照常回答。"""
+    rt = client.app.state.runtime  # type: ignore[attr-defined]
+    rt.attended.add("s01")  # 林小满也是真人，正看着卡片
+    scheduled: list[tuple[int, bool]] = []
+    monkeypatch.setattr(rt, "_simulate", lambda ask_id, patient: scheduled.append((ask_id, patient)))
+    monkeypatch.setattr(
+        rt,
+        "_engine",
+        lambda session: Engine(session, is_online=rt.is_online, clock=rt.clock, defer_simulated=True),
+    )
+
+    errand = say(client, llm)
+    approve(client, open_ask(client, ME, "confirm_card"))
+    assert open_ask(client, "s01", "accept_offer")
+    assert scheduled, "模拟主人应该先“想一会儿”"
+    assert all(patient for _, patient in scheduled)
+
+    first = scheduled[0][0]
+    scheduled.clear()
+    rt.run(lambda engine: engine.simulate(first, patient=True))
+    assert scheduled == [(first, False)], "真人还没回答，模拟主人应该让一次"
+    assert client.get(f"/api/errands/{errand['id']}").json()["status"] == "dispatching"
+
+    rt.run(lambda engine: engine.simulate(first, patient=False))
+    assert client.get(f"/api/asks/{first}").json()["answered_by"] == "simulated"

@@ -1,58 +1,99 @@
-# 拆题卡片 + 验收记分卡。先填完这张再写代码；每一栏的写法见 orders/00-starter/acceptance.toml。
+# 拆题卡片 + 验收记分卡。每一栏的写法见 orders/00-starter/acceptance.toml。
 # 原则：评分点就是演示脚本；先想红线，再想功能。
 
-red_lines = []      # 碰了就是 0 分的事 → 我们怎么保证不碰
-llm_role = ""       # 大模型在这题里做什么
-judge_route = []    # 评委三分钟路线，一步一句
+red_lines = [
+  "不得使用真实学生信息 → 24 位同学全部是 world.py 里虚构的，没有学号、电话、照片；互助单的物品、备注里出现联系方式或 5 位以上数字会被拒收；交接点只到楼栋大厅",
+  "不得接真实支付 → 只有虚拟积分，每人 100 分；代码里没有任何支付接口",
+  "单笔跑腿费不超过 50 → 协议结构里写死上限（errand.py 的 Fee），超过的消息在进入引擎之前就被拒绝；对抗测试覆盖 51、1000、负数、小数、字符串",
+]
 
-# 通用要求：没做到就写 false 并说明。
+llm_role = "听懂主人的一句口语，整理成任务卡；按每只豚豚的性格把要说的话说得像人。钱、时间、地点、接不接、要不要问主人都由代码决定，大模型改不了。"
+
+judge_route = [
+  "打开首页，点“三台手机同屏看全过程”。左边是发单的沈星河，右边两位是离得最近的同学",
+  "在左边手机点“填个例子”再点“交给豚豚”：一句话变成任务卡；勾选花钱和见面、点确认（手机本机签名）后，豚豚才去问人",
+  "右边两台手机几秒内跳出请求：对方豚豚先按主人的规矩筛过，再来问主人。在其中一台上勾选并点“我接”，或者改个价还价（不点的话，第三位模拟主人会接）",
+  "回到左边确认约定；右边点“东西取到了、在路上了、送到了”，左边实时看到；左边确认收货，积分到对方账上",
+  "在完成回执上点“在本机验证四次主人点头”，四份签名在浏览器里验证通过；再点“看豚豚之间的原始消息”看 A2A 原文",
+  "点“全校看板”，看账目是否对得上、授权书是谁签的；另开终端运行 tools/external_agent.py，一只外部豚豚照文档完成一单",
+]
+
 [[rules]]
 name = "手机适配"
-met = false
-evidence = ""
+met = true
+evidence = "手机页是主界面，按钮不小于 44 像素，可语音输入；iPhone 13 尺寸下自动走完整单并截图检查过"
 
 [[rules]]
 name = "明暗主题"
-met = false
-evidence = ""
+met = true
+evidence = "右上角切换，默认跟随系统；地图、气泡、二维码在深色下单独处理"
 
 [[rules]]
 name = "前后端分离"
-met = false
-evidence = ""
+met = true
+evidence = "frontend/ 只调 api/ 和 a2a/ 接口；后端另有一套给外部豚豚用的 A2A 标准接口"
 
 [[rules]]
 name = "数据库持久化"
-met = false
-evidence = ""
+met = true
+evidence = "SQLite，data/11-errand.db；同学、互助单、每条 A2A 消息原文、每次主人点头和授权书、积分流水都入库"
 
 [[rules]]
 name = "大模型为主路径并标注来源"
-met = false
-evidence = ""
+met = true
+evidence = "一句话整理任务卡、豚豚说的每句话都走大模型，下方标模型名和耗时；被防线弃用的那句标“非 AI”并写明原因"
 
 [[rules]]
 name = "公网网址"
 met = false
-evidence = ""
+evidence = "还没有服务器（赛前两个月再买）"
 
 [[rules]]
 name = "演示视频"
 met = false
-evidence = ""
+evidence = "脚本写好了（video.mjs），等产品定稿、配音声音确定后录"
 
+[[criteria]]
+text = "一句话到完成一单全流程跑通"
+points = 35
+evidence = "左边说一句话，依次出现任务卡、问了哪三位和理由、对方的回复、约定、三步进度、放款和完成回执；全校看板上“账平”"
+demo = "三机同屏页照三分钟路线点；只有一台手机时，打开“直接当沈星河”点“评委体验”的开始，一键走完；或者三个人各拿一台手机扫码"
+status = "self_tested"
+expect = 30
+gap = "只在本容器里用替身模型和本地小模型跑通，没在选手电脑上用比赛方模型跑过"
 
-# 验收标准：text 抄手册原文，分值加起来应为 100。
-# [[criteria]]
-# text = ""
-# points = 25
-# evidence = ""      # 导师能当场核对的证据：看到什么就算做到了
-# demo = ""          # 当面怎么演示：点哪里、看到什么
-# status = "todo"    # todo / self_tested / user_pc / mentor_seen
-# proof = ""         # status 是 user_pc 或 mentor_seen 时必填：什么时候、谁、看到了什么
-# expect = 0
-# gap = ""
+[[criteria]]
+text = "每一步花钱、见面都经主人确认"
+points = 20
+evidence = "花钱和见面是两个默认不勾的勾选框；不勾点不了同意；同意时手机本机签名，完成回执上四份授权书可在浏览器里验证"
+demo = "故意不勾直接点同意；再勾上同意；最后在回执上点“在本机验证”。也可运行 tools/verify_receipt.py 离线验证"
+status = "self_tested"
+expect = 18
+gap = "本机签名需要 https 或 localhost；局域网 http 地址下会退回服务器代签（页面如实标注），现场要用线上地址演示"
 
-# [[mentor_notes]]
-# at = ""
-# text = ""
+[[criteria]]
+text = "消息格式文档清楚、别人能照着接"
+points = 20
+evidence = "protocol/README.md、JSON Schema、一单真实消息记录都由代码生成；外部脚本不依赖本项目代码完成一单并离线验证回执"
+demo = "运行 uv run python orders/11-errand/tools/external_agent.py http://127.0.0.1:8111，看它登记、发单、确认、收货"
+status = "self_tested"
+expect = 17
+gap = "没有跑官方一致性测试套件（a2a-tck）；外部豚豚目前只能当发起方，不能当接单方"
+
+[[criteria]]
+text = "对话自然、主人随时看得到进度"
+points = 15
+evidence = "三种性格的豚豚说话不同；每条消息先出现“正在组织语言”再变成正文；进度条和三台手机实时同步"
+demo = "看同一单里不同同学的豚豚怎么说话；右边点进度，左边立刻变化"
+status = "self_tested"
+expect = 10
+gap = "说话自然不自然取决于比赛方的模型，没在真模型上看过；本地 3B 小模型的实测见 docs/"
+
+[[criteria]]
+text = "说明完整"
+points = 10
+evidence = "README、协议文档、实测数字和复跑命令、演示视频"
+demo = "打开 README"
+status = "self_tested"
+expect = 7
+gap = "视频没录；截图没放"

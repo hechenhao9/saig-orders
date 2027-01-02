@@ -46,6 +46,7 @@ async function read<T>(resp: Response): Promise<T> {
 export const api = {
   get: async <T>(path: string, signal?: AbortSignal): Promise<T> => read<T>(await send(path, "GET", undefined, signal)),
   post: async <T>(path: string, body: unknown): Promise<T> => read<T>(await send(path, "POST", body)),
+  put: async <T>(path: string, body: unknown): Promise<T> => read<T>(await send(path, "PUT", body)),
   patch: async <T>(path: string, body: unknown): Promise<T> => read<T>(await send(path, "PATCH", body)),
   delete: async (path: string): Promise<void> => read<void>(await send(path, "DELETE")),
   /** 上传文件：`form.append("photo", file)`，其它字段照常 append。 */

@@ -33,6 +33,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/gen_deploy.py" = ["E501"]  # 内嵌的配置文件模板，按原样排版
+"orders/*/backend/tests/test_redteam.py" = ["E501"]  # 对抗样例表，一行一组更好读
+"orders/*/backend/tests/test_grounding.py" = ["E501"]
+"orders/*/tools/eval_llm.py" = ["E501"]  # 评测样例表
 
 [tool.ruff.lint.isort]
 known-first-party = ["saigkit"]

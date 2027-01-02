@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
+from types import ModuleType
 
 from saigkit.llm import LLM, LLMResult, Message, Provenance, TextStream
 
@@ -39,3 +42,14 @@ LUNCH = {
     "deadline": "12:30",
     "fee": 3,
 }
+
+
+def load_tool(name: str) -> ModuleType:
+    """按文件路径加载 tools/ 里的独立脚本（它们故意不是本包的一部分）。"""
+    path = Path(__file__).resolve().parents[2] / "tools" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module

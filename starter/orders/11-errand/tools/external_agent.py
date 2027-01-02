@@ -123,8 +123,12 @@ def run(http: httpx.Client, say: Any = print, wait: float = 1.0) -> dict[str, An
 
     tenant, task, terms = accepted
     say(f"对方提出约定：{terms['fee']} 分，{terms['deadline']} 前，指纹 {terms['hash']}")
-    confirm = {"type": "errand.confirm", "termsVersion": terms["version"], "termsHash": terms["hash"],
-               "consent": owner.consent(me["agent"], ["spend", "meet"], terms["fee"], terms["hash"])}  # fmt: skip
+    confirm = {
+        "type": "errand.confirm",
+        "termsVersion": terms["version"],
+        "termsHash": terms["hash"],
+        "consent": owner.consent(me["agent"], ["spend", "meet"], terms["fee"], terms["hash"]),
+    }
     send = f"/a2a/{tenant}/message:send"
     task = http.post(send, json=_message("我主人确认了", confirm, task["id"]), headers=auth).json()["task"]
 

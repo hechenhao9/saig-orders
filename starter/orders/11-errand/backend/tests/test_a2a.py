@@ -2,29 +2,15 @@
 
 from __future__ import annotations
 
-import importlib.util
 import uuid
-from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from order11.testing import load_tool
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools"
-
-
-def _load(name: str) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, TOOLS / f"{name}.py")
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-external = _load("external_agent")
-verifier = _load("verify_receipt")
+external = load_tool("external_agent")
+verifier = load_tool("verify_receipt")
 
 
 def test_third_party_completes_an_errand_and_receipt_verifies_offline(client: TestClient) -> None:

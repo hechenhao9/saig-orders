@@ -70,10 +70,13 @@ class Runtime:
         with self.factory() as session:
             return fn(Engine(session, is_online=self.is_online, clock=self.clock))
 
+    def _engine(self, session: Session) -> Engine:
+        return Engine(session, is_online=self.is_online, clock=self.clock, defer_simulated=not self.inline)
+
     def run[T](self, fn: Callable[[Engine], T]) -> T:
         """做一次改动：成功就提交并处理后续；出错全部回滚，什么都不留下。"""
         with self.lock, self.factory() as session:
-            engine = Engine(session, is_online=self.is_online, clock=self.clock)
+            engine = self._engine(session)
             try:
                 result = fn(engine)
                 session.commit()
@@ -88,6 +91,10 @@ class Runtime:
             self.bus.publish(topic, event)
         for kind, row_id in engine.unphrased:
             self._later(0, self._phrase, kind, row_id)
+        for ask_id in engine.think:
+            self._later(self.pace * 1.5, self._simulate, ask_id, True)
+        for ask_id in engine.yielded:
+            self._later(self.pace * 6, self._simulate, ask_id, False)
         for errand_id in engine.legwork:
             self._later(self.pace, self._walk, errand_id)
         if not self.inline:
@@ -137,6 +144,9 @@ class Runtime:
             )
         for row_id in ids:
             self._phrase("message", row_id)
+
+    def _simulate(self, ask_id: int, patient: bool) -> None:
+        self.run(lambda engine: engine.simulate(ask_id, patient=patient))
 
     def _expire(self, ask_id: int) -> None:
         self.run(lambda engine: engine.expire(ask_id))

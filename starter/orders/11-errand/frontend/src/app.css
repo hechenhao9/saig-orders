@@ -1,138 +1,524 @@
-/* 本题自己的版式。手机：列表和详情二选一；宽屏：左右两栏。 */
-.layout {
-  display: grid;
-  gap: 1rem;
+/* 这道题自己的样式。颜色、圆角、间距都用 @saig/ui 里的变量，明暗两套自动跟着变。 */
+
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
 }
 
-.layout.has-detail .list-pane {
+.small {
+  font-size: 0.82rem;
+}
+
+.embed .topbar {
   display: none;
 }
 
-.back {
-  justify-self: start;
-  margin: -0.5rem 0 0 -0.75rem;
+.embed .page {
+  padding: 0.5rem;
 }
 
-.ticket-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
+/* 手机页 */
+.phone {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.me-name {
+  font-size: 1.15rem;
+}
+
+.points {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.dot {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--surface);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.composer textarea {
+  resize: vertical;
+}
+
+.composer .row,
+.ask-actions,
+.entry {
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 0.5rem;
 }
 
-.ticket-item {
-  display: grid;
-  gap: 0.375rem;
+.btn.is-live {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* 待办：豚豚等主人拿主意 */
+.ask {
+  border-left: 4px solid var(--accent);
+}
+
+.ask-prompt {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.consent {
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--accent);
+}
+
+.fee-row,
+.rules .row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.fee-input {
+  width: 5.5rem;
+}
+
+.star {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--warn);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.stars {
+  justify-content: flex-start;
+}
+
+/* 互助单 */
+.errand-head {
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.errand-head p {
+  margin: 0.2rem 0 0;
+}
+
+.errand.is-closed {
+  opacity: 0.8;
+}
+
+.pill-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.steps {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  flex: 1;
+  padding-top: 0.5rem;
+  border-top: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.steps li.done {
+  border-color: var(--ok);
+  color: var(--text);
+}
+
+.steps li.now {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.thread {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.thread.is-chosen {
+  border-color: var(--ok);
+}
+
+.thread-head {
+  gap: 0.5rem;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2);
+}
+
+.bubble.own {
+  align-self: flex-end;
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.bubble p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.bubble-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem !important;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.wire {
+  overflow-x: auto;
+  max-height: 16rem;
+  margin: 0.4rem 0 0;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.typing {
+  display: inline-block;
+  width: 2rem;
+  height: 0.6rem;
+  background: radial-gradient(circle, var(--muted) 35%, transparent 36%) 0 50% / 0.66rem 0.6rem repeat-x;
+  animation: typing 1s steps(3) infinite;
+}
+
+@keyframes typing {
+  from {
+    clip-path: inset(0 66% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing {
+    animation: none;
+  }
+}
+
+.errand-foot {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.receipt {
+  padding: 0.75rem;
+  border: 1px dashed var(--ok);
+  border-radius: var(--radius);
+}
+
+.receipt .row {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.checks .good {
+  color: var(--ok);
+}
+
+.checks .bad {
+  color: var(--danger);
+}
+
+.ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger li {
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.plus {
+  color: var(--ok);
+}
+
+.minus {
+  color: var(--danger);
+}
+
+/* 校园示意图 */
+.map {
   width: 100%;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.map text {
+  fill: var(--muted);
+  font-size: 22px;
+  text-anchor: middle;
+}
+
+.map .map-mark {
+  fill: var(--accent-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.map-spot circle {
+  fill: var(--accent);
+}
+
+.map-dorm circle {
+  fill: var(--border);
+  stroke: var(--muted);
+}
+
+.map-line {
+  fill: none;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.map-ask {
+  stroke: var(--muted);
+  stroke-dasharray: 8 8;
+}
+
+.map-no {
+  stroke: var(--border);
+  stroke-dasharray: 2 10;
+}
+
+.map-yes,
+.map-go {
+  stroke: var(--ok);
+}
+
+/* 入口 */
+.join {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.qr {
+  flex: none;
+  width: 148px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #fff; /* 二维码必须白底黑码，深色模式也一样 */
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 64px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.person:hover,
+.person:focus-visible {
+  border-color: var(--accent);
+}
+
+/* 三机同屏 */
+.desk {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.device {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.device iframe {
+  width: 100%;
+  height: 78dvh;
+  border: 6px solid var(--text);
+  border-radius: 22px;
+  background: var(--bg);
+}
+
+/* 看板 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stat strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.errand-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.errand-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.ticket-item.is-selected {
-  border-color: var(--accent);
-}
-
-.ticket-title {
-  font-weight: 600;
-}
-
-.steps {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-.quote {
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--border);
-  color: var(--muted);
-}
-
-.segmented {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-}
-
-.ask {
-  flex-wrap: nowrap;
-  margin-top: 0.75rem;
-}
-
-.answers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.answer {
-  padding: 0.75rem;
-  border-radius: 8px;
+.errand-row.on {
   background: var(--surface-2);
-  display: grid;
-  gap: 0.375rem;
 }
 
-.answer p {
-  white-space: pre-wrap;
-}
-
-.answer-q {
-  font-weight: 600;
-}
-
-.photo,
-.photo-preview img {
-  display: block;
-  max-width: 100%;
-  max-height: 320px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-}
-
-.photo {
-  margin-top: 0.5rem;
-}
-
-.photo-preview {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.photo-preview img {
-  max-height: 140px;
-}
-
-.danger {
-  justify-self: start;
-  color: var(--danger);
-}
-
-.danger.is-armed {
-  border-color: var(--danger);
-}
-
-@media (min-width: 860px) {
-  .layout {
-    grid-template-columns: minmax(320px, 2fr) 3fr;
-    align-items: start;
+@media (max-width: 900px) {
+  .desk,
+  .board-cols {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .layout.has-detail .list-pane {
-    display: grid;
+  .device iframe {
+    height: 70dvh;
   }
 
-  .back {
-    display: none;
+  .join {
+    flex-direction: column;
+    align-items: flex-start;
   }
+}
 
-  .detail-pane {
-    position: sticky;
-    top: 4.5rem;
-  }
+.others summary {
+  min-height: 44px;
+  color: var(--muted);
+  line-height: 44px;
+  cursor: pointer;
 }

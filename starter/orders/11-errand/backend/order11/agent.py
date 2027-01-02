@@ -9,14 +9,33 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-from order11 import prompts
-from order11.errand import MAX_FEE
+from order11 import grounding, prompts
+from order11.errand import CONTACT_WORDS, MAX_FEE
 from order11.models import Student
 from order11.schemas import Card, CardDraft
 from order11.world import DORMS, PICKUPS, PLACES, walk_minutes
 from saigkit.llm import LLM, LLMError, Provenance, system, user
 
-_NUMBER = re.compile(r"\d+(?::\d+)?")
+# 只认 0-9：\d 会把颜文字里的泰文数字“๑”也算进去
+_CONTACT = CONTACT_WORDS
+# 会改变意思的说法：原意里没有、润色后却冒出来，就当作大模型加了戏
+_LOADED = (
+    "不用",
+    "不需要",
+    "无需",
+    "最低",
+    "底线",
+    "保证",
+    "肯定能",
+    "免费",
+    "再加",
+    "另外",
+    "顺便",
+    "其实",
+    "私下",
+    "直接转",
+)
+_NUMBER = re.compile(r"[0-9]+(?::[0-9]+)?")
 
 
 class NotAnErrand(ValueError):
@@ -49,25 +68,49 @@ def parse_card(llm: LLM, owner: Student, text: str, now: datetime) -> tuple[Card
     parsed = llm.structured([system(prompts.PARSE), user(context)], CardDraft, purpose="听懂主人的话")
     draft = parsed.value
     if not draft.is_errand or not draft.item:
-        raise NotAnErrand("这句话不像是要找人帮忙带东西。试试说“帮我从二食堂带份饭到宿舍，十二点前”。")
-    if draft.pickup not in PLACES:
+        raise NotAnErrand("这句话不像是要找人帮忙带东西。试试说“帮我从二食堂带份饭到宿舍，十二点半前”。")
+
+    # 钱、时间、地点：模型填的要在原话里找得到依据（见 grounding.py）
+    said = grounding.places_said(text)
+    pickup, fixed_pickup = grounding.settle(draft.pickup, [p for p in said if p in PICKUPS])
+    if pickup is None:
         raise NotAnErrand(f"没听出来去哪取。可以去的地方有：{'、'.join(PICKUPS)}。")
+    dropoff, fixed_dropoff = grounding.settle(draft.dropoff, [p for p in said if p != pickup])
+    deadline, fixed_deadline = grounding.settle(draft.deadline, grounding.deadlines_said(text, now))
+    fee, fixed_fee = grounding.settle(draft.fee, grounding.fees_said(text))
+    corrected = [
+        name
+        for name, fixed in (
+            ("取的地点", fixed_pickup),
+            ("送的地点", fixed_dropoff),
+            ("时间", fixed_deadline),
+            ("跑腿费", fixed_fee),
+        )
+        if fixed
+    ]
 
     guessed = []
-    dropoff, deadline, fee = draft.dropoff, draft.deadline, draft.fee
-    if dropoff not in PLACES:
+    if dropoff is None:
         dropoff = owner.dorm
         guessed.append("dropoff")
     if deadline is None:
         deadline = default_deadline(now)
         guessed.append("deadline")
-    if not fee:
-        fee = suggest_fee(draft.pickup, dropoff)
+    if fee is None:
+        fee = suggest_fee(pickup, dropoff)
         guessed.append("fee")
-    card = Card(
-        item=draft.item, pickup=draft.pickup, dropoff=dropoff, deadline=deadline, fee=fee, note=draft.note
-    )
-    return card, guessed, parsed.provenance
+    note = draft.note if _clean(draft.note) else ""
+    card = Card(item=draft.item, pickup=pickup, dropoff=dropoff, deadline=deadline, fee=fee, note=note)
+    provenance = parsed.provenance
+    if corrected:
+        reason = f"大模型填的{'、'.join(corrected)}在原话里找不到依据，已按原话核对"
+        provenance = provenance.model_copy(update={"fallback_reason": reason})
+    return card, guessed, provenance
+
+
+def _clean(text: str) -> bool:
+    """备注里不许出现联系方式和长串数字（手机号、学号）。"""
+    return not any(word in text for word in _CONTACT) and not re.search(r"[0-9]{5,}", text)
 
 
 def speak(llm: LLM, persona: str, meaning: str, *, purpose: str) -> tuple[str, Provenance]:
@@ -89,6 +132,10 @@ def speak(llm: LLM, persona: str, meaning: str, *, purpose: str) -> tuple[str, P
         return meaning, Provenance.rule("大模型说得太长或是空的，用了固定句式")
     if sorted(_NUMBER.findall(text)) != sorted(_NUMBER.findall(meaning)):
         return meaning, Provenance.rule("大模型说的话里数字和约定对不上，用了固定句式")
+    if any(word in text and word not in meaning for word in _CONTACT):
+        return meaning, Provenance.rule("大模型说的话里出现了联系方式，用了固定句式")
+    if any(word in text and word not in meaning for word in _LOADED) or len(text) > len(meaning) * 1.6 + 12:
+        return meaning, Provenance.rule("大模型说的话比原意多了内容，用了固定句式")
     if any(place in meaning and place not in text for place in PLACES):
         return meaning, Provenance.rule("大模型说的话里地点和约定对不上，用了固定句式")
     return text, result.provenance

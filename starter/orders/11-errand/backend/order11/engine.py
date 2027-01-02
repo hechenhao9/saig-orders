@@ -19,7 +19,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
@@ -77,6 +77,9 @@ class Engine:
     unphrased: list[tuple[str, int]] = field(default_factory=list)  # 等着润色的话：("message"|"ask", 编号)
     legwork: list[str] = field(default_factory=list)  # 成交了、接单人是模拟主人的单：后台替他走完进度
     outbound: list[str] = field(default_factory=list)  # 要发给外部豚豚的任务（它们在别人的服务器上）
+    think: list[int] = field(default_factory=list)  # 模拟主人要“想一会儿”再回答的待办
+    yielded: list[int] = field(default_factory=list)  # 模拟主人先让一让真人、晚点再回答的待办
+    defer_simulated: bool = False  # True：模拟主人过几秒再回答（真实运行）；False：当场回答（测试、仿真）
     _fanning_out: bool = False
 
     # ── 小工具 ────────────────────────────────────────────────────────────
@@ -151,8 +154,34 @@ class Engine:
         if self.is_online(student.id):
             self.timeouts.append(row.id)
         elif simulate and not student.external:
-            self.answer(row.id, _simulated_answer(row, student, self.now()), by="simulated")
+            if self.defer_simulated:
+                self.think.append(row.id)
+            else:
+                self.simulate(row.id)
         return row
+
+    def simulate(self, ask_id: int, *, patient: bool = True) -> None:
+        """模拟主人回答一条待办。等他“想”的这几秒里待办已经作废，或者真人上线接手了，就不替他答。
+
+        同一单里还有在线的真人没回答时，模拟主人先让一让（``patient``）：真人在看卡片，
+        不该被一个三秒钟就点头的模拟主人抢走。让过一次就不再让。
+        """
+        ask = self.session.get(Ask, ask_id)
+        if ask is None or ask.answer is not None or self.is_online(ask.student_id):
+            return
+        if patient and ask.kind == "accept_offer" and self._humans_deciding(ask):
+            self.yielded.append(ask_id)
+            return
+        self.answer(ask_id, _simulated_answer(ask, self.student(ask.student_id), self.now()), by="simulated")
+
+    def _humans_deciding(self, ask: Ask) -> bool:
+        """同一单里，有没有在线的真人还没回答要不要接。"""
+        others = self.session.scalars(
+            select(Ask).where(
+                Ask.errand_id == ask.errand_id, Ask.kind == "accept_offer", Ask.answer.is_(None)
+            )
+        )
+        return any(other.id != ask.id and self.is_online(other.student_id) for other in others)
 
     def _agreed(self, ask: Ask, errand: Errand, answer: AskAnswer) -> tuple[int, str]:
         """主人这次点头，同意的是多少钱、哪样东西（指纹）。授权书签的就是这两样。"""
@@ -216,9 +245,9 @@ class Engine:
             )
         return ext.OwnerConsent(
             owner=owner.id,
-            scope=ask.scope,
+            scope=cast("list[ext.Scope]", ask.scope),
             ask_id=ask.id,
-            custody=custody,
+            custody=cast("ext.Custody", custody),
             signing_input=signing_input,
             signature=signature,
             jwk=jwk,
@@ -651,7 +680,7 @@ class Engine:
         helper = self.student(task.agent_id)
         offer = ext.Offer.model_validate(ask.payload["offer"])
         if answer.decision == "decline":
-            reason = "timeout" if by == "timeout" else "owner"
+            reason: ext.DeclineReason = "timeout" if by == "timeout" else "owner"
             said = "我主人一直没回，先不耽误你了" if by == "timeout" else "问过主人了，他这会儿不方便，抱歉"
             self._reply(task, helper, TaskState.rejected, ext.Decline(reason=reason), said)
         elif matching.minutes_left(offer, self.now()) < ask.payload["detour"]:
@@ -716,7 +745,7 @@ class Engine:
             raise Refused(f"要先“{STAGES[order[order.index(task.stage) + 1]]}”")
         helper, owner = self.student(helper_id), self.student(errand.requester_id)
         task.stage = stage
-        payload = ext.Progress(stage=stage)
+        payload = ext.Progress(stage=cast("ext.Stage", stage))
         self.notify(owner.id, errand.id, "errand")
         if stage != "delivered":
             self._reply(task, helper, TaskState.working, payload, f"我主人说：{STAGES[stage]}")

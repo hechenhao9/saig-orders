@@ -1,0 +1,434 @@
+{
+  "$defs": {
+    "Accept": {
+      "additionalProperties": false,
+      "description": "候选人的豚豚 → 发起方：主人愿意接，这是我方提出的约定（可能还了价）。等发起方确认。",
+      "properties": {
+        "type": {
+          "const": "errand.accept",
+          "default": "errand.accept",
+          "title": "Type",
+          "type": "string"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "consent": {
+          "$ref": "#/$defs/OwnerConsent",
+          "description": "接单方主人已确认愿意去交接点见面"
+        }
+      },
+      "required": [
+        "terms",
+        "consent"
+      ],
+      "title": "Accept",
+      "type": "object"
+    },
+    "Asking": {
+      "additionalProperties": false,
+      "description": "候选人的豚豚 → 发起方：规则允许，正在问主人。任务进入 INPUT_REQUIRED。",
+      "properties": {
+        "type": {
+          "const": "errand.asking",
+          "default": "errand.asking",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "Asking",
+      "type": "object"
+    },
+    "Confirm": {
+      "additionalProperties": false,
+      "description": "发起方 → 接单方：我主人确认了这一版约定。hash 对不上会被拒绝。",
+      "properties": {
+        "type": {
+          "const": "errand.confirm",
+          "default": "errand.confirm",
+          "title": "Type",
+          "type": "string"
+        },
+        "termsVersion": {
+          "title": "Termsversion",
+          "type": "integer"
+        },
+        "termsHash": {
+          "title": "Termshash",
+          "type": "string"
+        },
+        "consent": {
+          "$ref": "#/$defs/OwnerConsent",
+          "description": "发起方主人已确认这一版的价格和见面安排"
+        }
+      },
+      "required": [
+        "termsVersion",
+        "termsHash",
+        "consent"
+      ],
+      "title": "Confirm",
+      "type": "object"
+    },
+    "Decline": {
+      "additionalProperties": false,
+      "description": "候选人的豚豚 → 发起方：不接。任务结束（REJECTED）。",
+      "properties": {
+        "type": {
+          "const": "errand.decline",
+          "default": "errand.decline",
+          "title": "Type",
+          "type": "string"
+        },
+        "reason": {
+          "description": "rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了",
+          "enum": [
+            "rule",
+            "owner",
+            "timeout",
+            "taken"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "Decline",
+      "type": "object"
+    },
+    "Offer": {
+      "additionalProperties": false,
+      "description": "发起方 → 候选人的豚豚：有一单想请你主人帮忙。开启一个新任务。",
+      "properties": {
+        "type": {
+          "const": "errand.offer",
+          "default": "errand.offer",
+          "title": "Type",
+          "type": "string"
+        },
+        "errandId": {
+          "title": "Errandid",
+          "type": "string"
+        },
+        "item": {
+          "description": "要带什么",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Item",
+          "type": "string"
+        },
+        "pickup": {
+          "description": "去哪取",
+          "title": "Pickup",
+          "type": "string"
+        },
+        "dropoff": {
+          "description": "送到哪",
+          "title": "Dropoff",
+          "type": "string"
+        },
+        "deadline": {
+          "description": "24 小时制，如 12:30",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Deadline",
+          "type": "string"
+        },
+        "fee": {
+          "description": "跑腿费，虚拟积分，单笔不超过 50",
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Fee",
+          "type": "integer"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Note",
+          "type": "string"
+        },
+        "requester": {
+          "description": "发起人的称呼（不含学号、电话等任何隐私）",
+          "title": "Requester",
+          "type": "string"
+        },
+        "consent": {
+          "$ref": "#/$defs/OwnerConsent",
+          "description": "发起方主人已确认愿意为这单冻结跑腿费"
+        }
+      },
+      "required": [
+        "errandId",
+        "item",
+        "pickup",
+        "dropoff",
+        "deadline",
+        "fee",
+        "requester",
+        "consent"
+      ],
+      "title": "Offer",
+      "type": "object"
+    },
+    "OwnerConsent": {
+      "additionalProperties": false,
+      "description": "主人点头的凭据（授权书）：哪位主人、对哪件事、同意了什么，并且带着主人的数字签名。\n\n涉及花钱和见面的消息必须带。被签名的原文（signingInput）是一段 JSON，写明待办编号、互助单、\n决定、金额、约定指纹和时间；任何人拿公钥（jwk）都能离线验证，服务器事后改不了，也伪造不出。\ncustody 如实说明私钥在谁手里：\n- device：在主人自己手机的浏览器里生成，不可导出，签名在手机上完成；\n- custodial：由本站代管并代签（没人登录的模拟主人，或主人的设备不支持本机签名）；\n- declared：外部豚豚自己声明、没有可验证的签名。",
+      "properties": {
+        "owner": {
+          "description": "主人的编号",
+          "title": "Owner",
+          "type": "string"
+        },
+        "scope": {
+          "description": "确认了什么：花钱、见面",
+          "items": {
+            "enum": [
+              "spend",
+              "meet"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Scope",
+          "type": "array"
+        },
+        "askId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本站待办的编号",
+          "title": "Askid"
+        },
+        "custody": {
+          "default": "declared",
+          "enum": [
+            "device",
+            "custodial",
+            "declared"
+          ],
+          "title": "Custody",
+          "type": "string"
+        },
+        "signingInput": {
+          "default": "",
+          "description": "被签名的原文（JSON 字符串）",
+          "title": "Signinginput",
+          "type": "string"
+        },
+        "signature": {
+          "default": "",
+          "description": "ES256 签名，base64url（r||s 共 64 字节）",
+          "title": "Signature",
+          "type": "string"
+        },
+        "jwk": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "验证签名用的公钥（P-256）",
+          "title": "Jwk"
+        }
+      },
+      "required": [
+        "owner",
+        "scope"
+      ],
+      "title": "OwnerConsent",
+      "type": "object"
+    },
+    "Progress": {
+      "additionalProperties": false,
+      "description": "接单方 → 发起方：进度。",
+      "properties": {
+        "type": {
+          "const": "errand.progress",
+          "default": "errand.progress",
+          "title": "Type",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "picked_up",
+            "on_the_way",
+            "delivered"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage"
+      ],
+      "title": "Progress",
+      "type": "object"
+    },
+    "Rating": {
+      "additionalProperties": false,
+      "description": "任一方 → 对方：互评。任务完成后发。",
+      "properties": {
+        "type": {
+          "const": "errand.rating",
+          "default": "errand.rating",
+          "title": "Type",
+          "type": "string"
+        },
+        "stars": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Stars",
+          "type": "integer"
+        },
+        "comment": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Comment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stars"
+      ],
+      "title": "Rating",
+      "type": "object"
+    },
+    "Receipt": {
+      "additionalProperties": false,
+      "description": "发起方 → 接单方：东西收到了。担保的跑腿费放款，任务完成（COMPLETED）。",
+      "properties": {
+        "type": {
+          "const": "errand.receipt",
+          "default": "errand.receipt",
+          "title": "Type",
+          "type": "string"
+        },
+        "termsHash": {
+          "title": "Termshash",
+          "type": "string"
+        },
+        "consent": {
+          "$ref": "#/$defs/OwnerConsent",
+          "description": "发起方主人确认收货并同意放款"
+        }
+      },
+      "required": [
+        "termsHash",
+        "consent"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "Terms": {
+      "additionalProperties": false,
+      "description": "一版约定。任何一项变了版本号就加一；双方确认的必须是同一个 hash。",
+      "properties": {
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "pickup": {
+          "title": "Pickup",
+          "type": "string"
+        },
+        "handoff": {
+          "description": "交接地点",
+          "title": "Handoff",
+          "type": "string"
+        },
+        "deadline": {
+          "description": "24 小时制，如 12:30",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Deadline",
+          "type": "string"
+        },
+        "fee": {
+          "description": "跑腿费，虚拟积分，单笔不超过 50",
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Fee",
+          "type": "integer"
+        },
+        "hash": {
+          "default": "",
+          "description": "除 hash 外各字段的 SHA-256 前 16 位",
+          "title": "Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "item",
+        "pickup",
+        "handoff",
+        "deadline",
+        "fee"
+      ],
+      "title": "Terms",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "errand.accept": "#/$defs/Accept",
+      "errand.asking": "#/$defs/Asking",
+      "errand.confirm": "#/$defs/Confirm",
+      "errand.decline": "#/$defs/Decline",
+      "errand.offer": "#/$defs/Offer",
+      "errand.progress": "#/$defs/Progress",
+      "errand.rating": "#/$defs/Rating",
+      "errand.receipt": "#/$defs/Receipt"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Offer"
+    },
+    {
+      "$ref": "#/$defs/Decline"
+    },
+    {
+      "$ref": "#/$defs/Asking"
+    },
+    {
+      "$ref": "#/$defs/Accept"
+    },
+    {
+      "$ref": "#/$defs/Confirm"
+    },
+    {
+      "$ref": "#/$defs/Progress"
+    },
+    {
+      "$ref": "#/$defs/Receipt"
+    },
+    {
+      "$ref": "#/$defs/Rating"
+    }
+  ]
+}

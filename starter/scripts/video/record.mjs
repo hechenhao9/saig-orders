@@ -16,7 +16,7 @@
  * 产物在 video-out/<题>/：demo.webm（有 ffmpeg 时还有 demo.mp4）、demo.srt、narration.json。
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
@@ -32,8 +32,22 @@ function findOrder(key) {
   return { slug, ...meta, dir: join(ROOT, "orders", slug) };
 }
 
+/** 页面里内嵌的子页面（iframe），按出现顺序。 */
+function embedded(page) {
+  return page.frames().filter((frame) => frame !== page.mainFrame());
+}
+
 /** 注入页面的字幕条和鼠标指针（录屏里默认看不到鼠标）。只在录制时存在，不进产品代码。 */
 function overlay() {
+  if (window.top !== window) {
+    // 内嵌的子页面没有自己的字幕和鼠标，只把鼠标位置报给最外层页面
+    const report = (kind) => (e) => {
+      const at = window.frameElement.getBoundingClientRect();
+      window.top.__cursor?.(kind, e.clientX + at.left, e.clientY + at.top);
+    };
+    for (const kind of ["mousemove", "mousedown", "mouseup"]) document.addEventListener(kind, report(kind), true);
+    return;
+  }
   const ready = () => {
     const caption = document.createElement("div");
     caption.id = "__caption";
@@ -58,13 +72,13 @@ function overlay() {
       show(text);
     };
     show(sessionStorage.getItem("__caption") ?? ""); // 刷新页面后字幕还在
-    const place = (e) => {
-      cursor.style.left = `${e.clientX}px`;
-      cursor.style.top = `${e.clientY}px`;
+    window.__cursor = (kind, x, y) => {
+      if (kind === "mousemove") Object.assign(cursor.style, { left: `${x}px`, top: `${y}px` });
+      else cursor.style.transform = kind === "mousedown" ? "scale(.6)" : "";
     };
-    document.addEventListener("mousemove", place, true);
-    document.addEventListener("mousedown", () => (cursor.style.transform = "scale(.6)"), true);
-    document.addEventListener("mouseup", () => (cursor.style.transform = ""), true);
+    for (const kind of ["mousemove", "mousedown", "mouseup"]) {
+      document.addEventListener(kind, (e) => window.__cursor(kind, e.clientX, e.clientY), true);
+    }
   };
   if (document.body) ready();
   else document.addEventListener("DOMContentLoaded", ready);
@@ -82,6 +96,7 @@ function helpers(page) {
     },
     async type(locator, text) {
       await this.click(locator);
+      await locator.press("ControlOrMeta+a"); // 输入框里原来有字就选中，打字时直接盖掉
       await locator.pressSequentially(text, { delay: 55 });
     },
     pause: (ms) => page.waitForTimeout(ms),
@@ -136,11 +151,13 @@ async function main() {
       if (!step.say) continue;
       const values = {};
       for (const [name, selector] of Object.entries(step.read ?? {})) {
-        values[name] = await page.locator(selector).first().innerText({ timeout: 10_000 });
+        // 写成 [第几个内嵌页面, 选择器] 就到那个内嵌页面里读（比如多台手机同屏的页面）
+        const [scope, css] = Array.isArray(selector) ? [embedded(page)[selector[0]], selector[1]] : [page, selector];
+        values[name] = await scope.locator(css).first().innerText({ timeout: 10_000 });
       }
       const text = fill(step.say, values);
       // 核对时把字幕条自己排除在外，否则旁白永远“出现在页面上”
-      const pageText = await page.evaluate(() => {
+      const ownText = await page.evaluate(() => {
         const caption = document.getElementById("__caption");
         const shown = caption.textContent;
         caption.textContent = "";
@@ -148,6 +165,8 @@ async function main() {
         caption.textContent = shown;
         return all;
       });
+      const embeddedText = await Promise.all(embedded(page).map((frame) => frame.locator("body").innerText()));
+      const pageText = [ownText, ...embeddedText].join("\n");
       const missing = missingNumbers(text, pageText, step.allow);
       if (missing.length) {
         throw new Error(`${where}的旁白“${text}”里有页面上找不到的数字：${missing.join("、")}。不出片。`);
@@ -160,7 +179,9 @@ async function main() {
   } catch (err) {
     failure = err;
   }
-  await context.close(); // 关掉才会把视频写完
+  const webm = join(out, "demo.webm");
+  await context.close(); // 关掉才会开始把视频写完
+  if (!failure) await page.video().saveAs(webm); // 等视频真的写完再往下走（机器忙的时候会晚几秒）
   await browser.close();
 
   if (failure) {
@@ -168,8 +189,6 @@ async function main() {
     throw failure;
   }
 
-  const webm = join(out, "demo.webm");
-  renameSync(join(raw, readdirSync(raw)[0]), webm);
   rmSync(raw, { recursive: true });
   writeFileSync(join(out, "demo.srt"), toSrt(cues), "utf8");
   writeFileSync(join(out, "narration.json"), JSON.stringify({ order: order.slug, base, cues }, null, 2), "utf8");

@@ -11,19 +11,28 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 from pydantic.alias_generators import to_camel
 
 EXTENSION_URI = (
     "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
 )
+CONTACT_WORDS = ("微信", "电话", "手机号", "QQ", "qq", "学号", "寝室号", "房间号", "@")
 MAX_FEE = 50  # 单笔跑腿费上限（虚拟积分）
 
 
+Scope = Literal["spend", "meet"]  # 主人点头的两件事：花钱、见面
+Custody = Literal["device", "custodial", "declared"]  # 签名钥匙在谁手里
+DeclineReason = Literal["rule", "owner", "timeout", "taken"]
+Stage = Literal["picked_up", "on_the_way", "delivered"]
+
+
 class Payload(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+    # strict：数字必须真的是数字，"4" 这样的字符串不收，免得两边对同一条消息理解不一样
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid", strict=True)
 
 
 Clock = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="24 小时制，如 12:30")]
@@ -42,9 +51,9 @@ class OwnerConsent(Payload):
     """
 
     owner: str = Field(description="主人的编号")
-    scope: list[Literal["spend", "meet"]] = Field(min_length=1, description="确认了什么：花钱、见面")
+    scope: list[Scope] = Field(min_length=1, description="确认了什么：花钱、见面")
     ask_id: int | None = Field(default=None, description="本站待办的编号")
-    custody: Literal["device", "custodial", "declared"] = "declared"
+    custody: Custody = "declared"
     signing_input: str = Field(default="", description="被签名的原文（JSON 字符串）")
     signature: str = Field(default="", description="ES256 签名，base64url（r||s 共 64 字节）")
     jwk: dict[str, str] | None = Field(default=None, description="验证签名用的公钥（P-256）")
@@ -63,6 +72,14 @@ class Offer(Payload):
     note: str = Field(default="", max_length=120)
     requester: str = Field(description="发起人的称呼（不含学号、电话等任何隐私）")
     consent: OwnerConsent = Field(description="发起方主人已确认愿意为这单冻结跑腿费")
+
+    @field_validator("item", "note", "requester")
+    @classmethod
+    def _no_contact(cls, value: str) -> str:
+        """互助单里不收联系方式和长串数字：这些字会原样显示给对方主人，不能被用来绕开平台私下联系。"""
+        if any(word in value for word in CONTACT_WORDS) or re.search(r"[0-9]{5,}", value):
+            raise ValueError("不能包含联系方式（微信、电话、学号等）或 5 位以上的数字")
+        return value
 
 
 class Terms(Payload):
@@ -88,7 +105,7 @@ class Decline(Payload):
     """候选人的豚豚 → 发起方：不接。任务结束（REJECTED）。"""
 
     type: Literal["errand.decline"] = "errand.decline"
-    reason: Literal["rule", "owner", "timeout", "taken"] = Field(
+    reason: DeclineReason = Field(
         description="rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了"
     )
     detail: str = ""
@@ -121,7 +138,7 @@ class Progress(Payload):
     """接单方 → 发起方：进度。"""
 
     type: Literal["errand.progress"] = "errand.progress"
-    stage: Literal["picked_up", "on_the_way", "delivered"]
+    stage: Stage
 
 
 class Receipt(Payload):

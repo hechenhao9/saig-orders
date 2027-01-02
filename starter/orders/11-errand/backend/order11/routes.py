@@ -173,6 +173,56 @@ def get_student(student_id: str, rt: RuntimeDep) -> StudentOut:
         raise HTTPException(exc.status, str(exc)) from exc
 
 
+class HomeOut(BaseModel):
+    me: StudentOut
+    clock: str
+    demo_clock: bool
+    asks: list[AskOut]
+    errands: list[ErrandDetail]
+    ledger: list[LedgerOut]
+
+
+@router.get("/students/{student_id}/home", summary="手机首页要的全部内容：我、待办、和我有关的互助单、流水")
+def home(student_id: str, rt: RuntimeDep) -> HomeOut:
+    def read(engine: Engine) -> HomeOut:
+        session = engine.session
+        me = engine.student(student_id)
+        asked = select(TaskRow.context_id).where(TaskRow.agent_id == student_id)
+        mine = or_(Errand.requester_id == student_id, Errand.id.in_(asked))
+        errands = session.scalars(select(Errand).where(mine).order_by(Errand.created_at.desc()).limit(8))
+        asks = session.scalars(
+            select(Ask).where(Ask.student_id == student_id, Ask.answer.is_(None)).order_by(Ask.id)
+        )
+        rows = session.scalars(
+            select(Ledger).where(Ledger.student_id == student_id).order_by(Ledger.id.desc()).limit(20)
+        )
+        return HomeOut(
+            me=_student_out(engine, me),
+            clock=f"{engine.now():%H:%M}",
+            demo_clock=rt.demo_clock,
+            asks=[AskOut.model_validate(a) for a in asks],
+            errands=[_visible(_detail(engine, e), student_id) for e in errands],
+            ledger=[LedgerOut.model_validate(r) for r in rows],
+        )
+
+    try:
+        return rt.read(read)
+    except Refused as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
+
+
+def _visible(detail: ErrandDetail, student_id: str) -> ErrandDetail:
+    """一位同学只看得到和自己有关的往来：发起方看全部；被问到的人只看自己那一个任务。"""
+    if detail.requester_id == student_id:
+        detail.asks = [a for a in detail.asks if a.student_id == student_id]
+        return detail
+    detail.tasks = [t for t in detail.tasks if t.agent_id == student_id]
+    own = {t.id for t in detail.tasks}
+    detail.messages = [m for m in detail.messages if m.task_id in own]
+    detail.asks = [a for a in detail.asks if a.student_id == student_id]
+    return detail
+
+
 @router.get("/students/{student_id}/ledger", summary="这位同学的积分流水")
 def ledger(student_id: str, rt: RuntimeDep) -> list[LedgerOut]:
     return rt.read(

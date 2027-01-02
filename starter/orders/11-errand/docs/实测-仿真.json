@@ -1,0 +1,45 @@
+{
+  "errands_sent": 200,
+  "outcomes": {
+    "办成": 186,
+    "没人接，积分退回": 14
+  },
+  "completion_rate": 0.93,
+  "completion_rate_by_hour": {
+    "07点": "11/12",
+    "08点": "14/14",
+    "11点": "27/30",
+    "12点": "38/41",
+    "13点": "10/13",
+    "17点": "26/27",
+    "18点": "24/27",
+    "19点": "5/5",
+    "21点": "16/16",
+    "22点": "15/15"
+  },
+  "people_asked_per_errand": {
+    "mean": 3.98,
+    "median": 3.0,
+    "p90": 6,
+    "max": 12,
+    "if_broadcast_to_everyone": 23
+  },
+  "rounds_to_deal": {
+    "mean": 1.12,
+    "first_round": 163
+  },
+  "helper_walk_minutes": {
+    "mean": 11.1,
+    "max": 15
+  },
+  "deals_with_counter_offer": 21,
+  "messages_total": 3423,
+  "audit": {
+    "points_minted": 2400,
+    "points_in_wallets_plus_frozen": 2400,
+    "ledger_balanced": true,
+    "mandates_checked": 1525,
+    "mandates_invalid": 0,
+    "min_balance": 62
+  }
+}
