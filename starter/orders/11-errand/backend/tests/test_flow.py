@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from order11.runtime import Runtime
 from order11.testing import LUNCH, Phone, ScriptedLLM, load_tool
 
 SAID = "帮我从二食堂带份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分"
@@ -167,6 +169,32 @@ def test_public_board_shows_the_agreed_fee_after_a_counter_offer(
     settle()
     row = next(row for row in client.get("/api/board").json()["errands"] if row["id"] == errand["id"])
     assert row["fee"] == 5
+
+
+def test_no_show_refunds_and_goes_on_the_helpers_record(
+    me: Phone, llm: ScriptedLLM, settle: Settle, client: TestClient, rt: Runtime
+) -> None:
+    """接了单却没送到：过了约定时间 15 分钟，发起方可以撤单拿回全部积分，对方的口碑记一笔一星。"""
+    rt.set_clock("11:40")
+    others = [
+        Phone.claim(client, s["id"])
+        for s in client.get("/api/world").json()["students"]
+        if s["id"] != me.student
+    ]
+    errand = say(me, llm)
+    me.approve("confirm_card")
+    settle()
+    helper = next(phone for phone in others if phone.get("/api/me/asks"))
+    helper.approve("accept_offer")
+    settle()
+    me.approve("confirm_terms")
+    settle()
+    assert me.errand(errand["id"])["status"] == "in_progress"
+    assert me.http.post(f"/api/errands/{errand['id']}/cancel", headers=me.auth).status_code == 409  # 还没超时
+    rt.skew += timedelta(minutes=50 + 16)  # 11:40 下单、12:30 前送到，再过 15 分钟宽限
+    assert me.post(f"/api/errands/{errand['id']}/cancel")["status"] == "failed"
+    assert me.me()["points"] == 100
+    assert rt.read(lambda e: e.reputation(helper.student)) == (1.0, 1)
 
 
 def test_dispute_keeps_points_frozen(me: Phone, llm: ScriptedLLM, settle: Settle, client: TestClient) -> None:

@@ -744,6 +744,16 @@ class Engine:
                 task, helper, TaskState.failed, None, "超过约定时间没有送到，这单作废，积分退回给你主人"
             )
             self._close(errand, ErrandStatus.failed, f"超过约定时间 {late} 分钟没有送到")
+            # 放鸽子要留记录：记成发起方给的一星，和普通评价一样进口碑、影响以后的排序（同一个人只算一票）
+            self.session.add(
+                RatingRow(
+                    errand_id=errand.id,
+                    from_id=requester_id,
+                    to_id=helper.id,
+                    stars=1,
+                    comment=f"系统记录：接了单，超过约定时间 {late} 分钟没有送到",
+                )
+            )
             self.notify(helper.id, errand.id, "errand")
         else:
             raise Refused("这一单现在不能撤。东西已经送到的话，请确认收货，或者提出异议")
