@@ -43,6 +43,7 @@ await keep("2-任务卡逐项可改", 0);
 console.log("card fields:", await card.locator("input, select").evaluateAll((els) => els.map((el) => el.value)));
 for (const box of await card.getByRole("checkbox").all()) await box.check();
 await card.getByRole("button", { name: "确认，去找人" }).click();
+console.log("waiting hint:", await phone(0).locator("[data-waiting]").innerText({ timeout: 10000 }));
 // 另外两台里谁先收到请求就由谁接，并还价 1 分
 let helper = -1;
 for (let t = 0; t < 120 && helper < 0; t++) {

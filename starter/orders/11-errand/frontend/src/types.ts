@@ -155,7 +155,16 @@ export type Home = { me: Me; clock: string; demo_clock: boolean; asks: Ask[]; er
 
 export type Place = { name: string; x: number; y: number; kind: string };
 
-export type World = { clock: string; demo_clock: boolean; walk_speed: number; places: Place[]; students: Profile[] };
+export type World = {
+  clock: string;
+  demo_clock: boolean;
+  walk_speed: number;
+  round_size: number;
+  max_rounds: number;
+  reply_seconds: number;
+  places: Place[];
+  students: Profile[];
+};
 
 export type KeyEvent = { at: string; what: string; key_id: string };
 

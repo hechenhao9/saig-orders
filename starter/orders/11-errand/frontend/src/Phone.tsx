@@ -262,7 +262,16 @@ function Claimed({ studentId, embed }: { studentId: string; embed: boolean }) {
           <Composer phone={phone} onCreated={() => void refresh()} />
           {home.errands.length === 0 && home.asks.length === 0 && <Empty title="还没有互助单" hint="对豚豚说一句话试试，或者等别的同学来请你帮忙。" />}
           {home.errands.map((errand) => (
-            <ErrandCard key={errand.id} errand={errand} me={studentId} phone={phone} people={people} places={world.places} onChanged={() => void refresh()} />
+            <ErrandCard
+              key={errand.id}
+              errand={errand}
+              me={studentId}
+              phone={phone}
+              people={people}
+              places={world.places}
+              pacing={{ roundSize: world.round_size, maxRounds: world.max_rounds, replySeconds: world.reply_seconds }}
+              onChanged={() => void refresh()}
+            />
           ))}
         </>
       )}

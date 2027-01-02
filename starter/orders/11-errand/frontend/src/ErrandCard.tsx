@@ -53,6 +53,7 @@ export function ErrandCard({
   phone,
   people,
   places,
+  pacing,
   onChanged,
 }: {
   errand: ErrandDetail;
@@ -60,6 +61,8 @@ export function ErrandCard({
   phone: Phone;
   people: Map<string, Profile>;
   places: Place[];
+  /** 问人的节奏：每轮几位、最多几轮、每位主人多久不回算没看到。等的时候告诉主人还要等多久。 */
+  pacing: { roundSize: number; maxRounds: number; replySeconds: number };
   onChanged: () => void;
 }) {
   const toast = useToast();
@@ -139,6 +142,12 @@ export function ErrandCard({
           <p className="muted small">
             你的原话：“{errand.raw_text}” <SourceTag provenance={errand.provenance} />
           </p>
+          {errand.status === "dispatching" && (
+            <p className="small" data-waiting>
+              正在问第 {errand.round} 轮（最多 {pacing.maxRounds} 轮，每轮最多 {pacing.roundSize} 位）。每位主人最多有 {pacing.replySeconds}{" "}
+              秒回话，这一轮都没接就问下一轮；到 {card.deadline} 还没成交，或者问遍了没人接，冻结的积分自动退回。
+            </p>
+          )}
           {errand.frozen > 0 && <p className="small">现在为这一单冻结着 {errand.frozen} 分。</p>}
         </>
       )}

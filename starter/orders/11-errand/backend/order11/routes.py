@@ -24,7 +24,7 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, select
 
-from order11 import mandate, outbound
+from order11 import mandate, matching, outbound
 from order11.agent import CannotCard, parse_card
 from order11.engine import CAMPUS_TZ, Engine, Refused
 from order11.errand import EXTENSION_URI, Clock
@@ -197,6 +197,9 @@ class WorldOut(BaseModel):
     clock: str
     demo_clock: bool
     walk_speed: int
+    round_size: int  # 每轮最多问几位
+    max_rounds: int  # 最多问几轮
+    reply_seconds: int  # 每位主人最多有多久回话
     places: list[PlaceOut]
     students: list[Profile]
 
@@ -209,6 +212,9 @@ def world(rt: RuntimeDep) -> WorldOut:
             clock=f"{engine.now():%H:%M}",
             demo_clock=rt.demo_clock,
             walk_speed=WALK_SPEED,
+            round_size=matching.ROUND_SIZE,
+            max_rounds=matching.MAX_ROUNDS,
+            reply_seconds=round(rt.delays.owner_reply),
             places=[PlaceOut(name=n, x=x, y=y, kind=k) for n, (x, y, k) in PLACES.items()],
             students=[_student_out(engine, s, Profile) for s in students if not s.trusted_text],
         )
