@@ -328,7 +328,11 @@ def _let_go(engine: Engine, student: Student, what: str) -> None:
     钥匙作废，记一笔。"""
     waiting = select(Ask).where(Ask.student_id == student.id, Ask.answer.is_(None))
     for ask in list(engine.session.scalars(waiting)):
-        if ask.answer is None and ask.kind in (AskKind.confirm_card, AskKind.accept_offer, AskKind.confirm_terms):
+        if ask.answer is None and ask.kind in (
+            AskKind.confirm_card,
+            AskKind.accept_offer,
+            AskKind.confirm_terms,
+        ):
             engine.answer(ask.id, AskAnswer(decision="decline"), by="timeout")
     student.claim_hash, student.device_jwk = None, None
     engine.session.add(KeyEvent(student_id=student.id, what=what, at=engine.real_clock()))
@@ -606,6 +610,7 @@ def set_clock(body: ClockIn, who: Me, rt: RuntimeDep) -> dict[str, str | bool]:
 
 
 # ── 外部豚豚登记 ──────────────────────────────────────────────────────────
+
 
 def _throttle(rt: Runtime, source: str) -> None:
     now = time.monotonic()

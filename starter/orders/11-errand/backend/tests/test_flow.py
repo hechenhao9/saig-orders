@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from fastapi.testclient import TestClient
 from order11.testing import LUNCH, Phone, ScriptedLLM
@@ -11,9 +12,9 @@ SAID = "帮我从二食堂带份黄焖鸡米饭到宿舍，十二点半前，跑
 Settle = Callable[..., None]
 
 
-def say(me: Phone, llm: ScriptedLLM, card: dict[str, object] = LUNCH, text: str = SAID) -> dict:
+def say(me: Phone, llm: ScriptedLLM, card: dict[str, object] = LUNCH, text: str = SAID) -> dict[str, Any]:
     llm.cards.append(card)
-    return me.post("/api/me/errands", {"text": text})
+    return dict(me.post("/api/me/errands", {"text": text}))
 
 
 def test_one_sentence_to_payout(me: Phone, llm: ScriptedLLM, settle: Settle, client: TestClient) -> None:

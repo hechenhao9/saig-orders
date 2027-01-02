@@ -15,6 +15,7 @@ from order11 import mandate
 from order11.routes import rotation_body
 from order11.runtime import Runtime
 from order11.testing import LUNCH, Phone, ScriptedLLM
+
 from saigkit.db import utcnow
 
 SAID = "帮我从二食堂带份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分"
@@ -34,7 +35,7 @@ PUBLIC = {
 
 def say(me: Phone, llm: ScriptedLLM, text: str = SAID, **card: object) -> dict[str, Any]:
     llm.cards.append({**LUNCH, **card})
-    return me.post("/api/me/errands", {"text": text})
+    return dict(me.post("/api/me/errands", {"text": text}))
 
 
 def test_every_private_endpoint_needs_a_session(client: TestClient) -> None:
@@ -54,13 +55,25 @@ def test_every_private_endpoint_needs_a_session(client: TestClient) -> None:
     assert checked >= 14
 
 
-def test_public_pages_carry_no_private_words(client: TestClient, me: Phone, llm: ScriptedLLM, settle: Settle) -> None:
+def test_public_pages_carry_no_private_words(
+    client: TestClient, me: Phone, llm: ScriptedLLM, settle: Settle
+) -> None:
     say(me, llm, SAID + "，不要香菜，取餐号 A77", note="不要香菜")
     me.approve("confirm_card")
     settle()
     for url in ("/api/world", "/api/board", "/a2a/agents", "/api/students/s05/keys"):
         page = client.get(url).text
-        for word in ("min_fee", "max_walk", '"points"', "香菜", "A77", "黄焖鸡", "raw_text", "claim_hash", "token"):
+        for word in (
+            "min_fee",
+            "max_walk",
+            '"points"',
+            "香菜",
+            "A77",
+            "黄焖鸡",
+            "raw_text",
+            "claim_hash",
+            "token",
+        ):
             if (url, word) != ("/a2a/agents", "黄焖鸡"):  # 名片上的示例句里本来就有这道菜
                 assert word not in page, (url, word)
 
@@ -102,7 +115,10 @@ def test_nobody_else_can_touch_my_asks_errands_or_ledger(
     assert other.http.get(f"/api/errands/{errand['id']}", headers=other.auth).status_code == 404
     assert other.http.post(f"/api/errands/{errand['id']}/cancel", headers=other.auth).status_code == 404
     body = {"stage": "delivered"}
-    assert other.http.post(f"/api/errands/{errand['id']}/progress", json=body, headers=other.auth).status_code == 404
+    assert (
+        other.http.post(f"/api/errands/{errand['id']}/progress", json=body, headers=other.auth).status_code
+        == 404
+    )
     assert other.get("/api/me/errands") == []
     assert [row["kind"] for row in other.get("/api/me/ledger")] == ["mint"]
     assert points(me.student) == 100
@@ -120,7 +136,9 @@ def test_key_cannot_be_replaced_or_removed_without_the_old_key(client: TestClien
     assert me.http.put("/api/me/key", json=forged, headers=me.auth).status_code == 403  # 新钥匙自己签的不算
     assert me.me()["key_id"] == mandate.key_id(mandate.public_jwk(me.key))
 
-    rotated = me.put("/api/me/key", {"jwk": new_jwk, "signing_input": text, "signature": mandate.sign(me.key, text)})
+    rotated = me.put(
+        "/api/me/key", {"jwk": new_jwk, "signing_input": text, "signature": mandate.sign(me.key, text)}
+    )
     assert rotated["key_id"] == mandate.key_id(new_jwk)
     whats = [event["what"] for event in client.get(f"/api/students/{me.student}/keys").json()]
     assert whats == ["claimed", "enrolled", "rotated"]
@@ -155,7 +173,11 @@ def test_forged_device_consent_is_refused(
     else:
         forged = text.replace(*swaps[how])
         assert forged != text
-        body = {**ok, "signing_input": forged, "signature": mandate.sign(me.key, forged)}  # 签名是真的，内容不是这条待办
+        body = {
+            **ok,
+            "signing_input": forged,
+            "signature": mandate.sign(me.key, forged),
+        }  # 签名是真的，内容不是这条待办
     me.post(f"/api/asks/{ask['id']}/answer", body, expect=403)
     assert points(me.student) == 100
 
@@ -166,7 +188,12 @@ def test_signature_for_one_card_does_not_cover_an_edited_card(me: Phone, llm: Sc
     ask = me.open_ask("confirm_card")
     ok = {"decision": "approve", "spend": True, "meet": True}
     text = me.post(f"/api/asks/{ask['id']}/challenge", ok)["signing_input"]
-    bigger = {**ok, "card": {**errand["card"], "fee": 30}, "signing_input": text, "signature": mandate.sign(me.key, text)}
+    bigger = {
+        **ok,
+        "card": {**errand["card"], "fee": 30},
+        "signing_input": text,
+        "signature": mandate.sign(me.key, text),
+    }
     me.post(f"/api/asks/{ask['id']}/answer", bigger, expect=403)
 
 
@@ -178,7 +205,9 @@ def test_without_a_device_key_consent_is_witnessed_and_labelled(
     say(plain, llm)
     answered = plain.approve("confirm_card")
     assert answered["answer"]["mandate"]["custody"] == "witnessed"
-    assert answered["answer"]["mandate"]["kid"] == client.get("/.well-known/jwks.json").json()["keys"][0]["kid"]
+    assert (
+        answered["answer"]["mandate"]["kid"] == client.get("/.well-known/jwks.json").json()["keys"][0]["kid"]
+    )
 
 
 def test_the_system_never_says_yes_for_a_claimed_student(

@@ -22,9 +22,11 @@ class ScriptedLLM(LLM):
     cards: list[dict[str, object]] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     purposes: list[str] = field(default_factory=list)
+    seen: list[str] = field(default_factory=list)  # 交给大模型的每一段话：用来检查什么没被交出去
 
     def chat(self, messages: Sequence[Message], *, purpose: str, **_: object) -> LLMResult:
         self.purposes.append(purpose)
+        self.seen.extend(str(message["content"]) for message in messages)
         if purpose == "听懂主人的话":
             return LLMResult(text=json.dumps(self.cards.pop(0), ensure_ascii=False), model="fake", ms=1)
         if self.lines:

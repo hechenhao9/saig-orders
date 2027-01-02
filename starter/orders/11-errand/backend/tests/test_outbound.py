@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import socket
 from collections.abc import Callable
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from order11 import outbound
@@ -72,7 +74,7 @@ def test_site_agent_hires_a_third_party_helper_end_to_end(
 
     # 回执验得过：发单和两次确认是沈星河手机签的，接单那一份是对方主人自己的钥匙签的
     task = rt.read(lambda e: e.task_view(e.task(errand["task_id"])))
-    receipt = next(p.data for p in task.artifacts[0].parts if p.data is not None)
+    receipt = next(p.data for p in (task.artifacts or [])[0].parts if p.data is not None)
     checks = verify.verify(receipt, client.get("/.well-known/jwks.json").json())
     assert all(ok for ok, _ in checks), [text for ok, text in checks if not ok]
     assert [m["custody"] for m in receipt["mandates"]] == ["device", "external", "device", "device"]
@@ -132,7 +134,7 @@ def test_unreachable_helper_counts_as_a_decline(
 ) -> None:
     class Down:
         def stream(self, *_: object, **__: object) -> None:
-            raise outbound.httpx.ConnectError("refused")
+            raise httpx.ConnectError("refused")
 
         def close(self) -> None:
             pass
@@ -179,18 +181,16 @@ def test_oversized_and_slow_replies_are_cut_off(monkeypatch: pytest.MonkeyPatch)
             pulled.append(1)
             yield b"x" * 64_000
 
-    def big(_: outbound.httpx.Request) -> outbound.httpx.Response:
-        return outbound.httpx.Response(200, content=endless())
+    def big(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=endless())
 
-    http = outbound.httpx.Client(transport=outbound.httpx.MockTransport(big))
+    http = httpx.Client(transport=httpx.MockTransport(big))
     with pytest.raises(outbound.Unreachable, match="太大"):
         outbound.look(http, THEIRS, "t", "task-1")
     assert len(pulled) <= 6  # 256 KB 的上限：收到第五块就停了
 
     monkeypatch.setattr(outbound, "DEADLINE_SECONDS", -1.0)
-    small = outbound.httpx.Client(
-        transport=outbound.httpx.MockTransport(lambda _: outbound.httpx.Response(200, content=b"{}"))
-    )
+    small = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, content=b"{}")))
     with pytest.raises(outbound.Unreachable, match="太慢"):
         outbound.look(small, THEIRS, "t", "task-1")
 
@@ -198,14 +198,14 @@ def test_oversized_and_slow_replies_are_cut_off(monkeypatch: pytest.MonkeyPatch)
 def test_connection_goes_to_the_address_that_was_checked(monkeypatch: pytest.MonkeyPatch) -> None:
     """域名只解析一次：检查的是哪个 IP，连的就是哪个。第二次解析就算改指内网，也连不过去。"""
     answers = iter([[(2, 1, 6, "", ("93.184.216.34", 80))], [(2, 1, 6, "", ("10.0.0.5", 80))]])
-    monkeypatch.setattr(outbound.socket, "getaddrinfo", lambda *_, **__: next(answers))
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *_, **__: next(answers))
     seen: list[tuple[str, str]] = []
 
-    def record(request: outbound.httpx.Request) -> outbound.httpx.Response:
+    def record(request: httpx.Request) -> httpx.Response:
         seen.append((request.url.host, request.headers["host"]))
-        return outbound.httpx.Response(404)
+        return httpx.Response(404)
 
-    http = outbound.httpx.Client(transport=outbound.httpx.MockTransport(record))
+    http = httpx.Client(transport=httpx.MockTransport(record))
     with pytest.raises(outbound.Unreachable):
         outbound.look(http, "http://helper.example", "t", "task-1")
     assert seen == [("93.184.216.34", "helper.example")]

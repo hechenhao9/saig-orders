@@ -86,7 +86,15 @@ def offer_is_backed(site: httpx.Client, jwks: dict[str, Any], offer: dict[str, A
     return bool(key) and _signature_ok(key, consent["signingInput"], consent["signature"])
 
 
-CARD_DEFAULTS = (("item", ""), ("pickup", ""), ("dropoff", ""), ("deadline", ""), ("fee", 0), ("goods", 0), ("note", ""))
+CARD_DEFAULTS = (
+    ("item", ""),
+    ("pickup", ""),
+    ("dropoff", ""),
+    ("deadline", ""),
+    ("fee", 0),
+    ("goods", 0),
+    ("note", ""),
+)
 
 
 def build(owner: Owner, me: dict[str, Any], site: httpx.Client, min_fee: int = 3) -> FastAPI:
@@ -223,7 +231,13 @@ def build(owner: Owner, me: dict[str, Any], site: httpx.Client, min_fee: int = 3
 def register(site: httpx.Client, owner: Owner, endpoint: str, dorm: str = "东2舍") -> dict[str, Any]:
     """向本站登记：留下主人的公钥和自己的 A2A 地址。"""
     callback = uuid.uuid4().hex  # 本站来找我时要出示的凭据：我自己定，和本站发给我的令牌不是一个
-    body = {"name": "外校阿远", "dorm": dorm, "jwk": owner.jwk, "endpoint": endpoint, "callback_token": callback}
+    body = {
+        "name": "外校阿远",
+        "dorm": dorm,
+        "jwk": owner.jwk,
+        "endpoint": endpoint,
+        "callback_token": callback,
+    }
     reply = site.post("/api/external/register", json=body)
     reply.raise_for_status()
     registered: dict[str, Any] = reply.json()

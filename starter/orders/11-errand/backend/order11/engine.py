@@ -847,7 +847,9 @@ class Engine:
             raise Refused("同一张互助单发给不同人的内容必须一样", status=400, reason="INVALID_ARGUMENT")
         elif client.external and offer.consent.signature != self._first_offer_signature(errand.id):
             # 主人为这张单点过一次头：问后面几位用的必须还是那一份授权书，换一份不认
-            raise Refused("问同一张单的其他人，要带主人最初签的那份授权书", status=403, reason="MANDATE_INVALID")
+            raise Refused(
+                "问同一张单的其他人，要带主人最初签的那份授权书", status=403, reason="MANDATE_INVALID"
+            )
         tasks = list(self.session.scalars(select(TaskRow).where(TaskRow.context_id == errand.id)))
         if any(t.agent_id == agent.id for t in tasks):
             raise Refused("这张互助单已经问过这位同学了")
