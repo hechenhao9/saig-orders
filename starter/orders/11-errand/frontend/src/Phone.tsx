@@ -1,85 +1,187 @@
-import { api, Empty, JudgeTour, Spinner, useToast, type TourStep } from "@saig/ui";
+import { ApiError, Empty, JudgeTour, Spinner, useToast, type TourStep } from "@saig/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { answer, enroll } from "./actions";
+import { answer, enroll, rotateKey, type KeyState } from "./actions";
 import { AskCard } from "./AskCard";
 import { ErrandCard } from "./ErrandCard";
 import { canSignHere } from "./keys";
-import { useEvents, useLive } from "./live";
-import type { ErrandDetail, Home, Me, World } from "./types";
+import { useEvents, useLive, useSession } from "./live";
+import { claim, phoneOf, release, type Phone as Session } from "./session";
+import { LEDGER_TEXT, type Ask, type ErrandDetail, type Home, type KeyEvent, type Me, type World } from "./types";
 import { canListen, listen } from "./voice";
 
-const EXAMPLE = "帮我从二食堂带一份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分";
+const EXAMPLE = "帮我从二食堂带一份黄焖鸡米饭到宿舍，十二点半前，跑腿费 3 分，饭钱 15 分请先垫一下";
 const CATEGORIES = ["带饭", "取快递", "代买", "其他"];
+const KEY_EVENT: Record<string, string> = {
+  claimed: "有设备认领了这位同学",
+  enrolled: "登记了手机钥匙",
+  rotated: "换了钥匙（旧钥匙签字同意）",
+  removed: "停用了手机钥匙（旧钥匙签字同意）",
+  released: "主人交还了身份，钥匙作废",
+  lapsed: "原来的设备很久没动静，被别的设备接手，钥匙作废",
+};
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)); // audit: ok（评委体验里等对方真实回应时的轮询间隔）
 
-/** 一位同学的手机。``embed`` 用在三机同屏的演示台里：不显示评委体验。 */
+/** 一位同学的手机。``embed`` 用在三机同屏的演示台里：不显示评委体验，打开就认领。 */
 export function Phone({ studentId, embed }: { studentId: string; embed: boolean }) {
-  const toast = useToast();
-  const [tick, connected] = useEvents(`api/events?student_id=${studentId}&present=true`);
-  const [world] = useLive<World>("api/world", tick);
-  const [home, refresh] = useLive<Home>(`api/students/${studentId}/home`, tick);
-  const [tab, setTab] = useState<"home" | "rules" | "ledger">("home");
-  const latest = useRef<Home | null>(null);
-  useEffect(() => {
-    latest.current = home;
-  }, [home]);
+  const held = useSession(studentId);
+  const [world] = useLive<World>("api/world");
+  const who = world?.students.find((s) => s.id === studentId);
+  if (!world) return <p className="muted">正在加载…</p>;
+  if (!who || who.external) return <Empty title="没有这位同学" hint="回到入口重新选一位。" />;
+  if (!held) return <ClaimGate studentId={studentId} name={who.name} taken={who.claimed} auto={embed} />;
+  return <Claimed key={studentId} studentId={studentId} embed={embed} />;
+}
+
+/** 还没认领：先说清楚认领意味着什么，再让人点。演示台里的格子自动认领。 */
+function ClaimGate({ studentId, name, taken, auto }: { studentId: string; name: string; taken: boolean; auto: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const tried = useRef(false);
+
+  const go = async () => {
+    setBusy(true);
+    setProblem("");
+    try {
+      await claim(studentId);
+    } catch (err) {
+      setProblem(
+        err instanceof ApiError && err.status === 409
+          ? `${name}已经有别的设备在当了。换一位，或者等那台设备十分钟没动静后再来。`
+          : err instanceof Error
+            ? err.message
+            : "没认领成",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
-    void enroll(studentId).then((me) => me && refresh()); // 把这台设备登记成主人手机
-  }, [studentId, refresh]);
+    if (auto && !tried.current) {
+      tried.current = true;
+      void go();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在打开时自动试一次
+  }, [auto]);
+
+  return (
+    <div className="phone stack">
+      <section className="card stack">
+        <h2>在这台设备上当{name}</h2>
+        <p className="muted">
+          认领之后，只有这台设备能替{name}说话、拿主意；别的设备看不到他的积分、规矩和往来消息。
+          这台设备还会生成一把只存在本机的钥匙，以后每次同意花钱、见面都用它签名。{name}是虚构的同学，积分是虚拟的。
+        </p>
+        {taken && !problem && <p className="notice">现在有别的设备在当{name}。那台设备十分钟没动静，这里才能接手。</p>}
+        {problem && (
+          <p className="notice" role="alert">
+            {problem}
+          </p>
+        )}
+        <div className="row entry">
+          <button className="btn btn-primary" disabled={busy} onClick={() => void go()}>
+            {busy && <Spinner />}
+            我来当{name}
+          </button>
+          {!auto && (
+            <a className="btn" href="#/">
+              换一位
+            </a>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Claimed({ studentId, embed }: { studentId: string; embed: boolean }) {
+  const toast = useToast();
+  const phone = useMemo<Session>(() => phoneOf(studentId), [studentId]);
+  const [tick, connected] = useEvents(phone);
+  const [world] = useLive<World>("api/world", tick);
+  const [home, refresh] = useLive<Home>("api/me/home", tick, phone);
+  const [tab, setTab] = useState<"home" | "rules" | "ledger" | "key">("home");
+  const [keyState, setKeyState] = useState<KeyState | null>(null);
+  const enrolled = useRef(false);
+
+  useEffect(() => {
+    if (!home || enrolled.current) return;
+    enrolled.current = true; // 认领后登记一次本机钥匙
+    void enroll(phone, home.me)
+      .then((state) => (setKeyState(state), refresh()))
+      .catch((err: unknown) => toast.error(err));
+  }, [home, phone, refresh, toast]);
 
   const people = useMemo(() => new Map((world?.students ?? []).map((s) => [s.id, s])), [world]);
 
-  // 评委体验：每一步都是替评委点真实的按钮，走真实接口、真实签名
+  // 评委体验：每一步都是替评委点真实的按钮，走真实接口、真实签名（签名前同样先核对原文）
   const tour = useMemo<TourStep<string>[]>(() => {
     const waitFor = async (found: (home: Home) => boolean, what: string) => {
-      for (let i = 0; i < 150; i++) {
-        await refresh();
-        if (latest.current && found(latest.current)) return latest.current;
+      for (let i = 0; i < 300; i++) {
+        const fresh = await refresh();
+        if (fresh && found(fresh)) return fresh;
         await sleep(400);
       }
-      throw new Error(`等了一分钟还没等到：${what}`);
+      throw new Error(`等了两分钟还没等到：${what}`);
     };
-    const approve = async (errandId: string, kind: string, what: string) => {
-      const state = await waitFor((h) => h.asks.some((a) => a.errand_id === errandId && a.kind === kind), what);
-      const ask = state.asks.find((a) => a.errand_id === errandId && a.kind === kind)!;
-      await answer(ask, { decision: "approve", spend: true, meet: true });
+    const approve = async (errandId: string, kind: Ask["kind"], what: string) => {
+      const state = await waitFor(
+        (h) =>
+          h.asks.some((a) => a.errand_id === errandId && a.kind === kind) ||
+          h.errands.some((e) => e.id === errandId && ["failed", "cancelled"].includes(e.status)),
+        what,
+      );
+      const ask = state.asks.find((a) => a.errand_id === errandId && a.kind === kind);
+      if (!ask) throw new Error(state.errands.find((e) => e.id === errandId)?.closed_reason || `没等到：${what}`);
+      const terms = ask.payload.terms;
+      const amount =
+        kind === "confirm_card"
+          ? (ask.payload.card?.fee ?? 0) + (ask.payload.card?.goods ?? 0)
+          : kind === "confirm_terms"
+            ? (terms?.fee ?? 0) + (terms?.goods ?? 0)
+            : (terms?.fee ?? 0) + (ask.payload.spent ?? 0);
+      await answer(
+        phone,
+        ask,
+        { decision: "approve", spend: true, meet: true, card: ask.payload.card },
+        { amount, card: ask.payload.card, requester: studentId, terms },
+      );
       await refresh();
     };
     return [
       {
-        title: "一句话派单：大模型把口语整理成任务卡（为了任何时候都能演示，校园时间拨到 11:40）",
+        title: "一句话派单：大模型把口语整理成任务卡（为了任何时候都能演示，先把校园时间拨到 11:40；有单在办时不拨）",
         run: async () => {
-          await api.post("api/clock", { time: "11:40" });
-          const errand = await api.post<ErrandDetail>(`api/students/${studentId}/errands`, { text: EXAMPLE });
+          await phone.post("api/clock", { time: "11:40" }).catch(() => undefined); // 有单在办时服务器不让拨，那就按现在的时间走
+          const errand = await phone.post<ErrandDetail>("api/me/errands", { text: EXAMPLE });
           await refresh();
           return errand.id;
         },
       },
       {
-        title: "主人确认任务卡：本机签名授权，冻结积分，豚豚才去问人（一轮最多 3 位）",
+        title: "主人确认任务卡：手机核对授权原文后本机签名，冻结“跑腿费 + 代垫上限”，豚豚才去问人（一轮最多 3 位）",
         run: async (id) => {
           await approve(id, "confirm_card", "任务卡确认");
           return id;
         },
       },
       {
-        title: "对方豚豚先按规则筛、再问它的主人；有人愿意接，回到我这里确认约定",
+        title: "对方豚豚先按规矩筛、再问它的主人；有人愿意接，回到我这里确认约定",
         run: async (id) => {
           await approve(id, "confirm_terms", "有人愿意接");
           return id;
         },
       },
       {
-        title: "对方取货、送达，进度实时同步",
+        title: "对方取货、送达并报实际垫了多少，进度实时同步",
         run: async (id) => {
           await waitFor((h) => h.errands.some((e) => e.id === id && e.status === "delivered"), "送达");
           return id;
         },
       },
       {
-        title: "确认收货：担保的积分放款，生成带四份授权书的完成回执",
+        title: "确认收货：按实际放款、多冻的退回，生成平台签名的完成回执（点“在这台手机上验证”可逐项核对）",
         run: async (id) => {
           await approve(id, "confirm_delivery", "确认收货");
           await waitFor((h) => h.errands.some((e) => e.id === id && e.status === "completed"), "完成");
@@ -87,10 +189,12 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
         },
       },
     ];
-  }, [studentId, refresh]);
+  }, [studentId, phone, refresh]);
 
   if (!home || !world) return <p className="muted">正在加载…</p>;
   const me = home.me;
+  const errandOf = new Map(home.errands.map((e) => [e.id, e]));
+  const signing = keyState === "device";
 
   return (
     <div className="phone stack">
@@ -112,9 +216,15 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
             校园时间 {home.clock}
             {home.demo_clock && "（演示）"}
           </span>
-          <span className={`badge ${me.signing === "device" ? "badge-ok" : ""}`} title={canSignHere ? "" : "这个地址不是 https，浏览器不开放本机钥匙"}>
-            {me.signing === "device" ? "本机签名已开启" : "服务器代签"}
-          </span>
+          <button className={`badge badge-btn ${signing ? "badge-ok" : keyState === "lost" ? "badge-danger" : ""}`} onClick={() => setTab("key")}>
+            {keyState === null
+              ? "正在准备钥匙…"
+              : signing
+                ? `本机钥匙 ${me.key_id.slice(0, 8)}`
+                : keyState === "lost"
+                  ? "这台设备没有登记的那把钥匙"
+                  : "没有本机钥匙，由平台见证"}
+          </button>
           <span className={`badge ${connected ? "badge-ok" : "badge-danger"}`}>{connected ? "实时在线" : "连接断开，重连中"}</span>
         </div>
       </header>
@@ -122,9 +232,9 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
       {!embed && <JudgeTour steps={tour} initial="" />}
 
       <nav className="tabs" role="tablist">
-        {(["home", "rules", "ledger"] as const).map((key) => (
+        {(["home", "rules", "ledger", "key"] as const).map((key) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "on" : ""} onClick={() => setTab(key)}>
-            {{ home: "豚豚", rules: "我的规矩", ledger: "积分流水" }[key]}
+            {{ home: "豚豚", rules: "我的规矩", ledger: "积分流水", key: "身份和钥匙" }[key]}
             {key === "home" && home.asks.length > 0 && <span className="dot">{home.asks.length}</span>}
           </button>
         ))}
@@ -132,26 +242,43 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
 
       {tab === "home" && (
         <>
-          <Composer studentId={studentId} onCreated={() => void refresh()} />
+          {keyState === "lost" && (
+            <p className="notice" role="alert">
+              {me.name}登记过一把钥匙，但它不在这台设备里（可能清过浏览器数据）。同意花钱、见面的事现在点不了。到“身份和钥匙”里交还后重新认领。
+            </p>
+          )}
           {home.asks.map((ask) => (
-            <AskCard key={ask.id} ask={ask} me={me} onDone={() => void refresh()} />
+            <AskCard
+              key={ask.id}
+              ask={ask}
+              phone={phone}
+              keyState={keyState ?? "none"}
+              errand={errandOf.get(ask.errand_id)}
+              people={people}
+              places={world.places}
+              onDone={() => void refresh()}
+            />
           ))}
+          <Composer phone={phone} onCreated={() => void refresh()} />
           {home.errands.length === 0 && home.asks.length === 0 && <Empty title="还没有互助单" hint="对豚豚说一句话试试，或者等别的同学来请你帮忙。" />}
           {home.errands.map((errand) => (
-            <ErrandCard key={errand.id} errand={errand} me={studentId} people={people} places={world.places} onChanged={() => void refresh()} />
+            <ErrandCard key={errand.id} errand={errand} me={studentId} phone={phone} people={people} places={world.places} onChanged={() => void refresh()} />
           ))}
         </>
       )}
-      {tab === "rules" && <Rules me={me} onSaved={() => (toast.ok("规矩存好了，豚豚会照办"), void refresh())} />}
+      {tab === "rules" && <Rules me={me} phone={phone} onSaved={() => (toast.ok("规矩存好了，豚豚会照办"), void refresh())} />}
       {tab === "ledger" && (
         <section className="card stack">
-          <p className="muted small">每一笔都记下变动后的余额。冻结的积分在成交放款或退回之前，谁也动不了。</p>
+          <p className="muted small">每一笔都记下变动后的余额和原因。冻结的积分在放款或退回之前，谁也动不了。</p>
           {home.ledger.length === 0 && <Empty title="还没有流水" />}
           <ul className="ledger">
             {home.ledger.map((row) => (
-              <li key={row.id} className="row">
-                <span>{{ freeze: "冻结", refund: "退回", income: "收到跑腿费" }[row.kind] ?? row.kind}</span>
-                <span className={row.amount < 0 ? "minus" : "plus"}>
+              <li key={row.id}>
+                <span>
+                  {LEDGER_TEXT[row.kind] ?? row.kind}
+                  {row.note && row.note !== LEDGER_TEXT[row.kind] && <span className="muted small"> · {row.note}</span>}
+                </span>
+                <span className={row.amount < 0 ? "minus" : row.amount > 0 ? "plus" : "muted"}>
                   {row.amount > 0 ? "+" : ""}
                   {row.amount}
                 </span>
@@ -161,11 +288,14 @@ export function Phone({ studentId, embed }: { studentId: string; embed: boolean 
           </ul>
         </section>
       )}
+      {tab === "key" && (
+        <Identity me={me} phone={phone} keyState={keyState ?? "none"} tick={tick} onChanged={(state) => (setKeyState(state), void refresh())} />
+      )}
     </div>
   );
 }
 
-function Composer({ studentId, onCreated }: { studentId: string; onCreated: () => void }) {
+function Composer({ phone, onCreated }: { phone: Session; onCreated: () => void }) {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -175,7 +305,7 @@ function Composer({ studentId, onCreated }: { studentId: string; onCreated: () =
   const send = async () => {
     setBusy(true);
     try {
-      await api.post(`api/students/${studentId}/errands`, { text });
+      await phone.post("api/me/errands", { text });
       setText("");
       onCreated();
     } catch (err) {
@@ -217,23 +347,26 @@ function Composer({ studentId, onCreated }: { studentId: string; onCreated: () =
   );
 }
 
-function Rules({ me, onSaved }: { me: Me; onSaved: () => void }) {
+function Rules({ me, phone, onSaved }: { me: Me; phone: Session; onSaved: () => void }) {
   const toast = useToast();
-  const [minFee, setMinFee] = useState(me.min_fee);
-  const [maxWalk, setMaxWalk] = useState(me.max_walk);
+  const [minFee, setMinFee] = useState(String(me.min_fee));
+  const [maxWalk, setMaxWalk] = useState(String(me.max_walk));
   const [accepts, setAccepts] = useState(me.accepts);
-  const [from, setFrom] = useState(Math.min(...me.free_hours, 23));
-  const [to, setTo] = useState(Math.max(...me.free_hours, 0) + 1);
+  const [hours, setHours] = useState(() => new Set(me.free_hours));
+  const fee = Number(minFee);
+  const walk = Number(maxWalk);
+  const valid = minFee !== "" && Number.isInteger(fee) && fee >= 0 && fee <= 50 && maxWalk !== "" && Number.isInteger(walk) && walk >= 1 && walk <= 60;
+
+  const toggle = (hour: number) => {
+    const next = new Set(hours);
+    if (next.has(hour)) next.delete(hour);
+    else next.add(hour);
+    setHours(next);
+  };
 
   const save = async () => {
-    const hours = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
     try {
-      await api.put(`api/students/${me.id}/rules`, {
-        min_fee: minFee,
-        max_walk: maxWalk,
-        accepts,
-        free_hours: hours,
-      });
+      await phone.put("api/me/rules", { min_fee: fee, max_walk: walk, accepts, free_hours: [...hours].sort((a, b) => a - b) });
       onSaved();
     } catch (err) {
       toast.error(err);
@@ -245,21 +378,31 @@ function Rules({ me, onSaved }: { me: Me; onSaved: () => void }) {
       <p className="muted small">这是你私下给豚豚定的规矩。别人来请你帮忙时，豚豚先按它筛：不合适的直接婉拒，不来打扰你，也不会把这些数字告诉对方。</p>
       <label className="row">
         <span>跑腿费低于</span>
-        <input className="input fee-input" type="number" min={0} max={50} value={minFee} onChange={(e) => setMinFee(Number(e.target.value))} />
+        <input className="input fee-input" type="number" inputMode="numeric" min={0} max={50} value={minFee} onChange={(e) => setMinFee(e.target.value)} />
         <span>分的，差太多就不用问我</span>
       </label>
       <label className="row">
         <span>来回最多走</span>
-        <input className="input fee-input" type="number" min={1} max={60} value={maxWalk} onChange={(e) => setMaxWalk(Number(e.target.value))} />
+        <input className="input fee-input" type="number" inputMode="numeric" min={1} max={60} value={maxWalk} onChange={(e) => setMaxWalk(e.target.value)} />
         <span>分钟</span>
       </label>
-      <label className="row">
-        <span>每天</span>
-        <input className="input fee-input" type="number" min={0} max={23} value={from} onChange={(e) => setFrom(Number(e.target.value))} />
-        <span>点到</span>
-        <input className="input fee-input" type="number" min={1} max={24} value={to} onChange={(e) => setTo(Number(e.target.value))} />
-        <span>点通常有空（这一项会公开在豚豚的名片上）</span>
-      </label>
+      <fieldset className="stack">
+        <legend>通常有空的钟点（这一项会公开在豚豚的名片上，可以隔开选）</legend>
+        <div className="hours">
+          {Array.from({ length: 24 }, (_, hour) => (
+            <button
+              key={hour}
+              type="button"
+              className={`hour ${hours.has(hour) ? "on" : ""}`}
+              aria-pressed={hours.has(hour)}
+              aria-label={`${hour} 点`}
+              onClick={() => toggle(hour)}
+            >
+              {hour}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="row">
         <legend>愿意帮的事</legend>
         {CATEGORIES.map((category) => (
@@ -273,9 +416,106 @@ function Rules({ me, onSaved }: { me: Me; onSaved: () => void }) {
           </label>
         ))}
       </fieldset>
-      <button className="btn btn-primary" onClick={() => void save()}>
+      {!valid && <p className="muted small">底线填 0 到 50 的整数，最远填 1 到 60 的整数。</p>}
+      <button className="btn btn-primary" disabled={!valid} onClick={() => void save()}>
         保存规矩
       </button>
+    </section>
+  );
+}
+
+/** 身份和钥匙：这台设备凭什么能替这位同学点头，钥匙换过没有，怎么交还。 */
+function Identity({
+  me,
+  phone,
+  keyState,
+  tick,
+  onChanged,
+}: {
+  me: Me;
+  phone: Session;
+  keyState: KeyState;
+  tick: number;
+  onChanged: (state: KeyState) => void;
+}) {
+  const toast = useToast();
+  const [history] = useLive<KeyEvent[]>(`api/students/${me.id}/keys`, tick);
+  const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);
+
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await work();
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card stack">
+      <p className="small">
+        {keyState === "device" && (
+          <>
+            这台设备里有{me.name}的钥匙，编号 <code>{me.key_id.slice(0, 8)}</code>。私钥不可导出，服务器只有公钥。 和你交接的同学可以当面对一下这 8
+            位，确认回执上的签名出自这台手机。
+          </>
+        )}
+        {keyState === "none" &&
+          (canSignHere
+            ? "这个浏览器不让存本机钥匙（比如隐私模式）。你点的同意由平台记录见证，并如实标成“平台见证”。"
+            : "这个地址不是 https，浏览器不开放本机钥匙。你点的同意由平台记录见证，并如实标成“平台见证”。用 https 地址或本机地址打开就有本机钥匙。")}
+        {keyState === "lost" &&
+          `${me.name}登记过钥匙 ${me.key_id.slice(0, 8)}，但它不在这台设备里。没有旧钥匙签字，谁也换不了它（包括服务器）。只能交还后重新认领。`}
+      </p>
+      <div className="row entry">
+        {keyState === "device" && (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await rotateKey(phone);
+                toast.ok("换好了：新钥匙已登记，换钥匙的声明由旧钥匙签过字");
+                onChanged("device");
+              })
+            }
+          >
+            换一把钥匙
+          </button>
+        )}
+        {!sure ? (
+          <button className="btn btn-ghost" disabled={busy} onClick={() => setSure(true)}>
+            交还{me.name}
+          </button>
+        ) : (
+          <>
+            <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => release(me.id))}>
+              确定交还
+            </button>
+            <button className="btn" disabled={busy} onClick={() => setSure(false)}>
+              不交还了
+            </button>
+          </>
+        )}
+      </div>
+      {sure && (
+        <p className="notice small">交还后，{me.name}由模拟主人回答；正等你点头的发单、接单、确认约定都按“不同意”了结，钥匙作废。已经成交的单照约定走完。</p>
+      )}
+      <strong className="small">认领和钥匙记录（公开，谁都能查）</strong>
+      <ul className="ledger">
+        {(history ?? []).map((event, index) => (
+          <li key={index}>
+            <span>{KEY_EVENT[event.what] ?? event.what}</span>
+            <span className="muted small">{event.key_id && <code>{event.key_id.slice(0, 8)}</code>}</span>
+            <span className="muted small">
+              {new Date(event.at.endsWith("Z") || event.at.includes("+") ? event.at : `${event.at}Z`).toLocaleString("zh-CN")}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

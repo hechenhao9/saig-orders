@@ -70,4 +70,3 @@ export async function answer(phone: Phone, ask: Ask, body: Answer, shown: Shown 
   }
   await phone.post(`api/asks/${ask.id}/answer`, { ...body, ...signed });
 }
-

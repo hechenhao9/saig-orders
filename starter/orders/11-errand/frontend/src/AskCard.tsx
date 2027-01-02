@@ -180,11 +180,29 @@ export function AskCard({
             </label>
             <label className="field">
               <span>跑腿费（分）</span>
-              <input className="input" type="number" inputMode="numeric" min={1} max={50} value={feeText} aria-invalid={fee === null} onChange={(e) => setFeeText(e.target.value)} />
+              <input
+                className="input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={50}
+                value={feeText}
+                aria-invalid={fee === null}
+                onChange={(e) => setFeeText(e.target.value)}
+              />
             </label>
             <label className="field">
               <span>请对方先垫（分）</span>
-              <input className="input" type="number" inputMode="numeric" min={0} max={50} value={goodsText} aria-invalid={goods === null} onChange={(e) => setGoodsText(e.target.value)} />
+              <input
+                className="input"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={50}
+                value={goodsText}
+                aria-invalid={goods === null}
+                onChange={(e) => setGoodsText(e.target.value)}
+              />
             </label>
           </div>
           <label className="field">

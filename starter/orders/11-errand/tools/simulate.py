@@ -288,6 +288,9 @@ class Campus:
         done = self.http.post(f"/api/asks/{ask_id}/answer", json=body, headers=phone.auth)
         if done.status_code != 200:
             self.missed(kind, body)
+            if kind == "confirm_card":  # 多半是余额不够冻结：主人看到提示后放弃这一单
+                self.counts["余额不够，没发出去"] += 1
+                self.http.post(f"/api/asks/{ask_id}/answer", json={"decision": "decline"}, headers=phone.auth)
 
     def missed(self, kind: str, body: dict[str, Any]) -> None:
         """回话时这条待办已经不在了（超时，或者别人先接了）。"""
@@ -411,6 +414,7 @@ class Campus:
             "被问到的人次": self.counts["被问到的人次"],
             "想接但来晚了_人次": self.counts["想接但来晚了"],
             "接了单没去": self.counts["接了单没去"],
+            "余额不够没发出去": self.counts["余额不够，没发出去"],
             "异议经人工处理": self.counts["异议经人工处理"],
             "接单集中度": {
                 "接过单的人数": len(per_helper),

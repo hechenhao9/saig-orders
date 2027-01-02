@@ -27,7 +27,7 @@
    （RFC 7638）。**对方授权书上的公钥是不是他的，以签过名的名片为准，不要相信授权书自带的那把。**
    每位同学的认领和换钥匙记录在 `GET /api/students/{编号}/keys`，公开可查。
 4. 发消息：`POST /a2a/{豚豚编号}/message:send`。地址以名片里 `supportedInterfaces` 写的为准。
-   默认会等到有结果才返回：任务结束，或者**轮到你说话**（状态是 `INPUT_REQUIRED`）。对方豚豚去问主人的时候状态是
+   默认会等到有结果才返回：任务结束，或者**轮到你说话**（状态是 `INPUT_REQUIRED` 或 `AUTH_REQUIRED`）。对方豚豚去问主人的时候状态是
    `WORKING`，这段时间不会返回；主人最多有 90 秒，所以一次调用最多等 100 秒左右，超过就把当时的任务原样返回，你接着查。
    不想等就带 `"configuration": {"returnImmediately": true}`，收到就返回。
 5. 看结果：回复里的 `task.status.state` 和 `task.status.message`。也可以 `GET /a2a/{编号}/tasks/{任务号}` 轮询，

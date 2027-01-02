@@ -121,7 +121,8 @@ export function ErrandCard({
           {card.item} · {card.pickup} → {card.dropoff}
         </strong>
         <p className="muted small">
-          {mine ? "我发起的" : `${name(errand.requester_id)}发起的`} · {card.deadline} 前 · 跑腿费 {fee} 分{cap > 0 || card.goods > 0 ? ` · 代垫最多 ${terms ? cap : card.goods} 分` : ""}
+          {mine ? "我发起的" : `${name(errand.requester_id)}发起的`} · {card.deadline} 前 · 跑腿费 {fee} 分
+          {cap > 0 || card.goods > 0 ? ` · 代垫最多 ${terms ? cap : card.goods} 分` : ""}
           {card.note && ` · ${card.note}`}
         </p>
       </header>
@@ -245,7 +246,9 @@ export function ErrandCard({
             {errand.status === "in_progress" ? "对方超时没送到，撤单退积分" : "撤回这一单"}
           </button>
         )}
-        {mine && errand.status === "in_progress" && !canCancel && <span className="muted small">对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，这里会出现撤单按钮。</span>}
+        {mine && errand.status === "in_progress" && !canCancel && (
+          <span className="muted small">对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，这里会出现撤单按钮。</span>
+        )}
       </footer>
     </article>
   );
@@ -265,7 +268,9 @@ function TaskThread({ task, errand, people, raw, chosen }: { task: Task; errand:
             {agent && !agent.external && (agent.claimed ? " · 真人在用" : " · 模拟主人")}
           </span>
         </span>
-        <span className={`badge ${task.state === "TASK_STATE_REJECTED" || task.state === "TASK_STATE_CANCELED" ? "" : "badge-ok"}`}>{STATE_TEXT[task.state] ?? task.state}</span>
+        <span className={`badge ${task.state === "TASK_STATE_REJECTED" || task.state === "TASK_STATE_CANCELED" ? "" : "badge-ok"}`}>
+          {STATE_TEXT[task.state] ?? task.state}
+        </span>
       </div>
       <ul className="chat">
         {messages.map((message) => (
@@ -288,10 +293,17 @@ function Bubble({ message, own, raw }: { message: Message; own: boolean; raw: bo
   const consent = message.wire.parts.find((part) => part.data?.consent)?.data?.consent;
   return (
     <li className={`bubble ${own ? "own" : ""}`}>
-      <p>{message.persona ? <span className="typing" aria-label="正在组织语言" /> : message.text}</p>
+      <p>
+        {message.text}
+        {message.persona && <span className="typing" aria-label="豚豚还在润色这句话" />}
+      </p>
       <p className="bubble-meta">
         {message.kind !== "text" && <code>{message.kind}</code>}
-        {consent && <span className={`badge ${consent.custody === "device" || consent.custody === "external" ? "badge-ok" : ""}`}>{CUSTODY_SHORT[consent.custody] ?? consent.custody}</span>}
+        {consent && (
+          <span className={`badge ${consent.custody === "device" || consent.custody === "external" ? "badge-ok" : ""}`}>
+            {CUSTODY_SHORT[consent.custody] ?? consent.custody}
+          </span>
+        )}
         {!message.persona && <SourceTag provenance={message.provenance} />}
       </p>
       {raw && (

@@ -1,6 +1,7 @@
 import qrcode from "qrcode-generator";
 import { useMemo } from "react";
-import { useLive } from "./live";
+import { useEvents, useLive } from "./live";
+import { claimedHere } from "./session";
 import type { World } from "./types";
 
 /** 把一个网址画成二维码（SVG）。 */
@@ -16,9 +17,11 @@ function Qr({ url }: { url: string }) {
 
 /** 入口：选一位虚构同学当自己；或者打开三机同屏、全校看板。 */
 export function Home() {
-  const [world] = useLive<World>("api/world");
+  const [tick] = useEvents(null);
+  const [world] = useLive<World>("api/world", tick);
   const here = window.location.href.split("#")[0]!;
   const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const mine = new Set(claimedHere());
 
   return (
     <div className="stack">
@@ -33,10 +36,7 @@ export function Home() {
             三台手机同屏看全过程
           </a>
           <a className="btn" href="#/board">
-            全校看板和协议监视
-          </a>
-          <a className="btn" href="#/me/s05">
-            直接当沈星河
+            全校看板和接入说明
           </a>
         </div>
       </section>
@@ -44,7 +44,7 @@ export function Home() {
       <section className="card join">
         <div className="stack">
           <h2>用自己的手机加入</h2>
-          <p className="muted">扫码后选一位同学。两三个人各拿一台手机，就是真正的多端协作：一个人发单，另一个人的手机上会跳出请求。</p>
+          <p className="muted">扫码后选一位同学认领。两三个人各拿一台手机，就是真正的多端协作：一个人发单，另一个人的手机上会跳出请求。</p>
           {local && <p className="notice">现在是本机地址，手机扫了打不开。用局域网地址或线上地址打开这一页再扫。</p>}
         </div>
         <Qr url={`${here}#/`} />
@@ -52,6 +52,7 @@ export function Home() {
 
       <section className="card stack">
         <h2>选一位同学</h2>
+        <p className="muted small">一位同学同一时间只能由一台设备来当。没人当的同学由“模拟主人”按各自的作息和底线回答，页面上都会标明。</p>
         {!world && <p className="muted">正在加载…</p>}
         <ul className="people">
           {world?.students
@@ -64,7 +65,13 @@ export function Home() {
                     {student.dorm} · {student.bio}
                   </span>
                   <span className="row chips">
-                    {student.online && <span className="badge badge-ok">有人在用</span>}
+                    {mine.has(student.id) ? (
+                      <span className="badge badge-ok">这台设备在当</span>
+                    ) : student.claimed ? (
+                      <span className="badge">别的设备在当</span>
+                    ) : (
+                      <span className="badge">模拟主人</span>
+                    )}
                     {student.rating !== null && <span className="badge">{student.rating} 星</span>}
                     {student.done > 0 && <span className="badge">帮过 {student.done} 单</span>}
                   </span>

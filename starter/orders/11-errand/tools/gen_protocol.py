@@ -37,7 +37,7 @@ DIRECTION = {
     "errand.offer": ("发起方 → 对方", "开启任务", "SUBMITTED"),
     "errand.asking": ("对方 → 发起方", "规则允许，正在问主人（还没轮到你说话）", "WORKING"),
     "errand.decline": ("对方 → 发起方", "不接，或确认撤回", "REJECTED / CANCELED"),
-    "errand.accept": ("对方 → 发起方", "主人愿意接，附上约定", "INPUT_REQUIRED"),
+    "errand.accept": ("对方 → 发起方", "主人愿意接，附上约定；要发起方主人的授权才往下走", "AUTH_REQUIRED"),
     "errand.confirm": ("发起方 → 对方", "确认这一版约定", "WORKING"),
     "errand.progress": ("对方 → 发起方", "取到了、在路上、送到了", "WORKING，送到后 INPUT_REQUIRED"),
     "errand.receipt": ("发起方 → 对方", "确认收货，放款", "COMPLETED"),

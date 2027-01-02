@@ -106,16 +106,7 @@ export type Task = {
   stage: string;
 };
 
-export type ErrandStatus =
-  | "awaiting_owner"
-  | "dispatching"
-  | "negotiating"
-  | "in_progress"
-  | "delivered"
-  | "disputed"
-  | "completed"
-  | "failed"
-  | "cancelled";
+export type ErrandStatus = "awaiting_owner" | "dispatching" | "negotiating" | "in_progress" | "delivered" | "disputed" | "completed" | "failed" | "cancelled";
 
 export type Receipt = {
   errandId: string;

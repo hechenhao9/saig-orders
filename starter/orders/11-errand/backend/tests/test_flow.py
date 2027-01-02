@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -238,3 +240,14 @@ def test_llm_cannot_change_numbers(me: Phone, llm: ScriptedLLM, settle: Settle) 
 def test_not_an_errand(me: Phone, llm: ScriptedLLM) -> None:
     llm.cards.append({"is_errand": False})
     assert "不像" in me.post("/api/me/errands", {"text": "今天天气真好"}, expect=422)["message"]
+
+
+def test_the_sample_the_page_tests_against_is_a_genuine_receipt() -> None:
+    """页面测试用的样本回执（frontend/src/fixtures）得是后端验得过的真回执，字段也得和现在出的回执一样。"""
+    path = Path(__file__).resolve().parents[2] / "frontend" / "src" / "fixtures" / "receipt.json"
+    sample = json.loads(path.read_text(encoding="utf-8"))
+    assert all(ok for ok, _ in load_tool("verify_receipt").verify(sample["receipt"], sample["jwks"]))
+    assert set(sample["receipt"]) == {
+        "errandId", "card", "terms", "spent", "paid", "from", "to", "settledBy", "settledAt", "mandates",
+        "ownerKeys", "signature",
+    }  # fmt: skip

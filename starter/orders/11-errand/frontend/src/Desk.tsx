@@ -2,7 +2,17 @@ import { useState } from "react";
 import { useLive } from "./live";
 import type { World } from "./types";
 
-const DEFAULT = ["s05", "s01", "s03"]; // 沈星河发单；林小满、陈可乐是离二食堂和东3舍最近的两位
+const FIRST = "s05"; // 沈星河发单
+
+function nearby(world: World | null): string[] {
+  const all = (world?.students ?? []).filter((s) => !s.external);
+  const first = all.find((s) => s.id === FIRST);
+  if (!world || !first) return [FIRST];
+  const hour = Number(world.clock.slice(0, 2));
+  const score = (s: (typeof all)[number]) => (s.dorm === first.dorm ? 2 : 0) + (s.free_hours.includes(hour) ? 1 : 0);
+  const others = all.filter((s) => s.id !== FIRST).sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+  return [FIRST, ...others.slice(0, 2).map((s) => s.id)];
+}
 
 /**
  * 三机同屏：三位同学的手机并排放，每一格都是完整的手机页面（各有各的实时连接和本机钥匙）。
@@ -10,13 +20,18 @@ const DEFAULT = ["s05", "s01", "s03"]; // 沈星河发单；林小满、陈可�
  */
 export function Desk() {
   const [world] = useLive<World>("api/world");
-  const [ids, setIds] = useState(DEFAULT);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  // 另外两台默认放和发单人同一栋楼、这会儿通常有空的两位：豚豚最先问的多半就是他们，演示时请求会跳到这两台上
+  const ids = picked ?? nearby(world);
+  const setIds = setPicked;
   const base = window.location.href.split("#")[0]!;
+  if (!world) return <p className="muted">正在加载…</p>;
 
   return (
     <div className="stack">
       <p className="muted">
-        <a href="#/">返回</a> · 三格里的同学都由你来扮演，豚豚会等你点。没放在这里的同学由“模拟主人”按各自的作息和底线回答，页面上会标明。
+        <a href="#/">返回</a> · 三格里的同学都由你来扮演：每一格打开时就在这台设备上认领了那位同学，各有各的会话和钥匙，豚豚会等你点。
+        没放在这里的同学由“模拟主人”按各自的作息和底线回答，页面上会标明。第一次用，点左边那台的“填个例子”再“交给豚豚”。
       </p>
       <div className="desk">
         {ids.map((id, index) => (
@@ -27,7 +42,7 @@ export function Desk() {
               aria-label={`第 ${index + 1} 台手机是谁`}
               onChange={(event) => setIds(ids.map((old, i) => (i === index ? event.target.value : old)))}
             >
-              {world?.students
+              {world.students
                 .filter((s) => !s.external)
                 .map((student) => (
                   <option key={student.id} value={student.id} disabled={ids.includes(student.id) && student.id !== id}>
