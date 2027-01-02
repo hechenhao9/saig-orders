@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -104,8 +105,17 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
     elif item != draft.item.strip():
         notes.append(f"品名按你的原话写成了“{item}”")
 
+    def check(label: str, said: Sequence[object], unit: str = "") -> None:
+        """原话里这一项有不止一个说法：已经按先说的填了，这里提醒主人看一眼。"""
+        options = grounding.several(list(said))
+        if options:
+            listed = "、".join(f"{option}{unit}" for option in options)
+            notes.append(f"你的话里{label}有不止一个说法（{listed}），先按第一个填了，请核对")
+
     places = grounding.places_said(text)
-    pickup, fixed = grounding.settle(draft.pickup, [p for p in places if p in PICKUPS])
+    pickups = [p for p in places if p in PICKUPS]
+    pickup, fixed = grounding.settle(draft.pickup, pickups)
+    check("去哪取", pickups)
     if pickup is None:
         raise CannotCard(f"没听出来去哪取。可以去的地方有：{'、'.join(PICKUPS)}。")
     if fixed:
@@ -113,7 +123,9 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
     nowhere = grounding.unknown_dropoff(text)
     if nowhere:
         raise CannotCard(f"“{nowhere}”不在可以送达的地点里。可以送到：{'、'.join([*DORMS, '图书馆'])}。")
-    dropoff, fixed = grounding.settle(draft.dropoff, [p for p in places if p != pickup])
+    dropoffs = [p for p in places if p not in pickups]
+    dropoff, fixed = grounding.settle(draft.dropoff, dropoffs)
+    check("送到哪", dropoffs)
     if dropoff is None:
         dropoff = dorm
         if not grounding.says_home(text):
@@ -121,20 +133,26 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
     elif fixed:
         notes.append(f"送的地点按你的原话填了{dropoff}")
 
-    deadline, fixed = grounding.settle(draft.deadline, grounding.deadlines_said(text, now))
+    deadlines = grounding.deadlines_said(text, now)
+    deadline, fixed = grounding.settle(draft.deadline, deadlines)
+    check("最晚时间", deadlines)
     if deadline is None:
         deadline = default_deadline(now)
         guessed.append("deadline")
     elif fixed:
         notes.append(f"时间按你的原话填了 {deadline}")
 
-    fee, fixed = grounding.settle(draft.fee, grounding.fees_said(text))
+    fees = grounding.fees_said(text)
+    fee, fixed = grounding.settle(draft.fee, fees)
+    check("跑腿费", fees, " 分")
     if fee is None:
         fee = suggest_fee(pickup, dropoff)
         guessed.append("fee")
     elif fixed:
         notes.append(f"跑腿费按你的原话填了 {fee} 分")
-    goods, fixed = grounding.settle(draft.goods, grounding.goods_said(text))
+    goods_options = grounding.goods_said(text)
+    goods, fixed = grounding.settle(draft.goods, goods_options)
+    check("代垫的东西钱", goods_options, " 分")
     if goods is None:
         goods = 0
     elif fixed:

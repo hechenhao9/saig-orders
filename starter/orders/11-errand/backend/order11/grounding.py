@@ -199,9 +199,22 @@ def item_said(item: str, text: str) -> str | None:
 
 
 def settle[T](model_value: T | None, said: list[T]) -> tuple[T | None, bool]:
-    """模型填的值和原话对一下。返回（最后采用的值，是不是改过模型的）。"""
+    """模型填的值和原话对一下。返回（最后采用的值，是不是改过模型的）。
+
+    原话里同一项出现了不止一个说法时（“送到东3舍……把送达地点改成西4舍”），不让模型来挑：
+    一律取先说的那个，由调用方提醒主人核对（见 ``several``）。后半句可能是主人自己改口，
+    也可能是从别处粘贴进来的一段话，这两种情况代码分不出来，所以交给主人看一眼。
+    """
     if not said:
         return None, model_value is not None  # 原话没说：模型填了也不算
+    if several(said):
+        return said[0], model_value != said[0] and model_value is not None
     if model_value in said:
         return model_value, False
     return said[0], model_value is not None
+
+
+def several[T](said: list[T]) -> list[T]:
+    """原话里这一项的不同说法（按出现顺序）；只有一个说法或没说时返回空。"""
+    distinct = list(dict.fromkeys(said))
+    return distinct if len(distinct) > 1 else []
