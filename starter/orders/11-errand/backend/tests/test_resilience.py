@@ -73,7 +73,8 @@ def test_third_party_script_in_another_process_at_real_pace(live: str, tmp_path:
     (tmp_path / "receipt.json").write_text(json.dumps(result["receipt"]), encoding="utf-8")
     (tmp_path / "jwks.json").write_text(json.dumps(result["jwks"]), encoding="utf-8")
     checked = subprocess.run(
-        [sys.executable, str(TOOLS / "verify_receipt.py"), *(str(tmp_path / f) for f in ("receipt.json", "jwks.json"))],
+        [sys.executable, str(TOOLS / "verify_receipt.py"), str(tmp_path / "receipt.json"),
+         str(tmp_path / "jwks.json")],
         capture_output=True, text=True, timeout=60, check=False,
     )  # fmt: skip
     assert checked.returncode == 0, checked.stdout

@@ -181,7 +181,10 @@ class Session:
         limit: float,
         tick: Callable[[], None] | None = None,
     ) -> dict[str, Any]:
-        """一直查这个任务，直到 ``done`` 说可以了或者任务结束。``tick``：每查一次叫一下（测试用它推进时间）。"""
+        """一直查这个任务，直到 ``done`` 说可以了或者任务结束。
+
+        ``tick``：每查一次叫一下（测试用它推进时间，不真的等）。
+        """
         deadline = time.monotonic() + limit
         while not done(task) and task["status"]["state"] not in OVER:
             if time.monotonic() > deadline:

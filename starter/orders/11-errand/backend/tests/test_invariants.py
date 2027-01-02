@@ -30,7 +30,7 @@ from sqlalchemy import func, select
 from saigkit import Settings
 from saigkit.llm import Provenance
 
-REACHED: dict[str, int] = {}  # 所有随机序列加起来，走到过每种结局多少次
+REACHED: dict[str, int] = {}  # 所有随机序列加起来，每种状态被走到过多少次
 HUMANS = ["s01", "s03", "s05", "s09", "s12"]  # 这几位由“真人”随机操作；其余同学是模拟主人
 cards = st.builds(
     Card,
@@ -60,13 +60,6 @@ class Campus(RuleBasedStateMachine):
             self.claim(student)
 
     def teardown(self) -> None:
-        reached = self.read(
-            lambda e: dict(
-                e.session.execute(select(Errand.status, func.count()).group_by(Errand.status)).all()
-            )
-        )
-        for status, count in reached.items():
-            REACHED[str(status)] = REACHED.get(str(status), 0) + count
         self.http.__exit__(None, None, None)
 
     def attempt(self, action: Any) -> None:
@@ -127,7 +120,32 @@ class Campus(RuleBasedStateMachine):
         body = AskAnswer(**fields, stars=1 + fee % 5)
         self.attempt(lambda e: e.answer(ask_id, body, by="human"))
 
-    @rule(seconds=st.sampled_from([2, 10, 40, 120, 2000]))
+    @precondition(lambda self: self.open_asks())
+    @rule(pick=st.integers(0, 50), stars=st.integers(1, 5))
+    def agree(self, pick: int, stars: int) -> None:
+        """真人主人老老实实点同意（两项都勾）。单子要靠它才走得深。"""
+        asks = [ask for ask in self.open_asks() if ask[1] in self.claimed]
+        if asks:
+            body = AskAnswer(decision="approve", spend=True, meet=True, stars=stars)
+            self.attempt(lambda e: e.answer(asks[pick % len(asks)][0], body, by="human"))
+
+    @rule(pick=st.integers(0, 50), reason=st.sampled_from(["not_received", "wrong_item", "other"]))
+    def dispute(self, pick: int, reason: str) -> None:
+        """发起方主人说“没收到 / 不对”。"""
+        waiting = self.read(
+            lambda e: [
+                a.id
+                for a in e.session.scalars(
+                    select(Ask).where(Ask.answer.is_(None), Ask.kind == "confirm_delivery")
+                )
+                if a.student_id in self.claimed
+            ]
+        )
+        if waiting:
+            body = AskAnswer(**{"decision": "decline", "dispute": reason})
+            self.attempt(lambda e: e.answer(waiting[pick % len(waiting)], body, by="human"))
+
+    @rule(seconds=st.sampled_from([2, 10, 10, 40, 40, 120, 2000]))
     def time_passes(self, seconds: int) -> None:
         """时间往前走：模拟主人回答、跑腿、真人超时、自动放款、到期收场，都在这里发生。"""
         self.rt.run_until_idle(seconds)
@@ -148,10 +166,10 @@ class Campus(RuleBasedStateMachine):
             errand_id, helper = errands[pick % len(errands)]
             self.attempt(lambda e: e.progress(helper or "", errand_id, stage, spent=spent))
 
-    @rule(pick=st.integers(0, 50), by_owner=st.booleans())
-    def cancel(self, pick: int, by_owner: bool) -> None:
+    @rule(pick=st.integers(0, 50), by_owner=st.booleans(), really=st.integers(0, 3))
+    def cancel(self, pick: int, by_owner: bool, really: int) -> None:
         errands = self.read(lambda e: [(x.id, x.requester_id) for x in e.session.scalars(select(Errand))])
-        if errands:
+        if errands and really == 0:  # 撤单少一点，不然每张单都活不到成交
             errand_id, owner = errands[pick % len(errands)]
             who = owner if by_owner else "s02"  # 不是发起人的人来撤，一定撤不掉
             self.attempt(lambda e: e.cancel_errand(who, errand_id))
@@ -199,6 +217,8 @@ class Campus(RuleBasedStateMachine):
     @invariant()
     def only_live_errands_hold_points(self) -> None:
         def check(engine: Engine) -> None:
+            for status in engine.session.scalars(select(Errand.status).distinct()):
+                REACHED[str(status)] = REACHED.get(str(status), 0) + 1
             for errand in engine.session.scalars(select(Errand).where(Errand.frozen > 0)):
                 assert not errand.status.closed, (errand.id, errand.status)
                 assert errand.status != ErrandStatus.awaiting_owner  # 主人没点头之前不冻结
@@ -284,5 +304,5 @@ TestCampus = Campus.TestCase
 
 def test_random_runs_actually_reach_every_ending() -> None:
     """性质测试不是只在“发了单没人理”的浅水区打转：随机序列确实走到了成交、放款、异议、撤单、没人接。"""
-    for ending in ("completed", "cancelled", "failed", "in_progress", "delivered"):
+    for ending in ("in_progress", "delivered", "completed", "cancelled", "failed", "disputed"):
         assert REACHED.get(ending, 0) > 0, (ending, REACHED)
