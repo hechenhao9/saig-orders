@@ -79,6 +79,7 @@ class Engine:
     outbound: list[str] = field(default_factory=list)  # 要发给外部豚豚的任务（它们在别人的服务器上）
     think: list[int] = field(default_factory=list)  # 模拟主人要“想一会儿”再回答的待办
     yielded: list[int] = field(default_factory=list)  # 模拟主人先让一让真人、晚点再回答的待办
+    later: list[tuple[float, Callable[[Engine], None]]] = field(default_factory=list)  # 过几秒再做的事
     defer_simulated: bool = False  # True：模拟主人过几秒再回答（真实运行）；False：当场回答（测试、仿真）
     _fanning_out: bool = False
 
@@ -578,7 +579,7 @@ class Engine:
             raise Refused("没有这个任务", status=404, reason="TASK_NOT_FOUND")
         if TaskState(task.state).terminal:
             if isinstance(payload, ext.Rating) and task.state == TaskState.completed:
-                self._log(task, client, agent, message, payload)
+                self.log(task, client, agent, message, payload)
                 self._rate(task.context_id, client.id, agent.id, payload.stars, payload.comment)
                 return task
             raise Refused("这个任务已经结束了，不能再发消息", reason="UNSUPPORTED_OPERATION")
@@ -647,7 +648,7 @@ class Engine:
         )
         self.session.add(task)
         self.session.flush()
-        self._log(task, client, agent, message.model_copy(update={"task_id": task.id}), offer)
+        self.log(task, client, agent, message.model_copy(update={"task_id": task.id}), offer)
         if agent.external:  # 对方的豚豚在别人的服务器上：提交之后由后台把这条消息发过去
             self.outbound.append(task.id)
             return task
@@ -720,7 +721,7 @@ class Engine:
         if terms.fee > errand.frozen:  # 只会发生在外部发起方：本站发起方在主人确认时已经补冻结
             self.move(client, errand.id, "freeze", errand.frozen - terms.fee)
             errand.frozen = terms.fee
-        self._log(task, client, agent, message, confirm)
+        self.log(task, client, agent, message, confirm)
         errand.helper_id, errand.task_id, errand.terms = agent.id, task.id, terms.model_dump()
         errand.status = ErrandStatus.in_progress
         task.stage = "agreed"
@@ -774,7 +775,7 @@ class Engine:
         if receipt.terms_hash != terms.hash:
             raise Refused("确认收货里的约定指纹对不上", reason="TERMS_MISMATCH")
         self._vet(client, receipt.consent, terms.fee, terms.hash)
-        self._log(task, client, agent, message, receipt)
+        self.log(task, client, agent, message, receipt)
         self.move(agent, errand.id, "income", terms.fee)
         errand.frozen -= terms.fee
         if errand.frozen:  # 成交价比冻结的少：多的退回
@@ -782,7 +783,7 @@ class Engine:
             errand.frozen = 0
         errand.status = ErrandStatus.completed
         self._void_asks(Ask.errand_id == errand.id, Ask.kind == AskKind.confirm_delivery)
-        task.artifacts = [self._receipt_artifact(task, errand, terms).wire()]
+        self.add_artifact(task, self._receipt_artifact(task, errand, terms))
         self._reply(task, agent, TaskState.completed, None, f"收到 {terms.fee} 分，谢谢，合作愉快")
         for who, other in ((client, agent), (agent, client)):
             if not who.external:
@@ -859,20 +860,70 @@ class Engine:
         """被请求的豚豚回一句话，并更新任务状态。"""
         message = _message(Role.agent, meaning, payload, context_id=task.context_id, task_id=task.id)
         client = self.student(task.client_id)
-        row = self._log(task, agent, client, message, payload)
+        row = self.log(task, agent, client, message, payload)
         task.state, task.status_message_id, task.updated_at = state, row.id, self.clock()
         self.notify(client.id, task.context_id, "message")
         self.notify(agent.id, task.context_id, "message")
         self.notices.append((f"task:{task.id}", {"type": "status"}))
 
-    def _log(
-        self, task: TaskRow, sender: Student, receiver: Student, message: Message, payload: ext.Payload | None
+    def open_task(
+        self, client: Student, agent: Student, context_id: str, message: Message, *, dedupe: bool = True
+    ) -> TaskRow:
+        """开一个新任务，并记下开启它的那条消息。``dedupe`` 见 ``log``。"""
+        task = TaskRow(
+            id=str(uuid.uuid4()),
+            context_id=context_id,
+            client_id=client.id,
+            agent_id=agent.id,
+            state=TaskState.submitted,
+        )
+        self.session.add(task)
+        self.session.flush()
+        update = {"task_id": task.id, "context_id": context_id}
+        self.log(task, client, agent, message.model_copy(update=update), None, dedupe=dedupe)
+        return task
+
+    def set_state(self, task: TaskRow, state: TaskState, message: Message | None = None) -> None:
+        """被请求的一方更新任务状态，可以附一条消息。订阅这个任务的人会收到一条状态更新。"""
+        if message is not None:
+            row = self.log(task, self.student(task.agent_id), self.student(task.client_id), message, None)
+            task.status_message_id = row.id
+        task.state, task.updated_at = state, self.clock()
+        self.notices.append((f"task:{task.id}", {"type": "status", "state": state.value}))
+
+    def add_artifact(
+        self, task: TaskRow, artifact: Artifact, *, append: bool = False, last: bool = True
+    ) -> None:
+        """给任务加一份产出物；``append`` 表示接在同一份产出物已有的内容后面（分块发）。"""
+        existing = next((a for a in task.artifacts if a["artifactId"] == artifact.artifact_id), None)
+        if append and existing is not None:
+            merged = {**existing, "parts": [*existing["parts"], *artifact.wire()["parts"]]}
+            task.artifacts = [merged if a is existing else a for a in task.artifacts]
+        else:
+            task.artifacts = [*task.artifacts, artifact.wire()]
+        task.updated_at = self.clock()
+        event = {"type": "artifact", "artifact": artifact.wire(), "append": append, "lastChunk": last}
+        self.notices.append((f"task:{task.id}", event))
+
+    def log(
+        self,
+        task: TaskRow,
+        sender: Student,
+        receiver: Student,
+        message: Message,
+        payload: ext.Payload | None,
+        *,
+        dedupe: bool = True,
     ) -> MessageRow:
-        """记下一条消息。本站豚豚说的话此刻还是固定句式，排队等润色；外部豚豚的原话不动。"""
+        """记下一条消息。本站豚豚说的话此刻还是固定句式，排队等润色；外部豚豚的原话不动。
+
+        同一个发送方的 messageId 不能重复（网络重试靠它认出来）。``dedupe=False`` 用在分不清
+        来的是谁的场合（协议自检的匿名来访者）：messageId 照原样留在报文里，只是不拿它去重。
+        """
         text = next((p.text for p in message.parts if p.text), "")
         source = Provenance.rule("外部豚豚发来的原话" if sender.external else "")
         row = MessageRow(
-            message_id=message.message_id,
+            message_id=message.message_id if dedupe else f"{message.message_id}#{uuid.uuid4().hex[:12]}",
             task_id=task.id,
             context_id=task.context_id,
             sender_id=sender.id,

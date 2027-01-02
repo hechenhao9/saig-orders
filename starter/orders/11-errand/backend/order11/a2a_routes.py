@@ -1,154 +1,61 @@
 """豚豚对外的标准接口：A2A 1.0 的 HTTP+JSON 绑定。
 
-每只豚豚是一个 tenant：``/a2a/{豚豚编号}/message:send``、``/a2a/{豚豚编号}/tasks/{id}`` ……
-路径、字段名、状态枚举、错误格式都照官方定义（a2a.proto），别人用标准客户端就能直接来请我们的豚豚帮忙。
-本站的豚豚互相说话走的是同一个 ``Engine.receive``，没有另一条“内部通道”。
+每只豚豚有自己的一组地址：``/a2a/{豚豚编号}/message:send``、``/a2a/{豚豚编号}/tasks/{id}`` ……
+路径、字段名、状态枚举、错误格式都照官方定义，别人用标准客户端就能直接来请我们的豚豚帮忙。
+每个操作具体做什么在 ``a2a_service.py``，这里只管 HTTP 这一层的写法。
 """
 
 from __future__ import annotations
 
-import asyncio
+import hashlib
 import json
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request
-from fastapi.responses import JSONResponse, StreamingResponse
-from sqlalchemy import func, select
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from sqlalchemy import select
 
-from order11 import errand as ext
-from order11 import mandate
-from order11.a2a import (
-    PROTOCOL_VERSION,
-    AgentCapabilities,
-    AgentCard,
-    AgentExtension,
-    AgentInterface,
-    AgentProvider,
-    AgentSkill,
-    HTTPAuthSecurityScheme,
-    ListTasksResponse,
-    SecurityScheme,
-    SendMessageRequest,
-    SendMessageResponse,
-    StreamResponse,
-    TaskState,
-    TaskStatusUpdateEvent,
-)
-from order11.engine import Engine, Refused
-from order11.models import Student, TaskRow
+from order11 import a2a_service as service
+from order11.a2a import SendMessageRequest, StreamResponse, TaskState
+from order11.a2a_service import A2A_JSON, A2AError, Call, ListQuery
+from order11.engine import Engine
+from order11.models import Student
 from order11.runtime import Runtime, runtime
 
-router = APIRouter(prefix="/a2a", tags=["A2A 标准接口"])
+router = APIRouter(prefix="/a2a", tags=["A2A 标准接口（HTTP+JSON）"])
 RuntimeDep = Annotated[Runtime, Depends(runtime)]
 
-# A2A 规定的错误原因 → HTTP 状态码
-_STATUS = {"TASK_NOT_FOUND": 404, "TASK_NOT_CANCELABLE": 409, "UNSUPPORTED_OPERATION": 400}
-_GRPC = {400: "INVALID_ARGUMENT", 401: "UNAUTHENTICATED", 403: "PERMISSION_DENIED", 404: "NOT_FOUND"}
+SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
-class A2AError(Exception):
-    def __init__(self, status: int, reason: str, message: str) -> None:
-        super().__init__(message)
-        self.status, self.reason = status, reason
-
-    def response(self) -> JSONResponse:
-        """google.rpc.Status 的 JSON 写法，细节里带 A2A 要求的 ErrorInfo。"""
-        return JSONResponse(
-            status_code=self.status,
-            content={
-                "error": {
-                    "code": self.status,
-                    "status": _GRPC.get(self.status, "FAILED_PRECONDITION"),
-                    "message": str(self),
-                    "details": [
-                        {
-                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
-                            "reason": self.reason,
-                            "domain": "a2a-protocol.org",
-                        }
-                    ],
-                }
-            },
-        )
+class A2AResponse(JSONResponse):
+    media_type = A2A_JSON
 
 
-def _from(exc: Refused) -> A2AError:
-    return A2AError(_STATUS.get(exc.reason, exc.status), exc.reason, str(exc))
+def error_response(exc: A2AError) -> JSONResponse:
+    """AIP-193 的错误写法（规范 11.6 节）：google.rpc.Status 包在 error 里，细节带 ErrorInfo。"""
+    body = {"code": exc.status, "status": exc.grpc, "message": str(exc), "details": [exc.info]}
+    return A2AResponse(status_code=exc.status, content={"error": body})
 
 
-def _version(a2a_version: Annotated[str | None, Header()] = None) -> None:
-    if a2a_version not in (None, "", PROTOCOL_VERSION):
-        raise A2AError(400, "VERSION_NOT_SUPPORTED", f"只支持 A2A {PROTOCOL_VERSION}，收到的是 {a2a_version}")
+def call(
+    tenant: str,
+    rt: RuntimeDep,
+    authorization: Annotated[str | None, Header()] = None,
+    version: Annotated[str | None, Header(alias="A2A-Version")] = None,
+    version_in_query: Annotated[str | None, Query(alias="A2A-Version")] = None,
+) -> Call:
+    """每个请求先过这一关：认出找的是谁、带的什么令牌，并核对协议版本（请求头或查询参数都行）。"""
+    made = Call(rt=rt, tenant=tenant, authorization=authorization, version=version or version_in_query)
+    made.check_version()
+    return made
 
 
-def _caller(engine: Engine, authorization: str | None) -> Student:
-    """来的是谁：外部豚豚登记时拿到的令牌。"""
-    token = (authorization or "").removeprefix("Bearer ").strip()
-    caller = engine.session.scalar(select(Student).where(Student.token == token)) if token else None
-    if caller is None:
-        raise A2AError(
-            401,
-            "UNAUTHENTICATED",
-            "需要令牌：先 POST /api/external/register 登记，再带 Authorization: Bearer <token>",
-        )
-    return caller
+CallDep = Annotated[Call, Depends(call)]
 
 
-def _agent(engine: Engine, tenant: str) -> Student:
-    agent = engine.session.get(Student, tenant)
-    if agent is None or agent.external:
-        raise A2AError(404, "NOT_FOUND", f"没有这只豚豚：{tenant}")
-    return agent
-
-
-def _task(engine: Engine, tenant: str, task_id: str, caller: Student) -> TaskRow:
-    task = engine.session.get(TaskRow, task_id)
-    if task is None or task.agent_id != tenant or task.client_id != caller.id:
-        raise A2AError(404, "TASK_NOT_FOUND", "没有这个任务")  # 别人的任务也说“没有”，不透露它存在
-    return task
-
-
-def _card(agent: Student, base: str) -> AgentCard:
-    accepts = "、".join(agent.accepts) or "暂不接单"
-    return AgentCard(
-        name=f"{agent.name}的豚豚",
-        description=f"替{agent.name}（{agent.dorm}）接收和回应校园互助请求。可以帮的事：{accepts}。花钱和见面一律先问主人。",
-        supported_interfaces=[AgentInterface(url=f"{base}/a2a", tenant=agent.id)],
-        provider=AgentProvider(organization="豚豚校园互助（比赛作品，同学均为虚构）", url=base),
-        version="1.0.0",
-        documentation_url=ext.EXTENSION_URI,
-        capabilities=AgentCapabilities(
-            streaming=True,
-            push_notifications=False,
-            extensions=[
-                AgentExtension(
-                    uri=ext.EXTENSION_URI,
-                    description="互助单扩展：任务卡、约定、主人授权书的结构化格式",
-                    required=True,
-                    params={
-                        "maxFee": ext.MAX_FEE,
-                        "ownerKey": agent.device_jwk or mandate.public_jwk(agent.custodial_key),
-                        "ownerKeyCustody": "device" if agent.device_jwk else "custodial",
-                    },
-                )
-            ],
-        ),
-        security_schemes={"bearer": SecurityScheme(http_auth_security_scheme=HTTPAuthSecurityScheme())},
-        security_requirements=[{"schemes": {"bearer": {"list": []}}}],
-        skills=[
-            AgentSkill(
-                id="errand",
-                name="校园互助",
-                description="收到一张互助单（errand.offer）后，按主人的规则筛选，再问主人，回复接或不接。",
-                tags=["带饭", "取快递", "代买"],
-                examples=["帮忙从二食堂带一份黄焖鸡到东3舍，12:30 前，跑腿费 3 分"],
-            )
-        ],
-    )
-
-
-def _base(request: Request) -> str:
+def base_url(request: Request) -> str:
     return str(request.base_url).rstrip("/")
 
 
@@ -158,159 +65,68 @@ def directory(request: Request, rt: RuntimeDep) -> list[dict[str, Any]]:
         students = engine.session.scalars(
             select(Student).where(Student.external.is_(False)).order_by(Student.id)
         )
-        return [_card(s, _base(request)).wire() for s in students]
+        return [service.card(s, base_url(request)).wire() for s in students]
 
     return rt.read(read)
 
 
 @router.get("/{tenant}/.well-known/agent-card.json", summary="这只豚豚的名片（Agent Card）")
-def agent_card(tenant: str, request: Request, rt: RuntimeDep) -> JSONResponse:
-    try:
-        card = rt.read(lambda e: _card(_agent(e, tenant), _base(request)))
-    except A2AError as exc:
-        return exc.response()
-    return JSONResponse(card.wire(), headers={"Cache-Control": "max-age=60"})
-
-
-@router.post("/{tenant}/message:send", summary="给这只豚豚发一条消息（开新任务或接着说）")
-def send_message(
+def agent_card(
     tenant: str,
-    body: SendMessageRequest,
+    request: Request,
     rt: RuntimeDep,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
-) -> JSONResponse:
-    def write(engine: Engine) -> str:
-        return engine.receive(
-            client=_caller(engine, authorization), agent=_agent(engine, tenant), message=body.message
-        ).id
+    if_none_match: Annotated[str | None, Header()] = None,
+) -> Response:
+    card = rt.read(lambda e: service.card(service.agent(e, tenant), base_url(request))).wire()
+    # 名片内容的指纹当 ETag：内容没变，再来问只回 304，不重发（规范 8.6 节）
+    etag = f'"{hashlib.sha256(json.dumps(card, sort_keys=True).encode()).hexdigest()[:32]}"'
+    headers = {"Cache-Control": "public, max-age=60", "ETag": etag}
+    if if_none_match and etag in {tag.strip() for tag in if_none_match.split(",")}:
+        return Response(status_code=304, headers=headers)
+    return A2AResponse(card, headers=headers)
 
-    try:
-        task_id = rt.run(write)
-        rt.phrase_task(task_id)  # 回给对方的话先润色定稿，它拿到的和之后查到的是同一句
-        length = body.configuration.history_length if body.configuration else None
-        task = rt.read(lambda e: e.task_view(e.task(task_id), length))
-    except A2AError as exc:
-        return exc.response()
-    except Refused as exc:
-        return _from(exc).response()
-    return JSONResponse(SendMessageResponse(task=task).wire())
+
+@router.post(
+    "/{tenant}/message:send", summary="给这只豚豚发一条消息（开新任务或接着说）", response_model=None
+)
+async def send_message(body: SendMessageRequest, made: CallDep) -> JSONResponse:
+    return A2AResponse((await service.send(made, body)).wire())
 
 
 @router.get("/{tenant}/tasks/{task_id}", summary="查一个任务现在的状态和往来消息")
 def get_task(
-    tenant: str,
     task_id: str,
-    rt: RuntimeDep,
+    made: CallDep,
     history_length: Annotated[int | None, Query(alias="historyLength", ge=0)] = None,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
 ) -> JSONResponse:
-    try:
-        task = rt.read(
-            lambda e: e.task_view(_task(e, tenant, task_id, _caller(e, authorization)), history_length)
-        )
-    except A2AError as exc:
-        return exc.response()
-    return JSONResponse(task.wire())
+    return A2AResponse(service.get(made, task_id, history_length).wire())
 
 
 @router.get("/{tenant}/tasks", summary="列出我发给这只豚豚的任务")
 def list_tasks(
-    tenant: str,
-    rt: RuntimeDep,
+    made: CallDep,
     context_id: Annotated[str | None, Query(alias="contextId")] = None,
     status: TaskState | None = None,
-    page_size: Annotated[int, Query(alias="pageSize", ge=1, le=100)] = 50,
+    page_size: Annotated[int, Query(alias="pageSize")] = 50,
     page_token: Annotated[str, Query(alias="pageToken")] = "",
-    history_length: Annotated[int | None, Query(alias="historyLength", ge=0)] = 0,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
+    history_length: Annotated[int | None, Query(alias="historyLength")] = 0,
+    include_artifacts: Annotated[bool, Query(alias="includeArtifacts")] = False,
 ) -> JSONResponse:
-    def read(engine: Engine) -> ListTasksResponse:
-        caller = _caller(engine, authorization)
-        _agent(engine, tenant)
-        where = [TaskRow.agent_id == tenant, TaskRow.client_id == caller.id]
-        if context_id:
-            where.append(TaskRow.context_id == context_id)
-        if status:
-            where.append(TaskRow.state == status)
-        offset = int(page_token) if page_token.isdigit() else 0
-        total = engine.session.scalar(select(func.count()).select_from(TaskRow).where(*where)) or 0
-        rows = engine.session.scalars(
-            select(TaskRow).where(*where).order_by(TaskRow.updated_at.desc()).offset(offset).limit(page_size)
-        )
-        more = offset + page_size < total
-        return ListTasksResponse(
-            tasks=[engine.task_view(row, history_length) for row in rows],
-            next_page_token=str(offset + page_size) if more else "",
-            page_size=page_size,
-            total_size=total,
-        )
-
-    try:
-        return JSONResponse(rt.read(read).wire())
-    except A2AError as exc:
-        return exc.response()
+    query = ListQuery(context_id, status, page_size, page_token, history_length, include_artifacts)
+    return A2AResponse(service.list_tasks(made, query).wire())
 
 
 @router.post("/{tenant}/tasks/{task_id}:cancel", summary="撤回一个还没成交的请求")
-def cancel_task(
-    tenant: str,
-    task_id: str,
-    rt: RuntimeDep,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
-) -> JSONResponse:
-    def write(engine: Engine) -> None:
-        caller = _caller(engine, authorization)
-        engine.cancel(client=caller, task=_task(engine, tenant, task_id, caller))
-
-    try:
-        rt.run(write)
-        rt.phrase_task(task_id)
-        task = rt.read(lambda e: e.task_view(e.task(task_id)))
-    except A2AError as exc:
-        return exc.response()
-    except Refused as exc:
-        return _from(exc).response()
-    return JSONResponse(task.wire())
+def cancel_task(task_id: str, made: CallDep) -> JSONResponse:
+    return A2AResponse(service.cancel(made, task_id).wire())
 
 
-def _sse(event: StreamResponse) -> str:
-    return f"data: {json.dumps(event.wire(), ensure_ascii=False)}\n\n"
-
-
-async def _follow(request: Request, rt: Runtime, task_id: str) -> AsyncIterator[str]:
-    """先推一次完整任务，之后每次状态变化推一条，任务结束就收尾。"""
-    loop = asyncio.get_running_loop()
-    queue: asyncio.Queue[str] = asyncio.Queue()
-    entry = (loop, queue)
-    topic = f"task:{task_id}"
-    rt.bus.subscribe(topic, entry)
-    try:
-        task = await asyncio.to_thread(rt.read, lambda e: e.task_view(e.task(task_id)))
-        yield _sse(StreamResponse(task=task))
-        while not task.status.state.terminal and not await request.is_disconnected():
-            try:
-                await asyncio.wait_for(queue.get(), 15)
-            except TimeoutError:
-                yield ": ping\n\n"
-                continue
-            await asyncio.to_thread(rt.phrase_task, task_id)
-            task = await asyncio.to_thread(rt.read, lambda e: e.task_view(e.task(task_id), 0))
-            yield _sse(
-                StreamResponse(
-                    status_update=TaskStatusUpdateEvent(
-                        task_id=task.id, context_id=task.context_id, status=task.status
-                    )
-                )
-            )
-    finally:
-        rt.bus.unsubscribe(topic, entry)
-
-
-_SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+async def sse(request: Request, events: AsyncIterator[StreamResponse | None]) -> AsyncIterator[str]:
+    """把事件写成 SSE；没动静时发一行注释当心跳，对方走了就停。"""
+    async for event in events:
+        if await request.is_disconnected():
+            break
+        yield ": ping\n\n" if event is None else f"data: {json.dumps(event.wire(), ensure_ascii=False)}\n\n"
 
 
 @router.post(
@@ -318,52 +134,35 @@ _SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
     summary="发一条消息，并一直收这个任务后续的状态变化（SSE）",
     response_model=None,
 )
-async def stream_message(
-    tenant: str,
-    body: SendMessageRequest,
-    request: Request,
-    rt: RuntimeDep,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
-) -> JSONResponse | StreamingResponse:
-    def write(engine: Engine) -> str:
-        return engine.receive(
-            client=_caller(engine, authorization), agent=_agent(engine, tenant), message=body.message
-        ).id
-
-    try:
-        task_id = await asyncio.to_thread(rt.run, write)
-        await asyncio.to_thread(rt.phrase_task, task_id)
-    except A2AError as exc:
-        return exc.response()
-    except Refused as exc:
-        return _from(exc).response()
-    return StreamingResponse(
-        _follow(request, rt, task_id), media_type="text/event-stream", headers=_SSE_HEADERS
-    )
+async def stream_message(body: SendMessageRequest, request: Request, made: CallDep) -> StreamingResponse:
+    events = await service.stream(made, body)
+    return StreamingResponse(sse(request, events), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-@router.get(
+@router.api_route(
     "/{tenant}/tasks/{task_id}:subscribe",
+    methods=["POST", "GET"],  # 规范 1.0.1 用 POST；早先的写法是 GET，两种都收
     summary="订阅一个任务的状态变化（SSE），断线后可以重新订阅",
     response_model=None,
 )
-async def subscribe(
-    tenant: str,
-    task_id: str,
-    request: Request,
-    rt: RuntimeDep,
-    authorization: Annotated[str | None, Header()] = None,
-    _: None = Depends(_version),
-) -> JSONResponse | StreamingResponse:
-    try:
-        state = await asyncio.to_thread(
-            rt.read, lambda e: _task(e, tenant, task_id, _caller(e, authorization)).state
-        )
-    except A2AError as exc:
-        return exc.response()
-    if TaskState(state).terminal:
-        return A2AError(400, "UNSUPPORTED_OPERATION", "这个任务已经结束，没有后续可订阅").response()
-    return StreamingResponse(
-        _follow(request, rt, task_id), media_type="text/event-stream", headers=_SSE_HEADERS
-    )
+async def subscribe(task_id: str, request: Request, made: CallDep) -> StreamingResponse:
+    events = await service.subscribe(made, task_id)
+    return StreamingResponse(sse(request, events), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+# ── 声明了不支持的两项能力：明确回规范规定的错误，不让对方猜 ─────────────────
+
+_PUSH = "/{tenant}/tasks/{task_id}/pushNotificationConfigs"
+
+
+@router.api_route(_PUSH, methods=["POST", "GET"], summary="推送通知（不支持）", response_model=None)
+@router.api_route(
+    _PUSH + "/{config_id}", methods=["GET", "DELETE"], include_in_schema=False, response_model=None
+)
+def push_not_supported(made: CallDep) -> None:
+    raise service.push_not_supported()
+
+
+@router.get("/{tenant}/extendedAgentCard", summary="登录后的扩展名片（不支持）", response_model=None)
+def extended_card(made: CallDep) -> None:
+    raise service.no_extended_card()

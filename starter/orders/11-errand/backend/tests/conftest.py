@@ -30,5 +30,6 @@ def client(llm: ScriptedLLM, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCl
     app = build(settings=Settings(_env_file=None), llm=llm, database_url="sqlite://")
     with TestClient(app) as http:
         assert http.post("/api/clock", json={"time": "11:40"}).status_code == 200  # 饭点
+        app.state.runtime.settle_limit = 0.2  # 测试里没有“过一会儿”：等结果的请求不用久等
         app.state.runtime.attended.add("s05")  # 测试里“我”是沈星河，真人守着；其他同学是模拟主人
         yield http

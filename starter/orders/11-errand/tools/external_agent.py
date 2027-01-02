@@ -63,7 +63,10 @@ class Owner:
         }  # fmt: skip
 
 
-def _message(text: str, data: dict[str, Any], task_id: str | None = None) -> dict[str, Any]:
+def _message(
+    text: str, data: dict[str, Any], task_id: str | None = None, *, wait: bool = True
+) -> dict[str, Any]:
+    """一条 A2A 消息。``wait=False``：不等对方办完，收到就返回（之后自己查任务）。"""
     message: dict[str, Any] = {
         "messageId": str(uuid.uuid4()),
         "role": "ROLE_USER",
@@ -72,7 +75,9 @@ def _message(text: str, data: dict[str, Any], task_id: str | None = None) -> dic
     }
     if task_id:
         message["taskId"] = task_id
-    return {"message": message}
+    return (
+        {"message": message} if wait else {"message": message, "configuration": {"returnImmediately": True}}
+    )
 
 
 def _payload(task: dict[str, Any]) -> dict[str, Any]:
@@ -107,21 +112,20 @@ def run(http: httpx.Client, say: Any = print, wait: float = 1.0) -> dict[str, An
 
     accepted = None
     for agent_card in cards:
-        tenant = agent_card["supportedInterfaces"][0]["tenant"]
-        reply = http.post(
-            f"/a2a/{tenant}/message:send", json=_message("你好，能帮忙带杯豆浆吗", offer), headers=auth
-        )
+        url = agent_card["supportedInterfaces"][0]["url"]
+        # 默认等到对方的主人回了话（接、还价或者不接）才返回，不用自己轮询
+        reply = http.post(f"{url}/message:send", json=_message("你好，能帮忙带杯豆浆吗", offer), headers=auth)
         reply.raise_for_status()
         task = reply.json()["task"]
         payload = _payload(task)
         say(f"问 {agent_card['name']}：{task['status']['state']} {payload.get('type', '')}")
         if payload.get("type") == "errand.accept":
-            accepted = (tenant, task, payload["terms"])
+            accepted = (url, task, payload["terms"])
             break
     if accepted is None:
         raise SystemExit('这会儿没有豚豚能接（试试把校园时间拨到白天：POST /api/clock {"time": "11:40"}）')
 
-    tenant, task, terms = accepted
+    url, task, terms = accepted
     say(f"对方提出约定：{terms['fee']} 分，{terms['deadline']} 前，指纹 {terms['hash']}")
     confirm = {
         "type": "errand.confirm",
@@ -129,11 +133,13 @@ def run(http: httpx.Client, say: Any = print, wait: float = 1.0) -> dict[str, An
         "termsHash": terms["hash"],
         "consent": owner.consent(me["agent"], ["spend", "meet"], terms["fee"], terms["hash"]),
     }
-    send = f"/a2a/{tenant}/message:send"
-    task = http.post(send, json=_message("我主人确认了", confirm, task["id"]), headers=auth).json()["task"]
+    send = f"{url}/message:send"
+    # 送货要一阵子：这一条不等结果，之后自己查进度
+    body = _message("我主人确认了", confirm, task["id"], wait=False)
+    task = http.post(send, json=body, headers=auth).json()["task"]
 
     for _ in range(120):
-        task = http.get(f"/a2a/{tenant}/tasks/{task['id']}", headers=auth).json()
+        task = http.get(f"{url}/tasks/{task['id']}", headers=auth).json()
         if _payload(task).get("stage") == "delivered":
             break
         time.sleep(wait)

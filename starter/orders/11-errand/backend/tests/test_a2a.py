@@ -35,7 +35,11 @@ def outsider(client: TestClient) -> dict[str, Any]:
     me = client.post(
         "/api/external/register", json={"name": "外校小白", "dorm": "西1舍", "jwk": owner.jwk}
     ).json()
-    return {"owner": owner, "id": me["agent"], "auth": {"Authorization": f"Bearer {me['token']}"}}
+    return {
+        "owner": owner,
+        "id": me["agent"],
+        "auth": {**external.HEADERS, "Authorization": f"Bearer {me['token']}"},
+    }
 
 
 def _offer(outsider: dict[str, Any], **change: Any) -> dict[str, Any]:
@@ -63,7 +67,7 @@ def test_agent_card_follows_the_spec(client: TestClient) -> None:
     interface = card["supportedInterfaces"][0]
     assert interface["protocolBinding"] == "HTTP+JSON"
     assert interface["protocolVersion"] == "1.0"
-    assert interface["tenant"] == "s01"
+    assert interface["url"].endswith("/a2a/s01")
     extension = card["capabilities"]["extensions"][0]
     assert extension["required"] is True
     assert extension["params"]["ownerKey"]["crv"] == "P-256"
@@ -71,7 +75,7 @@ def test_agent_card_follows_the_spec(client: TestClient) -> None:
 
 
 def test_needs_a_token(client: TestClient, outsider: dict[str, Any]) -> None:
-    response = client.post("/a2a/s01/message:send", json=_offer(outsider))
+    response = client.post("/a2a/s01/message:send", json=_offer(outsider), headers=external.HEADERS)
     assert response.status_code == 401
 
 
@@ -111,7 +115,8 @@ def test_cannot_see_other_peoples_tasks(client: TestClient, outsider: dict[str, 
     ]
     other = client.post("/api/external/register", json={"name": "路人", "dorm": "东1舍"}).json()
     response = client.get(
-        f"/a2a/s01/tasks/{task['id']}", headers={"Authorization": f"Bearer {other['token']}"}
+        f"/a2a/s01/tasks/{task['id']}",
+        headers={**external.HEADERS, "Authorization": f"Bearer {other['token']}"},
     )
     assert response.status_code == 404
     assert _reason(response) == "TASK_NOT_FOUND"
@@ -143,5 +148,46 @@ def test_list_and_cancel(client: TestClient, outsider: dict[str, Any]) -> None:
     cancelled = client.post(f"/a2a/s01/tasks/{task['id']}:cancel", headers=outsider["auth"]).json()
     assert cancelled["status"]["state"] == "TASK_STATE_CANCELED"
     again = client.post(f"/a2a/s01/tasks/{task['id']}:cancel", headers=outsider["auth"])
-    assert again.status_code == 409
+    assert again.status_code == 400  # 规范 5.4 节：TaskNotCancelableError 是 400
     assert _reason(again) == "TASK_NOT_CANCELABLE"
+
+
+def test_request_without_version_is_refused_as_the_spec_says(
+    client: TestClient, outsider: dict[str, Any]
+) -> None:
+    """规范 3.6 节：不带 A2A-Version 要当成 0.3，而这里只支持 1.0。版本也可以写在查询参数里。"""
+    auth = {"Authorization": outsider["auth"]["Authorization"]}
+    response = client.get("/a2a/s01/tasks", headers=auth)
+    assert (response.status_code, _reason(response)) == (400, "VERSION_NOT_SUPPORTED")
+    assert client.get("/a2a/s01/tasks?A2A-Version=1.0", headers=auth).status_code == 200
+
+
+def test_errors_and_replies_use_the_a2a_media_type(client: TestClient, outsider: dict[str, Any]) -> None:
+    ok = client.get("/a2a/s01/tasks", headers=outsider["auth"])
+    missing = client.get("/a2a/s01/tasks/nope", headers=outsider["auth"])
+    assert ok.headers["content-type"] == missing.headers["content-type"] == "application/a2a+json"
+    error = missing.json()["error"]
+    assert (error["code"], error["status"]) == (404, "NOT_FOUND")
+
+
+def test_agent_card_is_cacheable(client: TestClient) -> None:
+    first = client.get("/a2a/s01/.well-known/agent-card.json")
+    again = client.get(
+        "/a2a/s01/.well-known/agent-card.json", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert again.status_code == 304
+    assert again.content == b""
+
+
+def test_undeclared_capabilities_say_so(client: TestClient, outsider: dict[str, Any]) -> None:
+    push = client.post("/a2a/s01/tasks/any/pushNotificationConfigs", json={}, headers=outsider["auth"])
+    assert (push.status_code, _reason(push)) == (400, "PUSH_NOTIFICATION_NOT_SUPPORTED")
+    card = client.get("/a2a/s01/extendedAgentCard", headers=outsider["auth"])
+    assert (card.status_code, _reason(card)) == (400, "UNSUPPORTED_OPERATION")
+
+
+def test_unsupported_file_type_is_refused(client: TestClient, outsider: dict[str, Any]) -> None:
+    body = _offer(outsider)
+    body["message"]["parts"].append({"raw": "AAAA", "mediaType": "video/mp4", "filename": "a.mp4"})
+    response = client.post("/a2a/s01/message:send", json=body, headers=outsider["auth"])
+    assert (response.status_code, _reason(response)) == (400, "CONTENT_TYPE_NOT_SUPPORTED")

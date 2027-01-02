@@ -31,6 +31,7 @@ class TaskState(StrEnum):
     submitted = "TASK_STATE_SUBMITTED"
     working = "TASK_STATE_WORKING"
     input_required = "TASK_STATE_INPUT_REQUIRED"
+    auth_required = "TASK_STATE_AUTH_REQUIRED"
     completed = "TASK_STATE_COMPLETED"
     failed = "TASK_STATE_FAILED"
     canceled = "TASK_STATE_CANCELED"
@@ -47,17 +48,23 @@ class Role(StrEnum):
 
 
 class Part(Wire):
-    """一段内容：text 和 data 二选一。data 是结构化数据，本题的扩展载荷都放在 data 里。"""
+    """一段内容，四种里选一种：text 文字、data 结构化数据、raw 文件内容（base64）、url 文件地址。
+
+    本题的扩展载荷都放在 data 里；raw 和 url 是协议规定的文件写法，互助单用不到，但照样能收能发。
+    """
 
     text: str | None = None
     data: Any | None = None
+    raw: str | None = None
+    url: str | None = None
+    filename: str | None = None
     media_type: str | None = None
     metadata: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _one_kind(self) -> Part:
-        if (self.text is None) == (self.data is None):
-            raise ValueError("Part 里 text 和 data 必须有且只有一个")
+        if sum(value is not None for value in (self.text, self.data, self.raw, self.url)) != 1:
+            raise ValueError("Part 里 text、data、raw、url 必须有且只有一个")
         return self
 
 
@@ -94,7 +101,9 @@ class Task(Wire):
 
 
 class SendMessageConfiguration(Wire):
+    accepted_output_modes: list[str] | None = None
     history_length: int | None = Field(default=None, ge=0)
+    # False（默认）：等到任务结束或者轮到对方说话再返回；True：收到就返回，之后自己查或者订阅
     return_immediately: bool = False
 
 
@@ -105,7 +114,10 @@ class SendMessageRequest(Wire):
 
 
 class SendMessageResponse(Wire):
-    task: Task
+    """回的是任务，或者（不需要跟踪的一问一答）直接一条消息。"""
+
+    task: Task | None = None
+    message: Message | None = None
 
 
 class ListTasksResponse(Wire):
@@ -121,11 +133,21 @@ class TaskStatusUpdateEvent(Wire):
     status: TaskStatus
 
 
+class TaskArtifactUpdateEvent(Wire):
+    task_id: str
+    context_id: str
+    artifact: Artifact
+    append: bool = False  # True：接在同一个 artifactId 之前发过的内容后面
+    last_chunk: bool = True
+
+
 class StreamResponse(Wire):
     """订阅一个任务时推送的事件：先推一次完整任务，之后每次状态变化推一条。"""
 
     task: Task | None = None
+    message: Message | None = None
     status_update: TaskStatusUpdateEvent | None = None
+    artifact_update: TaskArtifactUpdateEvent | None = None
 
 
 class AgentInterface(Wire):

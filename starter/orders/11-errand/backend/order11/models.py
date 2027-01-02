@@ -85,7 +85,8 @@ class TaskRow(Base):
     __tablename__ = "a2a_tasks"
 
     id: Mapped[str] = mapped_column(primary_key=True)
-    context_id: Mapped[str] = mapped_column(ForeignKey("errands.id"), index=True)  # 互助单编号
+    # A2A 的 contextId。互助的任务填互助单编号；协议自检豚豚的任务不属于任何互助单，所以这里不设外键
+    context_id: Mapped[str] = mapped_column(index=True)
     client_id: Mapped[str] = mapped_column(ForeignKey("students.id"))  # 谁发起的
     agent_id: Mapped[str] = mapped_column(ForeignKey("students.id"), index=True)  # 请的是谁的豚豚
     state: Mapped[str]

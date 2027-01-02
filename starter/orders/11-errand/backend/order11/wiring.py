@@ -9,8 +9,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from order11.a2a_routes import A2AError
+from order11.a2a_jsonrpc import router as jsonrpc_router
+from order11.a2a_routes import error_response
 from order11.a2a_routes import router as a2a_router
+from order11.a2a_service import A2AError
 from order11.models import Base
 from order11.routes import router
 from order11.runtime import install
@@ -23,7 +25,7 @@ def build(**overrides: Any) -> FastAPI:
     """``overrides`` 原样传给 ``create_app``（测试里换成内存数据库和大模型替身）。"""
     app = create_app(
         Order.load(ORDER_ROOT),
-        routers=[router, a2a_router],
+        routers=[router, a2a_router, jsonrpc_router],
         metadata=Base.metadata,
         on_startup=install,
         **overrides,
@@ -32,7 +34,7 @@ def build(**overrides: Any) -> FastAPI:
 
     @app.exception_handler(A2AError)
     async def _a2a(_: Request, exc: A2AError) -> JSONResponse:
-        return exc.response()
+        return error_response(exc)
 
     @app.exception_handler(RequestValidationError)
     async def _invalid(request: Request, exc: RequestValidationError) -> Response:
@@ -42,8 +44,8 @@ def build(**overrides: Any) -> FastAPI:
             return await result if hasattr(result, "__await__") else result
         first = exc.errors()[0] if exc.errors() else {}
         where = ".".join(str(part) for part in first.get("loc", ()))
-        return A2AError(
-            400, "INVALID_ARGUMENT", f"请求格式不对：{where} {first.get('msg', '')}".strip()
-        ).response()
+        return error_response(
+            A2AError(400, "INVALID_ARGUMENT", f"请求格式不对：{where} {first.get('msg', '')}".strip())
+        )
 
     return app

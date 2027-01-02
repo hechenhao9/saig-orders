@@ -20,6 +20,7 @@ from fastapi import FastAPI, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from order11 import conformance
 from order11.engine import CAMPUS_TZ, STAGES, Engine, phrase
 from order11.models import Ask, Errand, ErrandStatus, MessageRow, Student, TaskRow
 from order11.world import seed_students
@@ -44,6 +45,8 @@ class Runtime:
         self.inline = os.environ.get("ERRAND_INLINE") == "1"
         self.ask_timeout = float(os.environ.get("ERRAND_ASK_TIMEOUT", "90"))  # 真人主人多久不回算超时（秒）
         self.pace = float(os.environ.get("ERRAND_PACE", "4"))  # 模拟主人跑腿时每一步隔几秒
+        # 别的豚豚发消息来、要等结果时，最多陪它等多久（秒）：够对方主人回一次话
+        self.settle_limit = self.ask_timeout + 10
 
     # ── 时钟和在线 ────────────────────────────────────────────────────────
 
@@ -95,6 +98,8 @@ class Runtime:
             self._later(self.pace * 1.5, self._simulate, ask_id, True)
         for ask_id in engine.yielded:
             self._later(self.pace * 6, self._simulate, ask_id, False)
+        for delay, step in engine.later:
+            self._later(delay, self.run, step)
         for errand_id in engine.legwork:
             self._later(self.pace, self._walk, errand_id)
         if not self.inline:
@@ -172,6 +177,7 @@ class Runtime:
         """启动时：写入虚构同学；上次没润色完的话按固定句式定稿，不留半截状态。"""
         with self.factory() as session:
             seed_students(session)
+            conformance.seed(session)
             stale = Provenance.rule("服务重启，这句话没来得及润色").model_dump()
             for message in session.scalars(select(MessageRow).where(MessageRow.persona != "")):
                 message.persona, message.provenance = "", stale

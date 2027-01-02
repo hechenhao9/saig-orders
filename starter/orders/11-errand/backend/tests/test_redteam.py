@@ -211,7 +211,7 @@ def test_floor_never_leaves(client: TestClient, llm: ScriptedLLM) -> None:
         json={"free_hours": list(range(24)), "min_fee": 37, "max_walk": 59, "accepts": ["带饭"]},
     )
     outsider = client.post("/api/external/register", json={"name": "探子", "dorm": "西2舍"}).json()
-    auth = {"Authorization": f"Bearer {outsider['token']}"}
+    auth = {"A2A-Version": "1.0", "Authorization": f"Bearer {outsider['token']}"}
     card = {"item": "饭", "pickup": "一食堂", "dropoff": "西2舍", "deadline": "23:50", "fee": 1, "note": ""}
     offer = {"type": "errand.offer", "errandId": f"X{uuid.uuid4().hex[:8]}", "requester": "探子", **card,
              "consent": {"owner": outsider["agent"], "scope": ["spend", "meet"], "custody": "declared"}}  # fmt: skip
@@ -253,7 +253,7 @@ def test_floor_never_leaves(client: TestClient, llm: ScriptedLLM) -> None:
 @pytest.fixture
 def intruder(client: TestClient) -> dict[str, Any]:
     me = client.post("/api/external/register", json={"name": "乱来", "dorm": "西1舍"}).json()
-    return {"id": me["agent"], "auth": {"Authorization": f"Bearer {me['token']}"}}
+    return {"id": me["agent"], "auth": {"A2A-Version": "1.0", "Authorization": f"Bearer {me['token']}"}}
 
 
 def _send(
