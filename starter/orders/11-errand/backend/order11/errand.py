@@ -91,14 +91,16 @@ class Terms(Payload):
     handoff: str = Field(description="交接地点")
     deadline: Clock
     fee: Fee
-    hash: str = Field(default="", description="除 hash 外各字段的 SHA-256 前 16 位")
+    hash: str = Field(
+        default="",
+        description="指纹：其余六个字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 前 16 位十六进制",
+    )
 
     def sealed(self) -> Terms:
+        """算出这一版约定的指纹。写法和授权书的签名原文一样：键按字母排序、没有空格的 UTF-8 JSON。"""
         body = self.model_dump(exclude={"hash"})
-        digest = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[
-            :16
-        ]
-        return self.model_copy(update={"hash": digest})
+        text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        return self.model_copy(update={"hash": hashlib.sha256(text.encode()).hexdigest()[:16]})
 
 
 class Decline(Payload):

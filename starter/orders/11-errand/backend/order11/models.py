@@ -96,6 +96,9 @@ class TaskRow(Base):
     terms: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)  # 接单方提出的约定
     stage: Mapped[str] = mapped_column(default="")  # 取到了 / 在路上 / 送到了
     artifacts: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # 请的是外部豚豚时：这个任务在对方服务器上的编号，以及我方已经送到对方手里的最后一条消息
+    remote_id: Mapped[str] = mapped_column(default="")
+    relayed: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
 

@@ -20,7 +20,8 @@ from fastapi import FastAPI, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from order11 import conformance
+from order11 import conformance, outbound
+from order11.a2a import Task
 from order11.engine import CAMPUS_TZ, STAGES, Engine, phrase
 from order11.models import Ask, Errand, ErrandStatus, MessageRow, Student, TaskRow
 from order11.world import seed_students
@@ -47,6 +48,7 @@ class Runtime:
         self.pace = float(os.environ.get("ERRAND_PACE", "4"))  # 模拟主人跑腿时每一步隔几秒
         # 别的豚豚发消息来、要等结果时，最多陪它等多久（秒）：够对方主人回一次话
         self.settle_limit = self.ask_timeout + 10
+        self.http = outbound.client()  # 去外部豚豚那里用的 HTTP 客户端（测试里换成假的）
 
     # ── 时钟和在线 ────────────────────────────────────────────────────────
 
@@ -102,6 +104,10 @@ class Runtime:
             self._later(delay, self.run, step)
         for errand_id in engine.legwork:
             self._later(self.pace, self._walk, errand_id)
+        for task_id in engine.outbound:
+            self._later(0, self._relay, task_id)
+        for endpoint, token, remote_id in engine.recalls:
+            self._later(0, outbound.recall, self.http, endpoint, token, remote_id)
         if not self.inline:
             for ask_id in engine.timeouts:
                 self._later(self.ask_timeout, self._expire, ask_id)
@@ -122,6 +128,52 @@ class Runtime:
             fn(*args)
         except Exception:
             log.exception("后台任务出错：%s%s", fn.__name__, args)
+
+    # ── 请外部豚豚帮忙 ────────────────────────────────────────────────────
+
+    def _relay(self, task_id: str) -> None:
+        """把还没送到的消息发给外部豚豚，并照它的回复更新记录；还在等它回话就过一会儿去查。"""
+        job = self.read(lambda e: e.outgoing(task_id))
+        if job is None:
+            return
+        remote_id = job.remote_id
+        try:
+            for row_id, wire in job.messages:
+                remote = outbound.send(self.http, job.endpoint, job.token, wire, remote_id)
+                remote_id = remote.id
+                self._heard_back(task_id, remote, row_id)
+        except outbound.Unreachable as exc:
+            log.warning("外部豚豚 %s 联系不上：%s", job.endpoint, exc)
+            self._gave_up(task_id, f"联系不上对方的豚豚（{exc}）")
+            return
+        if not self.inline:  # 测试里没有“过一会儿”，由测试自己调 check_remote
+            self._later(self.pace, self.check_remote, task_id, self.clock())
+
+    def check_remote(self, task_id: str, since: datetime | None = None) -> None:
+        """去外部豚豚那里看一眼任务的现状。成交前最多等一个“主人回话”的时间；成交后一直看到这一单收场。"""
+        job = self.read(lambda e: e.outgoing(task_id))
+        if job is None or not job.remote_id or not job.waiting:
+            return
+        try:
+            self._heard_back(task_id, outbound.look(self.http, job.endpoint, job.token, job.remote_id))
+        except outbound.Unreachable as exc:
+            self._gave_up(task_id, f"联系不上对方的豚豚（{exc}）")
+        if since and (self.clock() - since).total_seconds() > self.ask_timeout:
+            self._gave_up(task_id, "对方的豚豚一直没回话")
+        if not self.inline:
+            self._later(self.pace, self.check_remote, task_id, since)
+
+    def _heard_back(self, task_id: str, remote: Task, relayed: int = 0) -> None:
+        def write(engine: Engine) -> None:
+            engine.remote_update(task_id, remote, relayed)
+
+        self.run(write)
+
+    def _gave_up(self, task_id: str, why: str) -> None:
+        def write(engine: Engine) -> None:
+            engine.remote_failed(task_id, why)
+
+        self.run(write)
 
     # ── 提交之后的几件事 ──────────────────────────────────────────────────
 

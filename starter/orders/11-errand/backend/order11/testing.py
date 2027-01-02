@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,9 +48,14 @@ LUNCH = {
 def load_tool(name: str) -> ModuleType:
     """按文件路径加载 tools/ 里的独立脚本（它们故意不是本包的一部分）。"""
     path = Path(__file__).resolve().parents[2] / "tools" / f"{name}.py"
+    if name in sys.modules:
+        return sys.modules[name]
+    if str(path.parent) not in sys.path:
+        sys.path.append(str(path.parent))  # 这些脚本之间互相引用时，按“同一个目录”找
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(path)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module

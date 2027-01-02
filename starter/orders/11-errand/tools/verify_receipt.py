@@ -48,10 +48,11 @@ def verify(receipt: dict[str, Any]) -> list[tuple[bool, str]]:
     """返回逐项检查结果：(是否通过, 说明)。"""
     terms = dict(receipt["terms"])
     claimed = terms.pop("hash")
-    # 约定的指纹：除 hash 外各字段（下划线写法）排序后取 SHA-256 前 16 位，和服务端、协议文档一致
+    # 约定的指纹：除 hash 外六个字段写成键排序、没有空格的 JSON，取 SHA-256 前 16 位，和协议文档一致
     body = {"version": terms["version"], "item": terms["item"], "pickup": terms["pickup"],
             "handoff": terms["handoff"], "deadline": terms["deadline"], "fee": terms["fee"]}  # fmt: skip
-    digest = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    digest = hashlib.sha256(text.encode()).hexdigest()[:16]
     results = [(digest == claimed, f"约定指纹 {claimed} 与内容一致")]
     results.append(
         (receipt["paid"] == terms["fee"], f"实付 {receipt['paid']} 分等于约定的 {terms['fee']} 分")

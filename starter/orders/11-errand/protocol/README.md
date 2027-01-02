@@ -181,7 +181,7 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 | `handoff` | string | 是 | 交接地点 |
 | `deadline` | string | 是 | 24 小时制，如 12:30，pattern ^([01]\d|2[0-3]):[0-5]\d$ |
 | `fee` | integer | 是 | 跑腿费，虚拟积分，单笔不超过 50，minimum 0，maximum 50 |
-| `hash` | string |  | 除 hash 外各字段的 SHA-256 前 16 位 |
+| `hash` | string |  | 指纹：其余六个字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 前 16 位十六进制 |
 
 ### OwnerConsent
 

@@ -65,6 +65,17 @@ def _nobody_online(_student_id: str) -> bool:
     return False
 
 
+@dataclass(frozen=True)
+class Outgoing:
+    """要送给一只外部豚豚的东西。"""
+
+    endpoint: str
+    token: str  # 本站发给它的令牌。带上它，对方就能认出这个请求确实来自本站
+    remote_id: str  # 这个任务在对方那边的编号；还没送过就是空的
+    messages: list[tuple[int, dict[str, Any]]]  # （本站的消息序号，A2A 报文）
+    waiting: bool  # 还在等对方回话（要不要接、进度如何）
+
+
 @dataclass
 class Engine:
     """一次请求（或一次后台处理）里用的引擎：带着数据库会话，攒下提交之后要做的事。"""
@@ -76,7 +87,9 @@ class Engine:
     timeouts: list[int] = field(default_factory=list)  # 新建的、要等真人回答的待办
     unphrased: list[tuple[str, int]] = field(default_factory=list)  # 等着润色的话：("message"|"ask", 编号)
     legwork: list[str] = field(default_factory=list)  # 成交了、接单人是模拟主人的单：后台替他走完进度
-    outbound: list[str] = field(default_factory=list)  # 要发给外部豚豚的任务（它们在别人的服务器上）
+    outbound: list[str] = field(default_factory=list)  # 有消息要送给外部豚豚的任务（它们在别人的服务器上）
+    # 要通知外部豚豚撤回的请求：（接口地址，令牌，对方的任务号）
+    recalls: list[tuple[str, str, str]] = field(default_factory=list)
     think: list[int] = field(default_factory=list)  # 模拟主人要“想一会儿”再回答的待办
     yielded: list[int] = field(default_factory=list)  # 模拟主人先让一让真人、晚点再回答的待办
     later: list[tuple[float, Callable[[Engine], None]]] = field(default_factory=list)  # 过几秒再做的事
@@ -649,8 +662,7 @@ class Engine:
         self.session.add(task)
         self.session.flush()
         self.log(task, client, agent, message.model_copy(update={"task_id": task.id}), offer)
-        if agent.external:  # 对方的豚豚在别人的服务器上：提交之后由后台把这条消息发过去
-            self.outbound.append(task.id)
+        if agent.external:  # 对方的豚豚在别人的服务器上：规则筛选和问主人都是它自己的事
             return task
 
         if matching.rule_check(agent, offer, self.now()) is not None:
@@ -735,8 +747,8 @@ class Engine:
         self.notify(client.id, errand.id, "errand")
         return task
 
-    def progress(self, helper_id: str, errand_id: str, stage: str) -> None:
-        """接单的主人点了“取到了 / 在路上 / 送到了”。只能按顺序往前走。"""
+    def progress(self, helper_id: str, errand_id: str, stage: str, *, said: Message | None = None) -> None:
+        """接单的主人点了“取到了 / 在路上 / 送到了”。只能按顺序往前走。``said``：外部豚豚报进度的原话。"""
         errand = self.errand(errand_id)
         if errand.helper_id != helper_id or errand.status != ErrandStatus.in_progress:
             raise Refused("这一单现在不能更新进度")
@@ -749,10 +761,12 @@ class Engine:
         payload = ext.Progress(stage=cast("ext.Stage", stage))
         self.notify(owner.id, errand.id, "errand")
         if stage != "delivered":
-            self._reply(task, helper, TaskState.working, payload, f"我主人说：{STAGES[stage]}")
+            self._reply(task, helper, TaskState.working, payload, f"我主人说：{STAGES[stage]}", said=said)
             return
         errand.status = ErrandStatus.delivered
-        self._reply(task, helper, TaskState.input_required, payload, "我主人说送到了，请你主人确认收货")
+        self._reply(
+            task, helper, TaskState.input_required, payload, "我主人说送到了，请你主人确认收货", said=said
+        )
         if not owner.external:
             meaning = f"{helper.name}说东西送到了。确认收到的话，冻结的 {errand.frozen} 分就转给对方"
             self.ask(
@@ -846,25 +860,155 @@ class Engine:
         helper = self.student(task.agent_id)
         payload = ext.Decline(reason="taken", detail=detail) if detail else None
         self._reply(task, helper, TaskState.canceled, payload, "好的，这单我就不跟了")
+        if helper.external and task.remote_id:
+            self.recalls.append((helper.endpoint, helper.token or "", task.remote_id))
         self._void_asks(Ask.task_id == task.id)
         errand = self.errand(task.context_id)
         if errand.task_id == task.id and errand.status == ErrandStatus.negotiating:
             errand.status, errand.task_id = ErrandStatus.dispatching, None
         return task
 
+    # ── 请外部豚豚帮忙：我方是 A2A 的客户端 ───────────────────────────────
+
+    def outgoing(self, task_id: str) -> Outgoing | None:
+        """这个任务还有哪些我方的消息没送到外部豚豚手里。任务已经结束、对方没留地址时返回 None。"""
+        task = self.task(task_id)
+        helper = self.student(task.agent_id)
+        if not (helper.external and helper.endpoint):
+            return None
+        rows = self.session.scalars(
+            select(MessageRow)
+            .where(MessageRow.task_id == task.id, MessageRow.sender_id == task.client_id)
+            .where(MessageRow.id > task.relayed)
+            .order_by(MessageRow.id)
+        )
+        return Outgoing(
+            endpoint=helper.endpoint,
+            token=helper.token or "",
+            remote_id=task.remote_id,
+            messages=[(row.id, row.wire) for row in rows],
+            waiting=TaskState(task.state) in (TaskState.submitted, TaskState.working),
+        )
+
+    def remote_update(self, task_id: str, remote: Task, relayed: int = 0) -> None:
+        """外部豚豚那边的任务有了新情况（发完消息的回复，或者去查到的）：照它说的更新我方的记录。
+
+        对方说的每一样都要过和本站豚豚一样的检查：约定要在上限之内、指纹要对，带签名的授权书要验得过。
+        对不上的不采信，按“不接”处理，不会让一单卡住。
+        """
+        task = self.task(task_id)
+        task.remote_id, task.relayed = remote.id, max(task.relayed, relayed)
+        if TaskState(task.state).terminal:
+            return
+        helper, errand = self.student(task.agent_id), self.errand(task.context_id)
+        said = remote.status.message
+        fresh = said is not None and said.role == Role.agent and not self._heard(helper, said.message_id)
+        state = remote.status.state
+        if not fresh or said is None:
+            if state in (TaskState.rejected, TaskState.failed, TaskState.canceled):
+                self._remote_quit(task, helper, errand, None, "对方的豚豚结束了这个任务")
+            return
+        said = said.model_copy(update={"task_id": task.id, "context_id": task.context_id})
+        try:
+            payload: ext.AnyPayload | None = _payload(said)
+        except Refused:
+            payload = None  # 只是一句话，或者格式不对：记下来，但不当成任何约定
+        if state in (TaskState.rejected, TaskState.failed, TaskState.canceled) or isinstance(
+            payload, ext.Decline
+        ):
+            self._remote_quit(task, helper, errand, said, "")
+        elif isinstance(payload, ext.Accept) and task.terms is None:
+            self._remote_accepted(task, helper, errand, said, payload)
+        elif isinstance(payload, ext.Progress) and errand.helper_id == helper.id:
+            try:
+                self.progress(helper.id, errand.id, payload.stage, said=said)
+            except Refused:
+                self.log(task, helper, self.student(task.client_id), said, None)  # 顺序不对的进度只记不认
+        else:
+            self.log(task, helper, self.student(task.client_id), said, None)
+
+    def remote_failed(self, task_id: str, why: str) -> None:
+        """联系不上外部豚豚，或者等它太久。没成交的按“不接”处理；已经成交的留给主人按超时撤单。"""
+        task = self.task(task_id)
+        if not TaskState(task.state).terminal and not task.stage:
+            self._remote_quit(task, self.student(task.agent_id), self.errand(task.context_id), None, why)
+
+    def _heard(self, sender: Student, message_id: str) -> bool:
+        return (
+            self.session.scalar(
+                select(MessageRow.id).where(
+                    MessageRow.sender_id == sender.id, MessageRow.message_id == message_id
+                )
+            )
+            is not None
+        )
+
+    def _remote_accepted(
+        self, task: TaskRow, helper: Student, errand: Errand, said: Message, accept: ext.Accept
+    ) -> None:
+        terms, card = accept.terms, errand.card
+        problem = None
+        if terms.sealed().hash != terms.hash:
+            problem = "约定的指纹算出来对不上"
+        elif (terms.item, terms.pickup) != (card["item"], card["pickup"]) or card[
+            "dropoff"
+        ] not in terms.handoff:
+            problem = "约定里的东西或地点和任务卡不一样"
+        elif not 1 <= terms.fee <= ext.MAX_FEE:
+            problem = "跑腿费超出范围"
+        else:
+            try:
+                self._vet(helper, accept.consent, terms.fee, terms.hash)
+            except Refused as exc:
+                problem = str(exc)
+        if problem is not None:
+            self._remote_quit(task, helper, errand, said, f"对方提出的约定不被采信：{problem}")
+            return
+        task.terms = terms.model_dump()
+        self._reply(task, helper, TaskState.input_required, accept, "", said=said)
+        self._after_replies(errand)
+
+    def _remote_quit(
+        self, task: TaskRow, helper: Student, errand: Errand, said: Message | None, why: str
+    ) -> None:
+        """外部豚豚不接、退出，或者它的话不被采信。成交前：换下一位；成交后：这单作废，积分退回。"""
+        agreed = errand.helper_id == helper.id and errand.task_id == task.id
+        self._reply(task, helper, TaskState.failed if agreed else TaskState.rejected, None, "", said=said)
+        if why:
+            task.reasons = [*task.reasons, why]
+        if agreed and errand.status in (ErrandStatus.in_progress, ErrandStatus.delivered):
+            self._close(errand, ErrandStatus.failed, why or "对方的豚豚中途退出，积分已退回")
+        else:
+            self._after_replies(errand)
+
     # ── 记录和读取 ────────────────────────────────────────────────────────
 
     def _reply(
-        self, task: TaskRow, agent: Student, state: TaskState, payload: ext.Payload | None, meaning: str
+        self,
+        task: TaskRow,
+        agent: Student,
+        state: TaskState,
+        payload: ext.Payload | None,
+        meaning: str,
+        *,
+        said: Message | None = None,
     ) -> None:
-        """被请求的豚豚回一句话，并更新任务状态。"""
-        message = _message(Role.agent, meaning, payload, context_id=task.context_id, task_id=task.id)
+        """被请求的豚豚回一句话，并更新任务状态。
+
+        本站的豚豚由我们替它组织语言。外部豚豚的话只能是它自己说的（``said``）：
+        它没说，就只更新状态，绝不替它编一句。
+        """
         client = self.student(task.client_id)
-        row = self.log(task, agent, client, message, payload)
-        task.state, task.status_message_id, task.updated_at = state, row.id, self.clock()
+        if agent.external:
+            if said is not None:
+                task.status_message_id = self.log(task, agent, client, said, payload).id
+        else:
+            message = _message(Role.agent, meaning, payload, context_id=task.context_id, task_id=task.id)
+            task.status_message_id = self.log(task, agent, client, message, payload).id
+        task.state, task.updated_at = state, self.clock()
         self.notify(client.id, task.context_id, "message")
         self.notify(agent.id, task.context_id, "message")
-        self.notices.append((f"task:{task.id}", {"type": "status"}))
+        self.notices.append((f"task:{task.id}", {"type": "status", "state": state.value}))
 
     def open_task(
         self, client: Student, agent: Student, context_id: str, message: Message, *, dedupe: bool = True
@@ -939,6 +1083,8 @@ class Engine:
         self.session.flush()
         if row.persona:
             self.unphrased.append(("message", row.id))
+        if receiver.external and receiver.id == task.agent_id and task.id not in self.outbound:
+            self.outbound.append(task.id)  # 请的是外部豚豚：提交之后由后台把这条消息送到它的服务器
         return row
 
     def task_view(self, task: TaskRow, history_length: int | None = None) -> Task:

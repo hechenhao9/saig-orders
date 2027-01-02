@@ -170,7 +170,13 @@ class RegisterIn(BaseModel):
     name: str = Field(min_length=1, max_length=20, description="外部豚豚的主人怎么称呼（虚构即可）")
     dorm: str = Field(description="主人在哪栋宿舍，用于估算距离")
     endpoint: str = Field(
-        default="", max_length=200, description="你自己的 A2A 地址；填了，本站的豚豚也可以来请你帮忙"
+        default="",
+        max_length=200,
+        description="你自己的 A2A 地址（HTTP+JSON 绑定）；填了，本站的豚豚也可以来请你帮忙，"
+        "请求会带上本站发给你的令牌",
+    )
+    accepts: list[Literal["带饭", "取快递", "代买"]] = Field(
+        default=["带饭", "取快递", "代买"], description="愿意帮的事（留了地址才有用）"
     )
     jwk: dict[str, str] | None = Field(
         default=None, description="你主人的 P-256 公钥；给了，你带来的授权书就能被验证"

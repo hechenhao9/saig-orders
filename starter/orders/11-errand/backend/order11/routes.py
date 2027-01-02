@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
-from order11 import mandate
+from order11 import mandate, outbound
 from order11.agent import NotAnErrand
 from order11.engine import CAMPUS_TZ, Engine, Refused
 from order11.errand import Clock
@@ -378,6 +378,12 @@ def register(body: RegisterIn, request: Request, rt: RuntimeDep) -> RegisterOut:
         raise HTTPException(422, f"宿舍要从这些里选：{'、'.join(DORMS)}")
     if body.jwk is not None and not mandate.valid_jwk(body.jwk):
         raise HTTPException(422, "公钥格式不对，需要 P-256 的 JWK")
+    endpoint = ""
+    if body.endpoint:
+        try:
+            endpoint = outbound.check_endpoint(body.endpoint)
+        except outbound.Unreachable as exc:
+            raise HTTPException(422, f"你留的 A2A 地址不能用：{exc}") from exc
 
     def write(engine: Engine) -> RegisterOut:
         student = Student(
@@ -389,10 +395,10 @@ def register(body: RegisterIn, request: Request, rt: RuntimeDep) -> RegisterOut:
             free_hours=list(range(24)),
             min_fee=0,
             max_walk=60,
-            accepts=[],
+            accepts=list(body.accepts) if endpoint else [],  # 留了地址才会被请去帮忙
             external=True,
             token=secrets.token_urlsafe(24),
-            endpoint=body.endpoint,
+            endpoint=endpoint,
             device_jwk=body.jwk,
         )
         engine.session.add(student)
