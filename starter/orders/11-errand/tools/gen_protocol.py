@@ -8,12 +8,14 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -78,7 +80,10 @@ def _record() -> list[dict[str, Any]]:
     """在内存里真跑一单，录下成交那个任务的每一条消息。"""
     llm = ScriptedLLM(cards=[dict(LUNCH)])
     app = build(settings=Settings(_env_file=None), llm=llm, database_url="sqlite://")
-    with TestClient(app) as http:
+    # 模拟主人还价多少和单号有关。单号每次随机，样例就会时而 4 分时而 5 分；这里让单号按顺序发，样例才稳定
+    serial = itertools.count(1)
+    ordered = mock.patch("order11.engine.secrets.token_hex", lambda n=4: f"{next(serial):0{2 * n}x}")
+    with ordered, TestClient(app) as http:
         rt = app.state.runtime
         rt.set_clock("11:40")
         me = Phone.claim(http, "s05", with_key=True)

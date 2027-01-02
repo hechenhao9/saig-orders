@@ -1,14 +1,24 @@
-// 三机同屏：三位真人（都由这台浏览器扮演）走完一单，含还价、代垫、互评。只用来自查。
+// 三机同屏：三位真人（都由这台浏览器扮演）走完一单，含还价、代垫、互评。用来自查，也用来出 README 里的截图。
 //   node orders/11-errand/frontend/e2e/desk.mjs http://127.0.0.1:8111 /tmp/walk
+//   node orders/11-errand/frontend/e2e/desk.mjs http://127.0.0.1:8111 /tmp/walk orders/11-errand/screenshots   # 顺便出 5 张截图
+// 要求服务是刚启动的空数据（同学都还没被认领）。
 import { chromium } from "playwright";
 
-const [base = "http://127.0.0.1:8111", out = "/tmp/walk"] = process.argv.slice(2);
+const [base = "http://127.0.0.1:8111", out = "/tmp/walk", shots = ""] = process.argv.slice(2);
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: shots ? 2 : 1, locale: "zh-CN" });
+const page = await context.newPage();
 const problems = [];
 page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
 page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
 const shot = (name) => page.screenshot({ path: `${out}/desk-${name}.png`, fullPage: true });
+/** README 用的截图：整页，或者只截第几台手机。 */
+const keep = async (name, device = -1) => {
+  if (!shots) return;
+  await page.waitForTimeout(600);
+  const target = device < 0 ? page : page.locator(".device").nth(device);
+  await target.screenshot({ path: `${shots}/${name}.png` });
+};
 
 await page.goto(`${base}/#/desk`);
 await page.waitForSelector(".device iframe");
@@ -16,11 +26,20 @@ const names = await page.locator(".device select").evaluateAll((els) => els.map(
 console.log("phones:", names);
 const phone = (i) => page.frameLocator(".device iframe").nth(i);
 for (const i of [0, 1, 2]) await phone(i).locator(".composer").waitFor({ timeout: 20000 });
+if (shots) {
+  // 截图里的校园时间拨到饭点（页面会标“演示”）
+  await page.goto(`${base}/#/board`);
+  await page.getByRole("button", { name: "拨到这个时间" }).click();
+  await page.getByText("（演示时间）").waitFor();
+  await page.goto(`${base}/#/desk`);
+  for (const i of [0, 1, 2]) await phone(i).locator(".composer").waitFor({ timeout: 20000 });
+}
 await phone(0).getByRole("button", { name: "填个例子" }).click();
 await phone(0).getByRole("button", { name: "交给豚豚" }).click();
 const card = phone(0).locator('[data-ask="confirm_card"]');
 await card.waitFor({ timeout: 30000 });
 await shot("1-card");
+await keep("2-任务卡逐项可改", 0);
 console.log("card fields:", await card.locator("input, select").evaluateAll((els) => els.map((el) => el.value)));
 for (const box of await card.getByRole("checkbox").all()) await box.check();
 await card.getByRole("button", { name: "确认，去找人" }).click();
@@ -41,6 +60,8 @@ if (helper < 0) {
 const offer = phone(helper).locator('[data-ask="accept_offer"]');
 console.log("offer facts:", (await offer.locator(".facts").innerText()).replace(/\n+/g, " | "));
 await shot("2-offer");
+await offer.scrollIntoViewIfNeeded();
+await keep("1-三机同屏");
 const fee = offer.getByLabel("我想要的跑腿费");
 await fee.fill(String(Number(await fee.inputValue()) + 1));
 for (const box of await offer.getByRole("checkbox").all()) await box.check();
@@ -74,5 +95,17 @@ await phone(0).locator(".checks li").first().waitFor();
 console.log("receipt:", await phone(0).locator(".receipt [role=status]").innerText(), "bad:", await phone(0).locator(".checks li.bad").allInnerTexts());
 console.log("points:", await Promise.all([0, 1, 2].map((i) => phone(i).locator(".points").innerText())));
 await shot("4-done");
+await phone(0).locator(".receipt").scrollIntoViewIfNeeded();
+await keep("3-浏览器里验回执", 0);
+if (shots) {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await phone(0).getByText("看豚豚之间的原始消息（A2A）").click();
+  await phone(0).locator(".receipt").evaluate((el) => el.closest(".errand").querySelector("pre, .raw")?.scrollIntoView());
+  await keep("5-深色主题下的A2A原文", 0);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`${base}/#/board`);
+  await page.locator(".stats").waitFor();
+  await keep("4-全校看板");
+}
 console.log("problems:", JSON.stringify(problems));
 await browser.close();

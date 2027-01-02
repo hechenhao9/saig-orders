@@ -91,7 +91,7 @@ export function BoardView() {
           </strong>
           {mine.length > 0 ? (
             <span className="row">
-              <input className="input fee-input" type="time" value={time} onChange={(event) => setTime(event.target.value)} aria-label="拨到几点" />
+              <input className="input time-input" type="time" value={time} onChange={(event) => setTime(event.target.value)} aria-label="拨到几点" />
               <button className="btn" onClick={() => void setClock(time)}>
                 拨到这个时间
               </button>

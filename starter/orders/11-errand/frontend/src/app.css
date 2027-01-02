@@ -135,6 +135,10 @@ h2 {
   width: 5.5rem;
 }
 
+.time-input {
+  width: 8rem;
+}
+
 .star {
   min-width: 44px;
   min-height: 44px;

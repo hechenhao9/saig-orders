@@ -302,7 +302,7 @@ def board(rt: RuntimeDep) -> BoardOut:
                     pickup=row.card["pickup"],
                     dropoff=row.card["dropoff"],
                     deadline=row.card["deadline"],
-                    fee=row.card["fee"],
+                    fee=(row.terms or row.card)["fee"],  # 成交后是约定的数（可能还过价）
                 )
                 for row in rows
             ],

@@ -148,6 +148,27 @@ def test_goods_money_is_escrowed_and_only_what_was_spent_is_paid(
     assert me.me()["points"] == 100 - 21
 
 
+def test_public_board_shows_the_agreed_fee_after_a_counter_offer(
+    me: Phone, llm: ScriptedLLM, settle: Settle, client: TestClient
+) -> None:
+    """还过价的单，公开看板上的跑腿费是双方约定的数，不是最初出的数。"""
+    others = [
+        Phone.claim(client, s["id"])
+        for s in client.get("/api/world").json()["students"]
+        if s["id"] != me.student
+    ]
+    errand = say(me, llm)
+    me.approve("confirm_card")
+    settle()
+    asked = next(phone for phone in others if phone.get("/api/me/asks"))
+    asked.answer(asked.open_ask("accept_offer"), {"decision": "counter", "meet": True, "fee": 5})
+    settle()
+    me.approve("confirm_terms")
+    settle()
+    row = next(row for row in client.get("/api/board").json()["errands"] if row["id"] == errand["id"])
+    assert row["fee"] == 5
+
+
 def test_dispute_keeps_points_frozen(me: Phone, llm: ScriptedLLM, settle: Settle, client: TestClient) -> None:
     """对送达有异议：积分既不放给对方也不退回，等人工处理；看板上单独算一类。"""
     errand = say(me, llm)
