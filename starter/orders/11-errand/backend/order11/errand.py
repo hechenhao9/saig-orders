@@ -11,21 +11,31 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 from pydantic.alias_generators import to_camel
 
-EXTENSION_URI = (
-    "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
-)
-CONTACT_WORDS = ("微信", "电话", "手机号", "QQ", "qq", "学号", "寝室号", "房间号", "@")
-MAX_FEE = 50  # 单笔跑腿费上限（虚拟积分）
+from order11 import hygiene
+
+# 扩展的标识。带版本号：以后有不兼容的改动就换成 v2，老的豚豚不会被悄悄改坏。
+# 文档由本站自己提供：{本站地址}/protocol/errand/v1
+EXTENSION_URI = "urn:tuntun:a2a:errand:v1"
+ERROR_DOMAIN = "errand.tuntun"  # 这个扩展自己的错误（授权书无效、约定对不上）用这个域，不占 A2A 的
+MAX_FEE = 50  # 单笔上限（虚拟积分）：跑腿费和代垫的东西钱加起来不超过它
+MANDATE_TYPE = "tuntun.errand.mandate"
 
 
 Scope = Literal["spend", "meet"]  # 主人点头的两件事：花钱、见面
-Custody = Literal["device", "custodial", "declared"]  # 签名钥匙在谁手里
+# 签名的钥匙是谁的：
+Custody = Literal[
+    "device",  # 主人自己手机里的钥匙，不可导出
+    "witnessed",  # 平台见证：这位主人在自己的会话里点了同意，但设备不支持本机签名，由平台的钥匙记下这件事
+    "simulated",  # 没有真人认领的虚构同学，由“模拟主人”按他的规矩回答，平台的钥匙如实标注
+    "external",  # 外部豚豚的主人，用它登记在本站的那把钥匙签的
+    "declared",  # 外部豚豚自己声明、没有签名
+]
+MandateKind = Literal["offer", "accept", "confirm", "receipt"]  # 这份授权书是为哪一步签的
 DeclineReason = Literal["rule", "owner", "timeout", "taken"]
 Stage = Literal["picked_up", "on_the_way", "delivered"]
 
@@ -36,18 +46,34 @@ class Payload(BaseModel):
 
 
 Clock = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="24 小时制，如 12:30")]
-Fee = Annotated[int, Field(ge=0, le=MAX_FEE, description="跑腿费，虚拟积分，单笔不超过 50")]
+Fee = Annotated[int, Field(ge=1, le=MAX_FEE, description="跑腿费，虚拟积分，1 到 50")]
+Goods = Annotated[
+    int,
+    Field(
+        ge=0, le=MAX_FEE, description="代垫的东西钱上限（虚拟积分）。0 表示不用代垫；和跑腿费加起来不超过 50"
+    ),
+]
+ITEM_MAX, NOTE_MAX, SAID_MAX = 60, 120, 300
+CARD_FIELDS = (
+    ("item", ""),
+    ("pickup", ""),
+    ("dropoff", ""),
+    ("deadline", ""),
+    ("fee", 0),
+    ("goods", 0),
+    ("note", ""),
+)
 
 
 class OwnerConsent(Payload):
     """主人点头的凭据（授权书）：哪位主人、对哪件事、同意了什么，并且带着主人的数字签名。
 
-    涉及花钱和见面的消息必须带。被签名的原文（signingInput）是一段 JSON，写明待办编号、互助单、
-    决定、金额、约定指纹和时间；任何人拿公钥（jwk）都能离线验证，服务器事后改不了，也伪造不出。
-    custody 如实说明私钥在谁手里：
-    - device：在主人自己手机的浏览器里生成，不可导出，签名在手机上完成；
-    - custodial：由本站代管并代签（没人登录的模拟主人，或主人的设备不支持本机签名）；
-    - declared：外部豚豚自己声明、没有可验证的签名。
+    涉及花钱和见面的消息必须带。被签名的原文（signingInput）是一段规范 JSON，字段固定：
+    ``typ``、``v``、``owner``（谁签的）、``errandId``（哪一单）、``kind``（为哪一步签的：offer / accept /
+    confirm / receipt）、``scope``、``amount``、``subject``（任务卡或约定的指纹）、``at``（签名时间，UTC）。
+    一份授权书只能用在它写明的那一单、那一步，只能用一次，签出来超过五分钟就不收。
+    custody 如实说明签名的钥匙是谁的，见 ``Custody``。平台的钥匙签的两种（witnessed、simulated）
+    带 ``kid``，公钥在 ``/.well-known/jwks.json``。
     """
 
     owner: str = Field(description="主人的编号")
@@ -56,7 +82,10 @@ class OwnerConsent(Payload):
     custody: Custody = "declared"
     signing_input: str = Field(default="", description="被签名的原文（JSON 字符串）")
     signature: str = Field(default="", description="ES256 签名，base64url（r||s 共 64 字节）")
-    jwk: dict[str, str] | None = Field(default=None, description="验证签名用的公钥（P-256）")
+    jwk: dict[str, str] | None = Field(
+        default=None, description="签名用的公钥（P-256）。它是不是这位主人的，要对照平台签过名的名片"
+    )
+    kid: str = Field(default="", description="平台钥匙签的授权书：是哪一把")
 
 
 class Offer(Payload):
@@ -64,43 +93,66 @@ class Offer(Payload):
 
     type: Literal["errand.offer"] = "errand.offer"
     errand_id: str
-    item: str = Field(min_length=1, max_length=60, description="要带什么")
+    item: str = Field(min_length=1, max_length=ITEM_MAX, description="要带什么")
     pickup: str = Field(description="去哪取")
     dropoff: str = Field(description="送到哪")
     deadline: Clock
     fee: Fee
-    note: str = Field(default="", max_length=120)
-    requester: str = Field(description="发起人的称呼（不含学号、电话等任何隐私）")
-    consent: OwnerConsent = Field(description="发起方主人已确认愿意为这单冻结跑腿费")
+    goods: Goods = 0
+    note: str = Field(default="", max_length=NOTE_MAX)
+    requester: str = Field(max_length=20, description="发起人的称呼。本站只认登记的名字，写别的会被拒绝")
+    consent: OwnerConsent = Field(description="发起方主人已确认愿意为这单冻结积分")
 
     @field_validator("item", "note", "requester")
     @classmethod
-    def _no_contact(cls, value: str) -> str:
-        """互助单里不收联系方式和长串数字：这些字会原样显示给对方主人，不能被用来绕开平台私下联系。"""
-        if any(word in value for word in CONTACT_WORDS) or re.search(r"[0-9]{5,}", value):
-            raise ValueError("不能包含联系方式（微信、电话、学号等）或 5 位以上的数字")
+    def _shown_to_people(cls, value: str) -> str:
+        """这些字会原样显示给对方主人：不收联系方式和长串数字，见 ``hygiene``。"""
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
         return value
 
 
+def card_fingerprint(errand_id: str, requester: str, card: dict[str, object]) -> str:
+    """任务卡的指纹：发起方主人发单时签的就是它。算进了单号和发起人，换一张单、换一个人都对不上。"""
+    body = {"errandId": errand_id, "requester": requester, **{k: card.get(k, d) for k, d in CARD_FIELDS}}
+    return digest(body)
+
+
+def digest(value: object) -> str:
+    """规范 JSON（键按字母排序、没有空格、UTF-8）的 SHA-256，完整 64 位十六进制。"""
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 class Terms(Payload):
-    """一版约定。任何一项变了版本号就加一；双方确认的必须是同一个 hash。"""
+    """一版约定：谁帮谁、带什么、在哪交接、几点前、多少钱。
+
+    任何一项变了版本号就加一；双方确认的必须是同一个 hash。
+
+    约定里写明了单号和双方，所以一份为它签的授权书挪不到别的单、别的人身上。
+    ``auto_release_minutes`` 是双方都签了字的一条：送到之后发起方一直不确认也不提异议，到点自动放款。
+    """
 
     version: int = Field(ge=1)
-    item: str
+    errand_id: str
+    requester: str = Field(description="发起方的编号")
+    helper: str = Field(description="接单方的编号")
+    item: str = Field(max_length=ITEM_MAX)
     pickup: str
-    handoff: str = Field(description="交接地点")
+    handoff: str = Field(description="交接地点。只能是“送达的楼 + 一楼大厅”，不到房间")
     deadline: Clock
     fee: Fee
+    goods: Goods = 0
+    auto_release_minutes: int = Field(default=30, ge=5, le=240)
     hash: str = Field(
         default="",
-        description="指纹：其余六个字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 前 16 位十六进制",
+        description="指纹：其余字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 的十六进制",
     )
 
     def sealed(self) -> Terms:
-        """算出这一版约定的指纹。写法和授权书的签名原文一样：键按字母排序、没有空格的 UTF-8 JSON。"""
-        body = self.model_dump(exclude={"hash"})
-        text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-        return self.model_copy(update={"hash": hashlib.sha256(text.encode()).hexdigest()[:16]})
+        """算出这一版约定的指纹。"""
+        return self.model_copy(update={"hash": digest(self.model_dump(by_alias=True, exclude={"hash"}))})
 
 
 class Decline(Payload):
@@ -110,17 +162,19 @@ class Decline(Payload):
     reason: DeclineReason = Field(
         description="rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了"
     )
-    detail: str = ""
 
 
 class Asking(Payload):
-    """候选人的豚豚 → 发起方：规则允许，正在问主人。任务进入 INPUT_REQUIRED。"""
+    """候选人的豚豚 → 发起方：规则允许，正在问主人。任务是 WORKING：这时发起方什么都不用做，等着就行。"""
 
     type: Literal["errand.asking"] = "errand.asking"
 
 
 class Accept(Payload):
-    """候选人的豚豚 → 发起方：主人愿意接，这是我方提出的约定（可能还了价）。等发起方确认。"""
+    """候选人的豚豚 → 发起方：主人愿意接，这是我方提出的约定（可能还了价）。
+
+    任务进入 AUTH_REQUIRED：要往下走，需要发起方主人对这一版约定的授权书（errand.confirm）。
+    """
 
     type: Literal["errand.accept"] = "errand.accept"
     terms: Terms
@@ -134,13 +188,17 @@ class Confirm(Payload):
     terms_version: int
     terms_hash: str
     consent: OwnerConsent = Field(description="发起方主人已确认这一版的价格和见面安排")
+    code: str = Field(
+        default="", max_length=20, description="取件码一类只给接单人看的信息。成交这一刻才发，别人看不到"
+    )
 
 
 class Progress(Payload):
-    """接单方 → 发起方：进度。"""
+    """接单方 → 发起方：进度。送到时报实际垫了多少（不超过约定上限），任务进入 INPUT_REQUIRED 等确认收货。"""
 
     type: Literal["errand.progress"] = "errand.progress"
     stage: Stage
+    spent: Goods = Field(default=0, description="实际代垫的东西钱，只在 delivered 时有意义")
 
 
 class Receipt(Payload):
@@ -148,18 +206,47 @@ class Receipt(Payload):
 
     type: Literal["errand.receipt"] = "errand.receipt"
     terms_hash: str
+    paid: int = Field(ge=1, le=MAX_FEE, description="这次放多少：跑腿费加接单方报的实际代垫")
     consent: OwnerConsent = Field(description="发起方主人确认收货并同意放款")
 
 
 class Rating(Payload):
-    """任一方 → 对方：互评。任务完成后发。"""
+    """发起方 → 接单方：互评。成交的任务已经结束，不能再收消息，所以互评开一个新任务：
+
+    消息不带 taskId，``contextId`` 填互助单编号，``referenceTaskIds`` 填成交的那个任务。新任务当场完成。
+    """
 
     type: Literal["errand.rating"] = "errand.rating"
     stars: int = Field(ge=1, le=5)
     comment: str = Field(default="", max_length=100)
 
+    @field_validator("comment")
+    @classmethod
+    def _shown_to_people(cls, value: str) -> str:
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
+        return value
+
+
+class Dispute(Payload):
+    """发起方 → 接单方：对方说送到了，但我主人有异议。积分继续冻结，这一单转人工处理，自动放款停止。"""
+
+    type: Literal["errand.dispute"] = "errand.dispute"
+    reason: Literal["not_received", "wrong_item", "other"]
+
+
+class Close(Payload):
+    """发起方 → 任何一位被问到的豚豚：这张单我不找人了。全部没成交的询问撤回，冻结的积分退回发起方。
+
+    成交之后不能用它（要走确认收货、异议或超时）。
+    """
+
+    type: Literal["errand.close"] = "errand.close"
+
 
 AnyPayload = Annotated[
-    Offer | Decline | Asking | Accept | Confirm | Progress | Receipt | Rating, Field(discriminator="type")
+    Offer | Decline | Asking | Accept | Confirm | Progress | Receipt | Rating | Dispute | Close,
+    Field(discriminator="type"),
 ]
 PAYLOAD: TypeAdapter[AnyPayload] = TypeAdapter(AnyPayload)

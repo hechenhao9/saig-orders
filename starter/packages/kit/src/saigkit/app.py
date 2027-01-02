@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from contextlib import asynccontextmanager
 
@@ -35,15 +36,18 @@ def create_app(
     settings: Settings | None = None,
     llm: LLM | None = None,
     database_url: str | None = None,
-    on_startup: Callable[[FastAPI], None] | None = None,
+    on_startup: Callable[[FastAPI], object] | None = None,
+    on_shutdown: Callable[[FastAPI], object] | None = None,
 ) -> FastAPI:
     """组装一道题的后端。``metadata`` 是这道题自己的表（models.py 里 ``Base.metadata``）。
 
     ``settings``、``llm``、``database_url`` 平时不用传；测试里传入替身和内存数据库。
-    ``on_startup`` 在建好表之后调用一次，用来写入初始数据、启动后台任务。
+    ``on_startup`` 在建好表之后调用一次，用来写入初始数据、启动后台任务；``on_shutdown`` 在退出前调用，
+    用来停掉它们。``app.state.data_dir`` 是这道题放文件的目录（用内存数据库时是 None）。
     """
     settings = settings or get_settings()
     url = database_url or settings.database_url
+    data: Path | None = None
     if url:
         calls_url = _MEMORY if url == _MEMORY else url
     else:
@@ -62,6 +66,8 @@ def create_app(
             on_startup(app)
         log.info("#%s %s 已启动，数据库 %s", order.number, order.title, engine.url.render_as_string())
         yield
+        if on_shutdown is not None:
+            on_shutdown(app)
         if owned_llm is not None:
             owned_llm.close()
         call_log.close()
@@ -74,6 +80,7 @@ def create_app(
     app.state.llm = llm or owned_llm
     app.state.order = order
     app.state.events = EventBus()
+    app.state.data_dir = data
 
     _install_error_handlers(app)
 

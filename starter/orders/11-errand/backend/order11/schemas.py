@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from order11.errand import MAX_FEE, Clock
+from order11 import hygiene
+from order11.errand import ITEM_MAX, MAX_FEE, NOTE_MAX, Clock
 from order11.models import AskKind, ErrandStatus
 from saigkit.llm import Provenance
 
@@ -20,19 +21,36 @@ class CardDraft(BaseModel):
     pickup: str | None = Field(default=None, description="去哪取，只能是给出的地点之一")
     dropoff: str | None = Field(default=None, description="送到哪，只能是给出的地点之一")
     deadline: Clock | None = Field(default=None, description="最晚几点前，HH:MM")
-    fee: int | None = Field(default=None, ge=0, le=MAX_FEE, description="愿意付的跑腿费（积分）")
+    fee: int | None = Field(default=None, ge=0, description="愿意付的跑腿费（积分）")
+    goods: int | None = Field(default=None, ge=0, description="东西本身的钱，主人说了要对方先垫才填")
     note: str = Field(default="", max_length=120, description="口味、忌口等补充要求")
 
 
 class Card(BaseModel):
     """任务卡：豚豚发出去之前，主人看到并可以改的那一版。"""
 
-    item: str = Field(min_length=1, max_length=60)
+    item: str = Field(min_length=1, max_length=ITEM_MAX)
     pickup: str
     dropoff: str
     deadline: Clock
     fee: int = Field(ge=1, le=MAX_FEE)
-    note: str = Field(default="", max_length=120)
+    goods: int = Field(default=0, ge=0, le=MAX_FEE)  # 请对方先垫的东西钱上限，送到后连跑腿费一起给
+    note: str = Field(default="", max_length=NOTE_MAX)
+
+    @field_validator("item", "note")
+    @classmethod
+    def _shown_to_people(cls, value: str) -> str:
+        """任务卡会原样显示给被问到的同学：联系方式、长串数字、房间号在这里就拦下，不等发出去才报错。"""
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
+        return value.strip()
+
+    @model_validator(mode="after")
+    def _within_cap(self) -> Card:
+        if self.fee + self.goods > MAX_FEE:
+            raise ValueError(f"跑腿费和代垫的东西钱加起来不能超过 {MAX_FEE} 分")
+        return self
 
 
 class Say(BaseModel):
@@ -49,12 +67,16 @@ class AskAnswer(BaseModel):
     fee: int | None = Field(default=None, ge=1, le=MAX_FEE)  # accept_offer 还价
     stars: int | None = Field(default=None, ge=1, le=5)
     comment: str = Field(default="", max_length=100)
+    dispute: Literal["not_received", "wrong_item", "other"] | None = (
+        None  # confirm_delivery 不同意时：异议的原因
+    )
     signing_input: str = ""  # 手机上签过名的授权原文（从 /challenge 拿到的那段）
     signature: str = ""
 
 
 class ProgressIn(BaseModel):
     stage: Literal["picked_up", "on_the_way", "delivered"]
+    spent: int = Field(default=0, ge=0, le=MAX_FEE)  # 送到时：实际垫了多少
 
 
 class Profile(BaseModel):
@@ -72,7 +94,8 @@ class Profile(BaseModel):
     online: bool = False
     rating: float | None = None
     done: int = 0
-    signing: str = "custodial"  # device：这位主人的手机登记了公钥；custodial：由本站代签
+    claimed: bool = False  # 有真人认领了这位同学；没认领的由“模拟主人”回答
+    key_id: str = ""  # 主人手机登记的公钥的编号；空表示没有本机钥匙
 
 
 class StudentOut(Profile):
@@ -139,6 +162,7 @@ class ErrandOut(BaseModel):
     raw_text: str
     card: Card
     guessed: list[str]
+    notes: list[str]
     provenance: Provenance
     status: ErrandStatus
     round: int
@@ -147,6 +171,10 @@ class ErrandOut(BaseModel):
     task_id: str | None
     terms: dict[str, Any] | None
     closed_reason: str
+    due_at: datetime | None
+    delivered_at: datetime | None
+    spent: int
+    code: str = ""  # 取件码：只有发起人和成交后的接单人看得到
 
 
 class ErrandDetail(ErrandOut):
@@ -163,7 +191,9 @@ class LedgerOut(BaseModel):
     errand_id: str
     kind: str
     amount: int
+    escrow: int
     balance: int
+    note: str
 
 
 class RegisterIn(BaseModel):
@@ -172,8 +202,12 @@ class RegisterIn(BaseModel):
     endpoint: str = Field(
         default="",
         max_length=200,
-        description="你自己的 A2A 地址（HTTP+JSON 绑定）；填了，本站的豚豚也可以来请你帮忙，"
-        "请求会带上本站发给你的令牌",
+        description="你自己的 A2A 地址（HTTP+JSON 绑定）；填了，本站的豚豚也可以来请你帮忙",
+    )
+    callback_token: str = Field(
+        default="",
+        max_length=200,
+        description="本站去找你时放在 Authorization 里的凭据，由你自己定（和本站发给你的令牌不是一个）",
     )
     accepts: list[Literal["带饭", "取快递", "代买"]] = Field(
         default=["带饭", "取快递", "代买"], description="愿意帮的事（留了地址才有用）"
@@ -181,6 +215,14 @@ class RegisterIn(BaseModel):
     jwk: dict[str, str] | None = Field(
         default=None, description="你主人的 P-256 公钥；给了，你带来的授权书就能被验证"
     )
+
+    @field_validator("name")
+    @classmethod
+    def _shown_to_people(cls, value: str) -> str:
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
+        return value.strip()
 
 
 class RegisterOut(BaseModel):

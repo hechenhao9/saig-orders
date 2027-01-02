@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -36,7 +37,8 @@ class A2AResponse(JSONResponse):
 def error_response(exc: A2AError) -> JSONResponse:
     """AIP-193 的错误写法（规范 11.6 节）：google.rpc.Status 包在 error 里，细节带 ErrorInfo。"""
     body = {"code": exc.status, "status": exc.grpc, "message": str(exc), "details": [exc.info]}
-    return A2AResponse(status_code=exc.status, content={"error": body})
+    headers = {"WWW-Authenticate": 'Bearer realm="a2a"'} if exc.status == 401 else None
+    return A2AResponse(status_code=exc.status, content={"error": body}, headers=headers)
 
 
 def call(
@@ -45,9 +47,10 @@ def call(
     authorization: Annotated[str | None, Header()] = None,
     version: Annotated[str | None, Header(alias="A2A-Version")] = None,
     version_in_query: Annotated[str | None, Query(alias="A2A-Version")] = None,
+    extensions: Annotated[str | None, Header(alias="A2A-Extensions")] = None,
 ) -> Call:
     """每个请求先过这一关：认出找的是谁、带的什么令牌，并核对协议版本（请求头或查询参数都行）。"""
-    made = Call(rt=rt, tenant=tenant, authorization=authorization, version=version or version_in_query)
+    made = Call(rt, tenant, authorization, version or version_in_query, extensions)
     made.check_version()
     return made
 
@@ -65,7 +68,7 @@ def directory(request: Request, rt: RuntimeDep) -> list[dict[str, Any]]:
         students = engine.session.scalars(
             select(Student).where(Student.external.is_(False)).order_by(Student.id)
         )
-        return [service.card(s, base_url(request)).wire() for s in students]
+        return [service.card(s, base_url(request), rt.platform).wire() for s in students]
 
     return rt.read(read)
 
@@ -77,7 +80,7 @@ def agent_card(
     rt: RuntimeDep,
     if_none_match: Annotated[str | None, Header()] = None,
 ) -> Response:
-    card = rt.read(lambda e: service.card(service.agent(e, tenant), base_url(request))).wire()
+    card = rt.read(lambda e: service.card(service.agent(e, tenant), base_url(request), rt.platform)).wire()
     # 名片内容的指纹当 ETag：内容没变，再来问只回 304，不重发（规范 8.6 节）
     etag = f'"{hashlib.sha256(json.dumps(card, sort_keys=True).encode()).hexdigest()[:32]}"'
     headers = {"Cache-Control": "public, max-age=60", "ETag": etag}
@@ -111,8 +114,11 @@ def list_tasks(
     page_token: Annotated[str, Query(alias="pageToken")] = "",
     history_length: Annotated[int | None, Query(alias="historyLength")] = 0,
     include_artifacts: Annotated[bool, Query(alias="includeArtifacts")] = False,
+    changed_after: Annotated[datetime | None, Query(alias="statusTimestampAfter")] = None,
 ) -> JSONResponse:
-    query = ListQuery(context_id, status, page_size, page_token, history_length, include_artifacts)
+    query = ListQuery(
+        context_id, status, page_size, page_token, history_length, include_artifacts, changed_after
+    )
     return A2AResponse(service.list_tasks(made, query).wire())
 
 

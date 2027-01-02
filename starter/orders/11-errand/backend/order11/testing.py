@@ -9,7 +9,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
+from order11 import mandate
 from saigkit.llm import LLM, LLMResult, Message, Provenance, TextStream
 
 
@@ -44,6 +46,69 @@ LUNCH = {
     "deadline": "12:30",
     "fee": 3,
 }
+
+
+@dataclass
+class Phone:
+    """一台认领了某位同学的手机：带着凭据，可选带一把本机钥匙。测试和仿真用它代替浏览器。"""
+
+    http: Any  # fastapi.testclient.TestClient 或 httpx.Client
+    student: str
+    session: str = ""
+    key: str = ""  # 本机私钥（PEM）；空表示没登记钥匙，同意由平台见证
+
+    @classmethod
+    def claim(cls, http: Any, student: str, *, with_key: bool = False) -> Phone:
+        reply = http.post(f"/api/students/{student}/claim")
+        assert reply.status_code == 200, reply.text
+        phone = cls(http, student, reply.json()["session"])
+        if with_key:
+            phone.key = mandate.new_private_key()
+            phone.put("/api/me/key", {"jwk": mandate.public_jwk(phone.key)})
+        return phone
+
+    @property
+    def auth(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.session}"}
+
+    def get(self, path: str, **params: object) -> Any:
+        reply = self.http.get(path, params=params, headers=self.auth)
+        assert reply.status_code == 200, reply.text
+        return reply.json()
+
+    def post(self, path: str, body: object = None, *, expect: int = 200) -> Any:
+        reply = self.http.post(path, json=body, headers=self.auth)
+        assert reply.status_code == expect, reply.text
+        return reply.json()
+
+    def put(self, path: str, body: object, *, expect: int = 200) -> Any:
+        reply = self.http.put(path, json=body, headers=self.auth)
+        assert reply.status_code == expect, reply.text
+        return reply.json()
+
+    def me(self) -> Any:
+        return self.get("/api/me")
+
+    def errand(self, errand_id: str) -> Any:
+        return self.get(f"/api/errands/{errand_id}")
+
+    def open_ask(self, kind: str) -> Any:
+        asks = [ask for ask in self.get("/api/me/asks") if ask["kind"] == kind]
+        assert asks, f"{self.student} 没有 {kind} 待办"
+        return asks[0]
+
+    def answer(self, ask: dict[str, Any], body: dict[str, Any], *, expect: int = 200) -> Any:
+        """回答一条待办。要同意、又有本机钥匙时：先拿授权原文，签了再交。"""
+        if self.key and body["decision"] != "decline" and ask["kind"] != "rate":
+            text = self.post(f"/api/asks/{ask['id']}/challenge", body)["signing_input"]
+            body = {**body, "signing_input": text, "signature": mandate.sign(self.key, text)}
+        return self.post(f"/api/asks/{ask['id']}/answer", body, expect=expect)
+
+    def approve(self, kind: str, **extra: object) -> Any:
+        return self.answer(self.open_ask(kind), {"decision": "approve", "spend": True, "meet": True, **extra})
+
+    def decline(self, kind: str, **extra: object) -> Any:
+        return self.answer(self.open_ask(kind), {"decision": "decline", **extra})
 
 
 def load_tool(name: str) -> ModuleType:

@@ -1,10 +1,19 @@
-"""授权书：主人每一次点头，都留下一份带数字签名、别人能离线验证的凭据。
+"""授权书：主人每一次点头，都留下一份带数字签名、别人能验证的凭据。
 
-思路来自支付行业给“代理替人花钱”定的做法（Google AP2 的 mandate、W3C 可验证凭证）：
-代理说“我主人同意了”不算数，要拿得出主人自己签的字。这里用浏览器自带的 WebCrypto：
-私钥在主人手机里生成、不可导出，服务器只有公钥，所以服务器想替主人点头也点不了。
+思路来自支付行业给“代理替人花钱”定的做法（Google AP2 的 mandate）：代理说“我主人同意了”不算数，
+要拿得出主人自己签的字，而且这份签字只对写明的那一单、那一步、那个金额有效。
 
-签名算法 ES256（P-256 + SHA-256），签名格式和 JWS 一样是 r||s 共 64 字节的 base64url。
+三件事分开说清楚，免得把话说过头：
+
+- **签名**用浏览器自带的 WebCrypto：私钥在主人手机里生成、不可导出。服务器没有这把私钥。
+- **钥匙是谁的**由平台担保：同学认领身份时登记公钥，平台用自己的钥匙给每只豚豚的名片签名（名片里写着
+  主人的公钥）。验证的人对的是这张签过名的名片，不是授权书里自带的那把钥匙。平台如果作恶，可以给
+  假钥匙签名片；这和任何发证机构一样，防不了，所以钥匙每次更换都记在公开的更换记录里。
+- **签的是什么**由手机自己核对：签名之前，手机按屏幕上显示的那张任务卡或约定重算指纹，和要签的原文
+  逐项比对，对不上不签。
+
+签名算法 ES256（P-256 + SHA-256），签名是 r||s 共 64 字节的 base64url。规范 JSON 的写法是键按字母排序、
+没有空格、UTF-8 不转义；原文里只有字符串和整数，在这个范围内和 RFC 8785（JCS）的结果一样。
 """
 
 from __future__ import annotations
@@ -36,11 +45,15 @@ def canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def fingerprint(value: Any) -> str:
-    return hashlib.sha256(canonical(value).encode()).hexdigest()[:16]
+def key_id(jwk: dict[str, str]) -> str:
+    """一把公钥的编号：RFC 7638 的 JWK 指纹（必需成员按字母排序的 JSON 取 SHA-256，base64url）。
+    页面上显示它的前 8 位。
+    """
+    required = {name: jwk[name] for name in ("crv", "kty", "x", "y")}
+    return b64u(hashlib.sha256(canonical(required).encode()).digest())
 
 
-def new_custodial_key() -> str:
+def new_private_key() -> str:
     key = ec.generate_private_key(ec.SECP256R1())
     return key.private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
@@ -96,36 +109,28 @@ def verify(jwk: dict[str, str], signing_input: str, signature: str) -> bool:
 
 
 def body(
-    *,
-    owner: str,
-    ask_id: int | None,
-    errand_id: str,
-    kind: str,
-    scope: list[str],
-    decision: str,
-    fee: int,
-    subject: str,
-    at: datetime,
+    *, owner: str, errand_id: str, kind: str, scope: list[str], amount: int, subject: str, at: datetime
 ) -> str:
-    """授权书的原文。``subject`` 是主人同意的那样东西的指纹（任务卡或约定）。"""
+    """授权书的原文。``kind`` 是为哪一步签的，``amount`` 是这一步最多动用多少积分，
+    ``subject`` 是主人同意的那样东西的指纹（任务卡或约定）。
+    """
     return canonical(
         {
-            "v": 1,
+            "typ": "tuntun.errand.mandate",
+            "v": 2,
             "owner": owner,
-            "askId": ask_id,
             "errandId": errand_id,
             "kind": kind,
             "scope": sorted(scope),
-            "decision": decision,
-            "fee": fee,
+            "amount": amount,
             "subject": subject,
             "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
     )
 
 
-def same_except_time(signing_input: str, expected: str, now: datetime) -> bool:
-    """手机签回来的原文，除了时间之外必须和服务器算的一字不差；时间不能离现在太远。"""
+def matches(signing_input: str, expected: str, now: datetime) -> bool:
+    """签回来的原文，除了时间之外必须和这一步应有的原文一字不差；时间不能离现在超过五分钟。"""
     try:
         got, want = json.loads(signing_input), json.loads(expected)
         at = datetime.strptime(got.pop("at"), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=now.tzinfo)
@@ -133,3 +138,25 @@ def same_except_time(signing_input: str, expected: str, now: datetime) -> bool:
         return False
     want.pop("at")
     return bool(got == want and abs((now - at).total_seconds()) <= MAX_SKEW_SECONDS)
+
+
+def used_key(signature: str) -> str:
+    """一份签名的指纹，记在“用过的授权书”里。同一份签名第二次出现就是重放。"""
+    return hashlib.sha256(signature.encode()).hexdigest()
+
+
+# ── 平台的钥匙：给名片签名，见证没有本机钥匙的同意 ─────────────────────────
+
+
+def jws_sign(pem: str, payload: dict[str, Any], *, kid: str, typ: str = "JOSE") -> dict[str, str]:
+    """给一份 JSON 做分离式 JWS 签名（RFC 7515 附录 F）：返回 ``{protected, signature}``，正文另放。"""
+    protected = b64u(canonical({"alg": "ES256", "kid": kid, "typ": typ}).encode())
+    return {
+        "protected": protected,
+        "signature": sign(pem, f"{protected}.{b64u(canonical(payload).encode())}"),
+    }
+
+
+def jws_verify(jwk: dict[str, str], payload: dict[str, Any], signature: dict[str, str]) -> bool:
+    signing_input = f"{signature.get('protected', '')}.{b64u(canonical(payload).encode())}"
+    return verify(jwk, signing_input, signature.get("signature", ""))

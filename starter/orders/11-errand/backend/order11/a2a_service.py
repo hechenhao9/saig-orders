@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import func, select
 
@@ -40,7 +43,7 @@ from order11.a2a import (
     TaskStatus,
     TaskStatusUpdateEvent,
 )
-from order11.engine import Engine, Refused
+from order11.engine import Engine, Platform, Refused
 from order11.models import Student, TaskRow
 from order11.runtime import Runtime
 
@@ -58,8 +61,19 @@ A2A_ERRORS: dict[str, tuple[int, int, str]] = {
     "EXTENSION_SUPPORT_REQUIRED": (400, -32008, "FAILED_PRECONDITION"),
     "VERSION_NOT_SUPPORTED": (400, -32009, "FAILED_PRECONDITION"),
 }
-# 其余错误按 HTTP 状态码归类
-_BY_STATUS = {400: "INVALID_ARGUMENT", 401: "UNAUTHENTICATED", 403: "PERMISSION_DENIED", 404: "NOT_FOUND"}
+# 其余错误按 HTTP 状态码归类：状态码 →（google.rpc 状态名，JSON-RPC 错误码）。
+# JSON-RPC 这边：格式问题用它自己的 -32602；其余是“请求没毛病、但这一步不让做”，用应用自己的号段
+# （-31xxx，和 HTTP 状态码对得上），不用 -32603，免得对方以为是服务器坏了去重试。
+_BY_STATUS = {
+    400: ("INVALID_ARGUMENT", -32602),
+    401: ("UNAUTHENTICATED", -31401),
+    403: ("PERMISSION_DENIED", -31403),
+    404: ("NOT_FOUND", -31404),
+    409: ("FAILED_PRECONDITION", -31409),
+    422: ("INVALID_ARGUMENT", -32602),
+    429: ("RESOURCE_EXHAUSTED", -31429),
+}
+A2A_DOMAIN = "a2a-protocol.org"
 # 任务到了这些状态，就轮到发起方了：等结果的请求可以返回
 _SETTLED = {TaskState.input_required, TaskState.auth_required}
 
@@ -70,10 +84,8 @@ class A2AError(Exception):
     def __init__(self, status: int, reason: str, message: str) -> None:
         super().__init__(message)
         self.reason = reason
-        self.status, self.rpc_code, self.grpc = A2A_ERRORS.get(
-            reason,
-            (status, -32602 if status == 400 else -32603, _BY_STATUS.get(status, "FAILED_PRECONDITION")),
-        )
+        grpc, rpc_code = _BY_STATUS.get(status, ("INTERNAL", -32603))
+        self.status, self.rpc_code, self.grpc = A2A_ERRORS.get(reason, (status, rpc_code, grpc))
 
     @property
     def info(self) -> dict[str, str]:
@@ -81,7 +93,8 @@ class A2AError(Exception):
         return {
             "@type": "type.googleapis.com/google.rpc.ErrorInfo",
             "reason": self.reason,
-            "domain": "a2a-protocol.org",
+            # A2A 规定的九种错误用 A2A 的域；互助单扩展自己的（授权书无效、约定对不上等）用扩展的域
+            "domain": A2A_DOMAIN if self.reason in A2A_ERRORS else ext.ERROR_DOMAIN,
         }
 
 
@@ -97,6 +110,7 @@ class Call:
     tenant: str
     authorization: str | None
     version: str | None
+    extensions: str | None = None  # A2A-Extensions 请求头：来访者声明自己支持哪些扩展
 
     def check_version(self) -> None:
         """只认 A2A 1.0。规范 3.6 节：只比主版本和次版本；不带版本的请求要当成 0.3，而 0.3 这里不支持。"""
@@ -118,7 +132,8 @@ class Call:
         if self.self_check:
             return engine.student(conformance.CLIENT)
         token = (self.authorization or "").removeprefix("Bearer ").strip()
-        caller = engine.session.scalar(select(Student).where(Student.token == token)) if token else None
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        caller = engine.session.scalar(select(Student).where(Student.token_hash == digest)) if token else None
         if caller is None:
             raise A2AError(
                 401,
@@ -175,17 +190,25 @@ def _self_check_card(base: str) -> AgentCard:
     )
 
 
-def card(agent: Student, base: str) -> AgentCard:
+def card(agent: Student, base: str, platform: Platform) -> AgentCard:
+    """一只豚豚的名片。平台用自己的钥匙给它签了名（规范 8.4 节）：名片里写着主人的公钥，
+    验证授权书的人对的就是这里的钥匙，而平台的公钥在 ``/.well-known/jwks.json``。
+    """
     if agent.id == conformance.AGENT:
         return _self_check_card(base)
     accepts = "、".join(agent.accepts) or "暂不接单"
-    return AgentCard(
+    owner: dict[str, Any] = {"maxFee": ext.MAX_FEE, "ownerId": agent.id}
+    if agent.device_jwk:
+        owner |= {"ownerKey": agent.device_jwk, "ownerKeyId": mandate.key_id(agent.device_jwk)}
+    else:  # 没有本机钥匙：真人的同意由平台见证，没人认领的由模拟主人回答，都用平台的钥匙如实标注
+        owner |= {"ownerKey": None, "witnessedBy": platform.kid, "simulated": agent.claim_hash is None}
+    unsigned = AgentCard(
         name=f"{agent.name}的豚豚",
         description=f"替{agent.name}（{agent.dorm}）接收和回应校园互助请求。可以帮的事：{accepts}。花钱和见面一律先问主人。",
         supported_interfaces=_interfaces(base, agent.id),
         provider=AgentProvider(organization="豚豚校园互助（比赛作品，同学均为虚构）", url=base),
         version="1.0.0",
-        documentation_url=ext.EXTENSION_URI,
+        documentation_url=f"{base}/protocol/errand/v1",
         capabilities=AgentCapabilities(
             streaming=True,
             push_notifications=False,
@@ -194,11 +217,7 @@ def card(agent: Student, base: str) -> AgentCard:
                     uri=ext.EXTENSION_URI,
                     description="互助单扩展：任务卡、约定、主人授权书的结构化格式",
                     required=True,
-                    params={
-                        "maxFee": ext.MAX_FEE,
-                        "ownerKey": agent.device_jwk or mandate.public_jwk(agent.custodial_key),
-                        "ownerKeyCustody": "device" if agent.device_jwk else "custodial",
-                    },
+                    params=owner,
                 )
             ],
         ),
@@ -214,6 +233,8 @@ def card(agent: Student, base: str) -> AgentCard:
             )
         ],
     )
+    signature = mandate.jws_sign(platform.pem, unsigned.wire(), kid=platform.kid)
+    return unsigned.model_copy(update={"signatures": [signature]})
 
 
 # ── 操作 ──────────────────────────────────────────────────────────────
@@ -236,6 +257,15 @@ def _accept(call: Call, body: SendMessageRequest) -> str | Message:
         if call.self_check:
             result = conformance.receive(engine, client, helper, body.message)
             return result if isinstance(result, Message) else result.id
+        declared = {uri.strip() for uri in (call.extensions or "").split(",")} | set(
+            body.message.extensions or []
+        )
+        if ext.EXTENSION_URI not in declared:  # 名片上写了这个扩展是必需的（规范 3.3.4 节）
+            raise A2AError(
+                400,
+                "EXTENSION_SUPPORT_REQUIRED",
+                f"和豚豚说话要用互助单扩展：请带上请求头 A2A-Extensions: {ext.EXTENSION_URI}",
+            )
         return engine.receive(client=client, agent=helper, message=body.message).id
 
     try:
@@ -271,7 +301,6 @@ async def send(call: Call, body: SendMessageRequest) -> SendMessageResponse:
         return SendMessageResponse(message=accepted)
     if not config.return_immediately:
         await _settled(rt, accepted, rt.settle_limit)
-    await asyncio.to_thread(rt.phrase_task, accepted)  # 回给对方的话先润色定稿，拿到的和之后查到的是同一句
     task = await asyncio.to_thread(rt.read, lambda e: e.task_view(e.task(accepted), config.history_length))
     return SendMessageResponse(task=task)
 
@@ -288,6 +317,7 @@ class ListQuery:
     page_token: str = ""
     history_length: int | None = 0
     include_artifacts: bool = False
+    status_timestamp_after: datetime | None = None
 
 
 def list_tasks(call: Call, query: ListQuery) -> ListTasksResponse:
@@ -307,6 +337,8 @@ def list_tasks(call: Call, query: ListQuery) -> ListTasksResponse:
             where.append(TaskRow.context_id == query.context_id)
         if query.status:
             where.append(TaskRow.state == query.status)
+        if query.status_timestamp_after:
+            where.append(TaskRow.updated_at > query.status_timestamp_after)
         offset = int(query.page_token or 0)
         total = engine.session.scalar(select(func.count()).select_from(TaskRow).where(*where)) or 0
         newest_first = (TaskRow.updated_at.desc(), TaskRow.id)
@@ -342,7 +374,6 @@ def cancel(call: Call, task_id: str) -> Task:
         rt.run(write)
     except Refused as exc:
         raise refused(exc) from exc
-    rt.phrase_task(task_id)
     return rt.read(lambda e: e.task_view(e.task(task_id)))
 
 
@@ -377,7 +408,6 @@ async def follow(rt: Runtime, task_id: str) -> AsyncIterator[StreamResponse | No
                     )
                 )
                 continue
-            await asyncio.to_thread(rt.phrase_task, task_id)
             now = (await asyncio.to_thread(rt.read, lambda e: e.task_view(e.task(task_id), 0))).status
             # 通知里记着当时的状态：读到的已经是更后面的状态时，这一条按当时的状态给，顺序不乱
             state = TaskState(notice.get("state", now.state))
@@ -400,7 +430,6 @@ async def stream(call: Call, body: SendMessageRequest) -> AsyncIterator[StreamRe
     accepted = await asyncio.to_thread(_accept, call, body)
     if isinstance(accepted, Message):  # 一问一答，没有任务可跟：给这一条就结束
         return _once(accepted)
-    await asyncio.to_thread(call.rt.phrase_task, accepted)
     return follow(call.rt, accepted)
 
 

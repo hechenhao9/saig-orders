@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from order11.mandate import new_custodial_key
 from order11.models import Student
 
 WALK_SPEED = 75  # 米/分钟
@@ -65,7 +64,7 @@ SEEDS: list[Seed] = [
     _S("林小满", "东1舍", "warm", "大二，常去二食堂，乐于助人", ALL_DAY, 2, 12, ("带饭", "取快递", "代买")),
     _S("周屿", "东1舍", "brief", "大三，准备考研，图书馆常驻", (11, 14), 3, 8, ("带饭",)),
     _S("陈可乐", "东2舍", "playful", "大一，话多，跑得快", ALL_DAY, 2, 15, ("带饭", "取快递", "代买")),
-    _S("许知远", "东2舍", "brief", "大四，实习中，只有晚上在校", (18, 23), 4, 10, ("取快递", "代买")),
+    _S("许一诺", "东2舍", "brief", "大四，实习中，只有晚上在校", (18, 23), 4, 10, ("取快递", "代买")),
     _S("沈星河", "东3舍", "warm", "大二，校队的，下午训练", (7, 14), 2, 14, ("带饭", "代买")),
     _S("唐果", "东3舍", "playful", "大一，零食爱好者", ALL_DAY, 3, 10, ("带饭", "代买")),
     _S("顾北", "东4舍", "brief", "大三，骑车上课", ALL_DAY, 3, 18, ("取快递", "代买")),
@@ -85,26 +84,27 @@ SEEDS: list[Seed] = [
     _S("谢安", "西1舍", "brief", "大四，考公复习", (11, 13), 5, 6, ("带饭",)),
     _S("罗伊", "西2舍", "warm", "大二，志愿者", ALL_DAY, 1, 12, ("带饭", "取快递", "代买", "其他")),
     _S("姜茶", "西3舍", "playful", "大一，奶茶测评博主", (14, 23), 3, 12, ("带饭", "代买")),
-    _S("岳阳", "西4舍", "brief", "大三，实验室常驻", (11, 14), 4, 10, ("带饭", "取快递")),
+    _S("岳澜", "西4舍", "brief", "大三，实验室常驻", (11, 14), 4, 10, ("带饭", "取快递")),
 ]
 
 
-def seed_students(session: Session) -> None:
-    """第一次启动时写入虚构同学；已有数据就不动。"""
+def seed_students(session: Session) -> list[Student]:
+    """第一次启动时写入虚构同学，返回新写入的（已有数据就不动，返回空）。起始积分由调用方按流水发。"""
     if session.scalar(select(Student.id).limit(1)) is not None:
-        return
-    for index, seed in enumerate(SEEDS, 1):
-        session.add(
-            Student(
-                id=f"s{index:02d}",
-                name=seed.name,
-                dorm=seed.dorm,
-                persona=seed.persona,
-                bio=seed.bio,
-                free_hours=list(range(*seed.free)),
-                min_fee=seed.min_fee,
-                max_walk=seed.max_walk,
-                accepts=list(seed.accepts),
-                custodial_key=new_custodial_key(),
-            )
+        return []
+    students = [
+        Student(
+            id=f"s{index:02d}",
+            name=seed.name,
+            dorm=seed.dorm,
+            persona=seed.persona,
+            bio=seed.bio,
+            free_hours=list(range(*seed.free)),
+            min_fee=seed.min_fee,
+            max_walk=seed.max_walk,
+            accepts=list(seed.accepts),
         )
+        for index, seed in enumerate(SEEDS, 1)
+    ]
+    session.add_all(students)
+    return students

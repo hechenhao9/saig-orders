@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from order11.errand import Offer
 from order11.models import Student
@@ -16,7 +16,7 @@ NEGOTIABLE = 3  # 出价比对方底线低这么多以内，豚豚会去问主�
 
 @dataclass(frozen=True, slots=True)
 class Candidate:
-    student: Student
+    student: Public
     score: float
     reasons: list[str]
 
@@ -26,12 +26,18 @@ def route_minutes(student: Student, offer: Offer) -> int:
     return walk_minutes(student.dorm, offer.pickup) + walk_minutes(offer.pickup, offer.dropoff)
 
 
-def minutes_left(offer: Offer, now: datetime) -> int:
-    hour, minute = map(int, offer.deadline.split(":"))
-    return (hour * 60 + minute) - (now.hour * 60 + now.minute)
+def due_at(deadline: str, now: datetime) -> datetime:
+    """任务卡上只写几点几分。它指的是 ``now`` 之后的下一个这个时刻：23:50 说“零点十分前”是二十分钟后。"""
+    hour, minute = map(int, deadline.split(":"))
+    due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return due if due > now else due + timedelta(days=1)
 
 
-def rule_check(student: Student, offer: Offer, now: datetime) -> str | None:
+def minutes_left(due: datetime, now: datetime) -> int:
+    return int((due - now).total_seconds() // 60)
+
+
+def rule_check(student: Student, offer: Offer, now: datetime, due: datetime) -> str | None:
     """豚豚按主人预设的规则先筛一遍。返回不接的原因；None 表示规则允许，可以去问主人。"""
     category = category_of(offer.pickup)
     if category not in student.accepts:
@@ -41,13 +47,32 @@ def rule_check(student: Student, offer: Offer, now: datetime) -> str | None:
         return f"来回要走 {detour} 分钟，超过主人设的 {student.max_walk} 分钟"
     if offer.fee < student.min_fee - NEGOTIABLE:
         return f"跑腿费 {offer.fee} 分，离主人设的底线 {student.min_fee} 分差太多"
-    if detour > minutes_left(offer, now):
+    if detour > minutes_left(due, now):
         return f"来回要 {detour} 分钟，赶不上 {offer.deadline}"
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class Public:
+    """排候选人时能看到的一位同学：只有他愿意公开的信息。类型上就拿不到底价、最远距离和接哪类事。"""
+
+    id: str
+    dorm: str
+    free_hours: tuple[int, ...]
+    reachable: bool  # 本站的同学，或者留了 A2A 地址的外部豚豚
+
+    @classmethod
+    def of(cls, student: Student) -> Public:
+        return cls(
+            id=student.id,
+            dorm=student.dorm,
+            free_hours=tuple(student.free_hours),
+            reachable=not student.external or bool(student.endpoint),
+        )
+
+
 def rank(
-    students: list[Student],
+    students: list[Public],
     offer: Offer,
     now: datetime,
     exclude: set[str],
@@ -56,13 +81,14 @@ def rank(
     """按“顺路程度、通常有没有空、口碑”排序。只排不筛：筛是对方豚豚的事，我们看不到别人的底线。
 
     用到的都是对方愿意公开的信息（住哪栋楼、通常什么时段有空、历史评价）；
-    对方的最低跑腿费、最多走多远、接哪类事是私下的规则，这里读不到，也不该读。
+    对方的最低跑腿费、最多走多远、接哪类事是私下的规则，``Public`` 里根本没有这几项。
+    几项的分量：多走一分钟扣 4 分；这个时段通常有空加 20；同楼加 15；口碑每高一星加 10（4 星为零点）。
     """
     candidates = []
     for student in students:
-        if student.id in exclude or (student.external and not student.endpoint):
+        if student.id in exclude or not student.reachable:
             continue
-        detour = route_minutes(student, offer)
+        detour = walk_minutes(student.dorm, offer.pickup) + walk_minutes(offer.pickup, offer.dropoff)
         free = now.hour in student.free_hours
         same_dorm = student.dorm == offer.dropoff
         score: float = 100 - detour * 4 + (20 if free else 0) + (15 if same_dorm else 0)

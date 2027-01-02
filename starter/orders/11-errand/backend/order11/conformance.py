@@ -46,8 +46,8 @@ def seed(session: Session) -> None:
                 min_fee=0,
                 max_walk=0,
                 accepts=[],
-                points=0,
                 external=True,
+                trusted_text=True,
             )
         )
 
@@ -126,12 +126,12 @@ def receive(engine: Engine, client: Student, agent: Student, message: Message) -
     elif mid.startswith(_SLOW):
         wait = 2 * float(os.environ.get("TCK_STREAMING_TIMEOUT", "2.0"))
         engine.set_state(task, TaskState.working)
-        engine.later.append((wait + STEP, _finish(task.id)))
+        engine.scripts.append((wait + STEP, _finish(task.id)))
     elif (script := _pick(_STREAMS, mid)) is not None:
         for index, step in enumerate(
             [_work(task.id), *(_push(task.id, c) for c in script), _finish(task.id)]
         ):
-            engine.later.append((STEP * (index + 1), step))
+            engine.scripts.append((STEP * (index + 1), step))
     else:
         make = _pick(_ARTIFACTS, mid)
         if make is not None:

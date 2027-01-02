@@ -14,7 +14,7 @@ from order11.a2a_routes import error_response
 from order11.a2a_routes import router as a2a_router
 from order11.a2a_service import A2AError
 from order11.models import Base
-from order11.routes import router
+from order11.routes import public, router
 from order11.runtime import install
 from saigkit import Order, create_app
 
@@ -25,9 +25,10 @@ def build(**overrides: Any) -> FastAPI:
     """``overrides`` 原样传给 ``create_app``（测试里换成内存数据库和大模型替身）。"""
     app = create_app(
         Order.load(ORDER_ROOT),
-        routers=[router, a2a_router, jsonrpc_router],
+        routers=[router, public, a2a_router, jsonrpc_router],
         metadata=Base.metadata,
         on_startup=install,
+        on_shutdown=lambda app: app.state.runtime.shutdown(),
         **overrides,
     )
     default_invalid = app.exception_handlers[RequestValidationError]

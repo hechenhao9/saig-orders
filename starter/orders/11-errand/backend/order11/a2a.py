@@ -53,7 +53,7 @@ class Part(Wire):
     本题的扩展载荷都放在 data 里；raw 和 url 是协议规定的文件写法，互助单用不到，但照样能收能发。
     """
 
-    text: str | None = None
+    text: str | None = Field(default=None, max_length=2000)
     data: Any | None = None
     raw: str | None = None
     url: str | None = None
@@ -74,6 +74,7 @@ class Message(Wire):
     parts: list[Part] = Field(min_length=1, max_length=8)
     context_id: str | None = None
     task_id: str | None = None
+    reference_task_ids: list[str] | None = Field(default=None, max_length=8)
     metadata: dict[str, Any] | None = None
     extensions: list[str] | None = None
 
@@ -205,3 +206,5 @@ class AgentCard(Wire):
     default_input_modes: list[str] = [JSON, "text/plain"]
     default_output_modes: list[str] = [JSON, "text/plain"]
     skills: list[AgentSkill]
+    # 规范 8.4 节：对名片其余内容（按 RFC 8785 排好序）做的分离式 JWS 签名
+    signatures: list[dict[str, str]] | None = None

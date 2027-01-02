@@ -2,13 +2,14 @@
 
 一只豚豚一个地址：``POST /a2a/{豚豚编号}/rpc``，请求体里的 ``method`` 说要做哪件事。
 做的事和 HTTP+JSON 那一套完全一样（都在 ``a2a_service.py``），只是请求和错误换成 JSON-RPC 2.0 的写法：
-出错时 HTTP 状态码仍是 200，错误放在 ``error`` 里（规范 9.5 节）。
+出错时 HTTP 状态码仍是 200，错误放在 ``error`` 里（规范 9.5 节）；只有没带令牌回 401。
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request
@@ -43,17 +44,22 @@ class _ListParams(_Params):
     page_token: str = ""
     history_length: int | None = 0
     include_artifacts: bool = False
+    status_timestamp_after: datetime | None = None
 
 
-def _failure(id_: Id, code: int, message: str, data: list[dict[str, Any]] | None = None) -> JSONResponse:
+def _failure(
+    id_: Id, code: int, message: str, data: list[dict[str, Any]] | None = None, status: int = 200
+) -> JSONResponse:
     error: dict[str, Any] = {"code": code, "message": message}
     if data:
         error["data"] = data
-    return JSONResponse({"jsonrpc": "2.0", "id": id_, "error": error})
+    headers = {"WWW-Authenticate": 'Bearer realm="a2a"'} if status == 401 else None
+    return JSONResponse({"jsonrpc": "2.0", "id": id_, "error": error}, status_code=status, headers=headers)
 
 
 def _refusal(id_: Id, exc: A2AError) -> JSONResponse:
-    return _failure(id_, exc.rpc_code, str(exc), [exc.info])
+    """业务上的拒绝照 JSON-RPC 的习惯回 200；没带令牌是传输层的事，回 401，标准客户端才知道要去认证。"""
+    return _failure(id_, exc.rpc_code, str(exc), [exc.info], status=401 if exc.status == 401 else 200)
 
 
 def _parse[T: BaseModel](model: type[T], params: Any) -> T:
@@ -138,6 +144,7 @@ async def rpc(
     rt: Annotated[Runtime, Depends(runtime)],
     authorization: Annotated[str | None, Header()] = None,
     version: Annotated[str | None, Header(alias="A2A-Version")] = None,
+    extensions: Annotated[str | None, Header(alias="A2A-Extensions")] = None,
 ) -> Response:
     try:
         body = json.loads(await request.body())
@@ -160,7 +167,7 @@ async def rpc(
     if method not in _UNARY and method not in _STREAMING:
         return _failure(id_, -32601, "Method not found")
 
-    call = Call(rt=rt, tenant=tenant, authorization=authorization, version=version)
+    call = Call(rt, tenant, authorization, version, extensions)
     try:
         call.check_version()
         if method in _STREAMING:

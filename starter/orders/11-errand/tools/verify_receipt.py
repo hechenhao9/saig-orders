@@ -1,10 +1,17 @@
-"""离线验证一张完成回执：不连我们的服务器，只用回执本身和 Python 的密码学库。
+"""离线验证一张完成回执：不连我们的服务器，只用回执、平台公钥和 Python 的密码学库。
 
-    uv run python orders/11-errand/tools/verify_receipt.py receipt.json
+    uv run python orders/11-errand/tools/verify_receipt.py receipt.json jwks.json
 
-回执是 A2A 任务完成时附带的产物（artifact），里面有最终约定和这一单里每一次主人点头的授权书。
-这里检查三件事：约定的指纹没被改过；每份授权书的签名验得过；签的金额和指纹就是这份约定。
-能通过，说明“主人同意过”这句话不是服务器自己说的，是主人的钥匙签的。
+回执是 A2A 任务完成时附带的产物（artifact）。``jwks.json`` 是平台的公钥，要事先从
+``/.well-known/jwks.json`` 存下来（或者从别的可信渠道拿）：它是整条验证链的起点。检查的是：
+
+1. 回执是平台签的，没被改过；
+2. 约定的指纹和内容一致，付的钱等于跑腿费加实际代垫、不超过约定的上限；
+3. 每一次主人点头都有授权书：签名验得过；签的就是这一单、这一步、这个金额、这份内容；
+   钥匙是平台作证登记在这位主人名下的那一把（主人自己的钥匙），或者是平台的钥匙（如实标成“平台见证”或“模拟主人”）。
+
+能说明什么、不能说明什么：主人自己的钥匙签的授权书，平台伪造不了；但“这把钥匙是这位主人的”是平台作的证，
+和任何证书机构一样要信它。换钥匙会留在公开记录里（``GET /api/students/{id}/keys``），主人可以自己核对。
 """
 
 from __future__ import annotations
@@ -21,65 +28,170 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
-CUSTODY = {"device": "主人手机本机签名", "custodial": "本站代管钥匙代签", "declared": "对方声明，无签名"}
+CUSTODY = {
+    "device": "主人手机上的钥匙",
+    "external": "外部主人自己的钥匙",
+    "witnessed": "平台见证（真人点的，设备没有本机钥匙）",
+    "simulated": "模拟主人（平台的钥匙，如实标注）",
+    "declared": "对方声明，没有签名",
+}
+# 每一步的授权书该签多少钱
+STEP = {
+    "errand.offer": "offer",
+    "errand.accept": "accept",
+    "errand.confirm": "confirm",
+    "errand.receipt": "receipt",
+}
+CARD_FIELDS = (
+    ("item", ""),
+    ("pickup", ""),
+    ("dropoff", ""),
+    ("deadline", ""),
+    ("fee", 0),
+    ("goods", 0),
+    ("note", ""),
+)
 
 
 def _b64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def _canonical(value: Any) -> str:
+def _b64e(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def _signature_ok(jwk: dict[str, str], signing_input: str, signature: str) -> bool:
+def digest(value: Any) -> str:
+    return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+
+def key_id(jwk: dict[str, str]) -> str:
+    """钥匙的编号：RFC 7638 的 JWK 指纹。"""
+    required = {k: jwk[k] for k in ("crv", "kty", "x", "y")}
+    return _b64e(hashlib.sha256(canonical(required).encode()).digest())
+
+
+def signature_ok(jwk: dict[str, str], signing_input: str, signature: str) -> bool:
     try:
         x, y = (int.from_bytes(_b64(jwk[k]), "big") for k in ("x", "y"))
         key = ec.EllipticCurvePublicNumbers(x, y, ec.SECP256R1()).public_key()
         raw = _b64(signature)
         der = encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
         key.verify(der, signing_input.encode(), ec.ECDSA(hashes.SHA256()))
-    except (InvalidSignature, KeyError, ValueError):
+    except (InvalidSignature, KeyError, ValueError, TypeError):
         return False
     return True
 
 
-def verify(receipt: dict[str, Any]) -> list[tuple[bool, str]]:
+def jws_ok(jwks: dict[str, Any], payload: dict[str, Any], signature: dict[str, str]) -> bool:
+    """分离式 JWS：protected 头里的 kid 要在平台公钥里找得到，签名对的是规范 JSON 写法的正文。"""
+    try:
+        header = json.loads(_b64(signature["protected"]))
+        key = next(k for k in jwks["keys"] if k.get("kid") == header["kid"])
+    except (KeyError, ValueError, StopIteration, TypeError):
+        return False
+    signing_input = f"{signature['protected']}.{_b64e(canonical(payload).encode())}"
+    return header.get("alg") == "ES256" and signature_ok(key, signing_input, signature.get("signature", ""))
+
+
+def verify(receipt: dict[str, Any], jwks: dict[str, Any]) -> list[tuple[bool, str]]:
     """返回逐项检查结果：(是否通过, 说明)。"""
+    body = {k: v for k, v in receipt.items() if k != "signature"}
+    results = [(jws_ok(jwks, body, receipt.get("signature") or {}), "回执由平台签名，内容没被改过")]
+    platform = {k["kid"]: k for k in jwks.get("keys", [])}
+
     terms = dict(receipt["terms"])
     claimed = terms.pop("hash")
-    # 约定的指纹：除 hash 外六个字段写成键排序、没有空格的 JSON，取 SHA-256 前 16 位，和协议文档一致
-    body = {"version": terms["version"], "item": terms["item"], "pickup": terms["pickup"],
-            "handoff": terms["handoff"], "deadline": terms["deadline"], "fee": terms["fee"]}  # fmt: skip
-    text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    digest = hashlib.sha256(text.encode()).hexdigest()[:16]
-    results = [(digest == claimed, f"约定指纹 {claimed} 与内容一致")]
+    results.append((digest(terms) == claimed, "约定的指纹和内容一致"))
     results.append(
-        (receipt["paid"] == terms["fee"], f"实付 {receipt['paid']} 分等于约定的 {terms['fee']} 分")
+        (terms["errandId"] == receipt["errandId"] and terms["requester"] == receipt["from"]
+         and terms["helper"] == receipt["to"], "约定写的就是这一单、这两个人")
+    )  # fmt: skip
+    spent, paid = receipt["spent"], receipt["paid"]
+    results.append(
+        (paid == terms["fee"] + spent, f"实付 {paid} 分 = 跑腿费 {terms['fee']} + 实际代垫 {spent}")
     )
+    results.append((spent <= terms["goods"], f"实际代垫 {spent} 分没有超过约定的上限 {terms['goods']} 分"))
+
+    card = receipt["card"]
+    card_print = digest(
+        {
+            "errandId": receipt["errandId"],
+            "requester": receipt["from"],
+            **{k: card.get(k, d) for k, d in CARD_FIELDS},
+        }
+    )
+    amounts = {
+        "offer": (card["fee"] + card.get("goods", 0), card_print),
+        "accept": (terms["fee"], claimed),
+        "confirm": (terms["fee"] + terms["goods"], claimed),
+        "receipt": (paid, claimed),
+    }
+    owners = {
+        "offer": receipt["from"],
+        "accept": receipt["to"],
+        "confirm": receipt["from"],
+        "receipt": receipt["from"],
+    }
+    seen: list[str] = []
     for item in receipt["mandates"]:
-        label = f"{item['in']} 的授权书（{item['owner']}，{CUSTODY[item['custody']]}）"
-        if item["custody"] == "declared":
+        step = STEP.get(item["in"], item["in"])
+        seen.append(step)
+        custody = item.get("custody", "declared")
+        label = f"{step} 这一步的授权书（{item['owner']}，{CUSTODY.get(custody, custody)}）"
+        results.append((item["owner"] == owners.get(step), f"{label}：点头的是该点头的那位主人"))
+        if custody == "declared":
             results.append((True, f"{label}：没有签名可验，如实标注为对方声明"))
             continue
-        signed = json.loads(item["signingInput"])
-        ok = _signature_ok(item["jwk"], item["signingInput"], item["signature"])
-        results.append((ok, f"{label}：签名有效"))
-        results.append((signed["owner"] == item["owner"], f"{label}：签名人就是 {item['owner']}"))
-        if item["in"] != "errand.offer":  # 任务卡的授权书签的是任务卡指纹；其余三份签的必须是这份约定
-            results.append((signed["subject"] == claimed, f"{label}：签的就是这份约定"))
-            results.append((signed["fee"] == terms["fee"], f"{label}：签的金额是 {signed['fee']} 分"))
-    kinds = [m["in"] for m in receipt["mandates"]]
-    expected = ["errand.offer", "errand.accept", "errand.confirm", "errand.receipt"]
-    results.append((kinds == expected, "四次点头齐全：发单、接单、确认约定、确认收货"))
+        text = item.get("signingInput") or item.get("signing_input") or ""
+        try:
+            signed = json.loads(text)
+        except ValueError:
+            signed = {}
+        if custody in ("witnessed", "simulated"):
+            key = platform.get(item.get("kid", ""))
+            results.append((key is not None, f"{label}：用的是平台公布的钥匙"))
+        else:
+            key = item.get("jwk")
+            registered = receipt.get("ownerKeys", {}).get(item["owner"])
+            results.append(
+                (
+                    bool(key) and key_id(key) == registered,
+                    f"{label}：钥匙是平台作证登记在这位主人名下的那一把",
+                )
+            )
+        results.append(
+            (bool(key) and signature_ok(key, text, item.get("signature", "")), f"{label}：签名有效")
+        )
+        amount, subject = amounts.get(step, (None, None))
+        bound = (
+            signed.get("typ") == "tuntun.errand.mandate"
+            and signed.get("owner") == item["owner"]
+            and signed.get("errandId") == receipt["errandId"]
+            and signed.get("kind") == step
+            and signed.get("amount") == amount
+            and signed.get("subject") == subject
+        )
+        results.append((bound, f"{label}：签的就是这一单、这一步、{amount} 分、这份内容"))
+    needed = ["offer", "accept", "confirm"]
+    results.append((seen[:3] == needed, "发单、接单、确认约定三次点头齐全，顺序对"))
+    if "receipt" in seen:
+        results.append((True, "放款依据：发起方主人确认收货的授权书"))
+    else:
+        results.append((True, f"放款依据不是主人当场确认：{receipt.get('settledBy', '')}"))
     return results
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         print(__doc__)
         return 2
-    results = verify(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
+    receipt, jwks = (json.loads(Path(arg).read_text(encoding="utf-8")) for arg in sys.argv[1:3])
+    results = verify(receipt, jwks)
     for ok, text in results:
         print(("通过  " if ok else "不通过 ") + text)
     return 0 if all(ok for ok, _ in results) else 1

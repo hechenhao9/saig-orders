@@ -1,9 +1,13 @@
-"""测试夹具：内存数据库 + 大模型替身，不联网、不写盘。后台的事（润色、计时、跑腿）改成当场做完。"""
+"""测试夹具：内存数据库 + 大模型替身，不联网、不写盘。
+
+后台循环不开，排好的事由测试自己推进（``settle``）：走的是和线上同一张任务表、同一套处理函数，
+只是把“等几秒”换成“把时间拨到那一刻”。另有 test_realtime.py 开着后台循环、按真实节奏跑。
+"""
 
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -14,7 +18,10 @@ from saigkit import Settings
 ORDER_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ORDER_ROOT / "backend"))
 
-from order11.testing import ScriptedLLM  # noqa: E402
+from order11.runtime import Runtime  # noqa: E402
+from order11.testing import Phone, ScriptedLLM  # noqa: E402
+
+ME = "s05"  # 沈星河，东3舍：测试里的“我”
 
 
 @pytest.fixture
@@ -26,10 +33,33 @@ def llm() -> ScriptedLLM:
 def client(llm: ScriptedLLM, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     from order11.wiring import build
 
-    monkeypatch.setenv("ERRAND_INLINE", "1")
+    monkeypatch.setenv("ERRAND_MANUAL_JOBS", "1")
+    monkeypatch.setenv("ERRAND_PACE", "1")
     app = build(settings=Settings(_env_file=None), llm=llm, database_url="sqlite://")
     with TestClient(app) as http:
-        assert http.post("/api/clock", json={"time": "11:40"}).status_code == 200  # 饭点
-        app.state.runtime.settle_limit = 0.2  # 测试里没有“过一会儿”：等结果的请求不用久等
-        app.state.runtime.attended.add("s05")  # 测试里“我”是沈星河，真人守着；其他同学是模拟主人
+        rt: Runtime = app.state.runtime
+        rt.set_clock("11:40")  # 饭点
+        rt.settle_limit = 0.2  # 等结果的请求不用久等
         yield http
+
+
+@pytest.fixture
+def rt(client: TestClient) -> Runtime:
+    runtime: Runtime = client.app.state.runtime  # type: ignore[attr-defined]
+    return runtime
+
+
+@pytest.fixture
+def settle(rt: Runtime) -> Callable[..., None]:
+    """把接下来 ``within`` 秒里排好的事都做完（模拟主人回答、跑腿、润色）。默认不包括“主人超时”。"""
+
+    def run(within: float = 30.0) -> None:
+        rt.run_until_idle(within)
+
+    return run
+
+
+@pytest.fixture
+def me(client: TestClient) -> Phone:
+    """沈星河的手机：认领了，并登记了本机钥匙。其他同学没人认领，由模拟主人回答。"""
+    return Phone.claim(client, ME, with_key=True)
