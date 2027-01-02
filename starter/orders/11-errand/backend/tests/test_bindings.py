@@ -137,3 +137,12 @@ def test_list_pages_and_hides_artifacts_by_default(tck: TestClient) -> None:
     ).json()
     assert (len(rest["tasks"]), rest["nextPageToken"]) == (1, "")
     assert tck.get("/a2a/tck/tasks", params={"pageToken": "abc"}, headers=V).status_code == 400
+
+
+def test_jsonrpc_notification_gets_no_reply_and_does_nothing(tck: TestClient) -> None:
+    """不带 id 的请求是 JSON-RPC 的“通知”：不许回内容。这里的方法都要看结果，所以通知也不执行。"""
+    before = _rpc(tck, "ListTasks", {})["result"]["totalSize"]
+    body = {"jsonrpc": "2.0", "method": "SendMessage", "params": _text("tck-artifact-data")}
+    reply = tck.post("/a2a/tck/rpc", json=body, headers=V)
+    assert (reply.status_code, reply.content) == (204, b"")
+    assert _rpc(tck, "ListTasks", {})["result"]["totalSize"] == before

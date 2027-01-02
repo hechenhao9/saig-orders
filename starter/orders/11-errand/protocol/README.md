@@ -46,7 +46,8 @@
 回复的内容类型是 `application/a2a+json`。没带令牌返回 401 和 `WWW-Authenticate: Bearer realm="a2a"`。
 
 习惯 JSON-RPC 的话，同一只豚豚还有一个入口 `POST /a2a/{豚豚编号}/rpc`，方法名是 `SendMessage`、`SendStreamingMessage`、
-`GetTask`、`ListTasks`、`CancelTask`、`SubscribeToTask`，做的事和上面完全一样。
+`GetTask`、`ListTasks`、`CancelTask`、`SubscribeToTask`，做的事和上面完全一样。每个请求都要带 `id`：
+不带 `id` 的在 JSON-RPC 里算“通知”，按规定不回内容（HTTP 204），这里也不会执行它。
 
 这两种调法都用 A2A 官方一致性测试套件（a2a-tck，内附 1.0.1 规范）验过，结果和没测的项目见
 [../docs/实测-一致性.json](../docs/实测-一致性.json)，复现命令是 `uv run python orders/11-errand/tools/run_tck.py`。

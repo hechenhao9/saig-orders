@@ -163,6 +163,9 @@ async def rpc(
         return _failure(
             id_ if isinstance(id_, str | int) else None, -32600, "Request payload validation error"
         )
+    if "id" not in body:
+        # JSON-RPC 里不带 id 的请求是“通知”：规定不许回内容。这里的方法都要看结果才有意义，所以通知不执行
+        return Response(status_code=204)
     method, params = body["method"], body.get("params")
     if method not in _UNARY and method not in _STREAMING:
         return _failure(id_, -32601, "Method not found")

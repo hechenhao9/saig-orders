@@ -82,7 +82,7 @@
 
 | 量的是什么 | 结果 | 怎么复跑 |
 |---|---|---|
-| 自动测试 | 后端 409 条、页面 20 条，全部通过，不联网 | `uv run pytest orders/11-errand/backend`；`npx vitest run` |
+| 自动测试 | 后端 410 条、页面 20 条，全部通过，不联网 | `uv run pytest orders/11-errand/backend`；`npx vitest run` |
 | 随机操作下的性质（发单、同意、拒绝、还价、撤单、超时、异议、拨时钟随机组合） | 60 组、每组 50 步，每一步之后检查 5 条性质：账从三处独立记录对得上、只有没了结的单占着积分、每轮不超过三人、每笔成交都有绑定这一单的授权书、系统从不替真人点头。真人的私钥只在测试手里，授权书用测试手里的钥匙验，不用它自带的公钥。六种结局都走到过才算通过；默认每次跑同一批序列，`ERRAND_PROPERTY_SEED=random` 换一批 | `uv run pytest orders/11-errand/backend/tests/test_invariants.py` |
 | 越权和冒充（没认领就调接口、看别人的单和流水、没有旧钥匙换钥匙、9 种伪造的授权书、改了任务卡还用旧签名、趁主人不在接手身份去放款、占座、超大请求等） | 52 条，全部守住 | `uv run pytest orders/11-errand/backend/tests/test_security.py orders/11-errand/backend/tests/test_ownership.py orders/11-errand/backend/tests/test_limits.py` |
 | 假设大模型已经被带偏，代码守不守得住（改数字、换地点、夹带联系方式、多许承诺、对方夹带指令） | 说话 135 条、听话 68 条，全部守住 | `uv run pytest orders/11-errand/backend/tests/test_speak.py orders/11-errand/backend/tests/test_grounding.py` |
@@ -166,7 +166,7 @@
 - 半夜演示时同学们都不在：发单框下面会提醒“多数同学这个钟点不接单”，点提醒里的链接把校园时间拨到 11:40，页面会一直标着“演示”。“演示模式”也会自动拨。有单在办时不能拨；拨的时间记在数据库里，重启后还在。
 - 本机签名需要 https 或 localhost。局域网 http 地址下浏览器不开放钥匙功能，主人的同意由平台见证，页面和回执如实标成“平台见证”。
 - 有异议的单由运营处理：启动时设环境变量 `ERRAND_OPERATOR_TOKEN`，再用 `tools/resolve_dispute.py` 查看和判定。没设这个变量时，处理入口不存在。
-- 只能起一个进程（不要开多个 worker）：串行执行、实时通知和限速都在这一个进程的内存里。
+- 只能起一个进程（不要开多个 worker）：串行执行、实时通知和限速都在这一个进程的内存里。对同一个数据目录起第二份会当场报错退出，不会悄悄跑起来。
 
 部署时用得到的环境变量：
 

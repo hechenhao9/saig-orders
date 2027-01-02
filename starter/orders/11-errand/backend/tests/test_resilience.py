@@ -241,3 +241,12 @@ def test_deadline_means_campus_time_wherever_the_server_is(
     finally:
         monkeypatch.delenv("TZ")
         time.tzset()
+
+
+def test_a_second_process_on_the_same_data_directory_refuses_to_start(tmp_path: Path) -> None:
+    """串行执行、通知和限速都在进程内存里：同一份数据起两份会各算各的，所以第二份当场报错。"""
+    second = TestClient(_app(tmp_path, ScriptedLLM()))
+    with TestClient(_app(tmp_path, ScriptedLLM())), pytest.raises(RuntimeError, match="只支持单进程"):
+        second.__enter__()
+    with TestClient(_app(tmp_path, ScriptedLLM())) as again:  # 前一份退出后可以正常再起
+        assert again.get("/api/world").status_code == 200

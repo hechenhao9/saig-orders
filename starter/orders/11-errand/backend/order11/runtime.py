@@ -16,13 +16,14 @@ import ipaddress
 import logging
 import os
 import secrets
+import sys
 import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from fastapi import FastAPI, Request
 from sqlalchemy import func, select, update
@@ -54,6 +55,7 @@ class Runtime:
         self.llm: LLM = app.state.llm
         self.bus: EventBus = app.state.events
         self.lock = threading.RLock()
+        self.only_process: IO[str] | None = None  # 数据目录上的独占锁，见 _only_process
         self.offset = timedelta(0)  # 演示时钟比真实时间快多少
         self.demo_clock = False
         self.skew = timedelta(0)  # 测试里把真实时间往前拨了多少（线上永远是 0）
@@ -454,6 +456,9 @@ class Runtime:
         self.quick.shutdown(wait=False, cancel_futures=True)
         self.slow.shutdown(wait=False, cancel_futures=True)
         self.http.close()
+        if self.only_process is not None:
+            self.only_process.close()
+            self.only_process = None
 
 
 def _platform(app: FastAPI) -> Platform:
@@ -468,9 +473,40 @@ def _platform(app: FastAPI) -> Platform:
     return Platform.load(path.read_text(encoding="utf-8"))
 
 
+def _only_process(directory: Path) -> IO[str]:
+    """同一个数据目录只让一个进程用：串行执行、实时通知和限速都在进程内存里，开第二个进程会各算各的。
+    第二个进程启动时在这里当场报错，而不是悄悄跑起来把账算乱。返回的文件句柄要一直拿着，进程退出时自动放开。
+    """
+    handle = (directory / "11-errand.lock").open("a+", encoding="utf-8")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        raise RuntimeError(
+            f"数据目录 {directory} 已经有一个进程在用。"
+            "这道题只支持单进程：不要开多个 worker，也不要对同一个数据目录起两份。"
+        ) from exc
+    return handle
+
+
 def install(app: FastAPI) -> Runtime:
-    app.state.runtime = Runtime(app, background=os.environ.get("ERRAND_MANUAL_JOBS") != "1")
-    app.state.runtime.startup()
+    directory: Path | None = getattr(app.state, "data_dir", None)
+    held = _only_process(directory) if directory is not None else None
+    try:
+        app.state.runtime = Runtime(app, background=os.environ.get("ERRAND_MANUAL_JOBS") != "1")
+        app.state.runtime.only_process = held
+        app.state.runtime.startup()
+    except BaseException:
+        if held is not None:
+            held.close()
+        raise
     return app.state.runtime  # type: ignore[no-any-return]
 
 
