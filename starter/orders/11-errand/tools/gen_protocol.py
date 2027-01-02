@@ -11,17 +11,18 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-os.environ["ERRAND_INLINE"] = "1"
+os.environ.update(ERRAND_MANUAL_JOBS="1", ERRAND_PACE="1")
 
 from fastapi.testclient import TestClient  # noqa: E402
 from order11 import a2a, mandate  # noqa: E402
 from order11 import errand as ext  # noqa: E402
-from order11.testing import LUNCH, ScriptedLLM  # noqa: E402
+from order11.testing import LUNCH, Phone, ScriptedLLM  # noqa: E402
 from order11.wiring import build  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
@@ -29,17 +30,20 @@ from saigkit import Settings  # noqa: E402
 
 OUT = ROOT / "protocol"
 PAYLOADS: list[type[BaseModel]] = [
-    ext.Offer, ext.Asking, ext.Decline, ext.Accept, ext.Confirm, ext.Progress, ext.Receipt, ext.Rating,
+    ext.Offer, ext.Asking, ext.Decline, ext.Accept, ext.Confirm, ext.Progress, ext.Receipt, ext.Dispute,
+    ext.Close, ext.Rating,
 ]  # fmt: skip
 DIRECTION = {
     "errand.offer": ("发起方 → 对方", "开启任务", "SUBMITTED"),
-    "errand.asking": ("对方 → 发起方", "规则允许，正在问主人", "INPUT_REQUIRED"),
+    "errand.asking": ("对方 → 发起方", "规则允许，正在问主人（还没轮到你说话）", "WORKING"),
     "errand.decline": ("对方 → 发起方", "不接，或确认撤回", "REJECTED / CANCELED"),
     "errand.accept": ("对方 → 发起方", "主人愿意接，附上约定", "INPUT_REQUIRED"),
     "errand.confirm": ("发起方 → 对方", "确认这一版约定", "WORKING"),
     "errand.progress": ("对方 → 发起方", "取到了、在路上、送到了", "WORKING，送到后 INPUT_REQUIRED"),
     "errand.receipt": ("发起方 → 对方", "确认收货，放款", "COMPLETED"),
-    "errand.rating": ("发起方 → 对方", "完成后互评", "不变"),
+    "errand.dispute": ("发起方 → 对方", "送到了但没收到或不对，转人工", "INPUT_REQUIRED"),
+    "errand.close": ("发起方 → 对方", "成交前关单，其余询问一并撤回", "CANCELED"),
+    "errand.rating": ("发起方 → 对方", "完成后互评（新开一个任务）", "COMPLETED"),
 }
 
 
@@ -75,15 +79,14 @@ def _record() -> list[dict[str, Any]]:
     llm = ScriptedLLM(cards=[dict(LUNCH)])
     app = build(settings=Settings(_env_file=None), llm=llm, database_url="sqlite://")
     with TestClient(app) as http:
-        http.post("/api/clock", json={"time": "11:40"})
-        app.state.runtime.attended.add("s05")
-        errand = http.post("/api/students/s05/errands", json={"text": "帮我从二食堂带份黄焖鸡到宿舍"}).json()
-        for _ in range(3):
-            ask = http.get("/api/asks", params={"student_id": "s05"}).json()[0]
-            http.post(
-                f"/api/asks/{ask['id']}/answer", json={"decision": "approve", "spend": True, "meet": True}
-            )
-        detail = http.get(f"/api/errands/{errand['id']}").json()
+        rt = app.state.runtime
+        rt.set_clock("11:40")
+        me = Phone.claim(http, "s05", with_key=True)
+        errand = me.post("/api/me/errands", {"text": "帮我从二食堂带份黄焖鸡到宿舍"})
+        for kind in ("confirm_card", "confirm_terms", "confirm_delivery"):
+            me.approve(kind)
+            rt.run_until_idle(30)
+        detail = me.errand(errand["id"])
     assert detail["status"] == "completed", detail["status"]
     return [m["wire"] for m in detail["messages"] if m["task_id"] == detail["task_id"]]
 
@@ -95,7 +98,7 @@ def _stable(value: Any, seen: dict[str, str]) -> Any:
         for key, item in value.items():
             if key in ("messageId", "taskId", "contextId", "errandId") and isinstance(item, str):
                 out[key] = seen.setdefault(item, f"<{key}-{len([k for k in seen.values() if key in k]) + 1}>")
-            elif key in ("signature", "x", "y", "termsHash", "hash"):
+            elif key in ("signature", "x", "y", "termsHash", "hash", "kid", "subject", "settledAt"):
                 out[key] = f"<{key}>"
             elif key == "signingInput":
                 out[key] = "<见下文“授权书”一节>"
@@ -122,15 +125,14 @@ def render() -> dict[str, str]:
     for model in [*PAYLOADS, ext.Terms, ext.OwnerConsent]:
         title = model.model_fields["type"].default if "type" in model.model_fields else model.__name__
         sections.append(f"### {title}\n\n{(model.__doc__ or '').strip()}\n\n{_table(model)}")
-    example = mandate.canonical(
-        {
-            "v": 1,
-            "owner": "x1a2b3c",
-            "scope": ["meet", "spend"],
-            "fee": 4,
-            "subject": "9f2c…",
-            "at": "2027-01-02T03:40:00Z",
-        }
+    example = mandate.body(
+        owner="x1a2b3c",
+        errand_id="e7d1…",
+        kind="confirm",
+        scope=["meet", "spend"],
+        amount=19,
+        subject="9f2c…",
+        at=datetime(2027, 1, 2, 3, 40, tzinfo=UTC),
     )
     template = (ROOT / "tools" / "protocol_template.md").read_text(encoding="utf-8")
     files["README.md"] = (

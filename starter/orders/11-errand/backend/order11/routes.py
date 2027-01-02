@@ -11,12 +11,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
@@ -607,6 +608,77 @@ def set_clock(body: ClockIn, who: Me, rt: RuntimeDep) -> dict[str, str | bool]:
     _do(rt, write)
     rt.bus.publish("board", {"type": "clock"})
     return {"clock": f"{rt.clock().astimezone(CAMPUS_TZ):%H:%M}", "demo_clock": rt.demo_clock}
+
+
+# ── 运营：人工处理异议 ────────────────────────────────────────────────────
+
+
+def operator(authorization: Annotated[str, Header()] = "") -> str:
+    """运营口令放在环境变量 ERRAND_OPERATOR_TOKEN 里。没设就等于没有这个入口（404），不会有默认口令。"""
+    expected = os.environ.get("ERRAND_OPERATOR_TOKEN", "")
+    if not expected:
+        raise HTTPException(404, "Not Found")
+    given = authorization.removeprefix("Bearer ").strip()
+    if not secrets.compare_digest(given.encode(), expected.encode()):
+        raise HTTPException(401, "运营口令不对", headers={"WWW-Authenticate": 'Bearer realm="ops"'})
+    return "运营"
+
+
+Operator = Annotated[str, Depends(operator)]
+
+
+class DisputeOut(BaseModel):
+    errand: str
+    requester: str
+    helper: str | None
+    frozen: int
+    reason: str
+    terms: dict[str, Any] | None
+
+
+class RulingIn(BaseModel):
+    outcome: Literal["release", "refund"] = Field(description="release 放款给接单人；refund 退回发起人")
+
+
+@router.get("/ops/disputes", summary="运营：等人工处理的异议")
+def disputes(who: Operator, rt: RuntimeDep) -> list[DisputeOut]:
+    def read(engine: Engine) -> list[DisputeOut]:
+        out = []
+        for errand in engine.session.scalars(select(Errand).where(Errand.status == ErrandStatus.disputed)):
+            said = engine.session.scalar(
+                select(MessageRow)
+                .where(MessageRow.context_id == errand.id, MessageRow.kind == "errand.dispute")
+                .order_by(MessageRow.id.desc())
+            )
+            reason = ""
+            if said is not None:
+                reason = next(
+                    (
+                        p["data"].get("reason", "")
+                        for p in said.wire["parts"]
+                        if isinstance(p.get("data"), dict)
+                    ),
+                    "",
+                )
+            out.append(
+                DisputeOut(
+                    errand=errand.id,
+                    requester=errand.requester_id,
+                    helper=errand.helper_id,
+                    frozen=errand.frozen,
+                    reason=reason,
+                    terms=errand.terms,
+                )
+            )
+        return out
+
+    return _see(rt, read)
+
+
+@router.post("/ops/disputes/{errand_id}", summary="运营：裁定一张有异议的单")
+def rule(errand_id: str, body: RulingIn, who: Operator, rt: RuntimeDep) -> dict[str, str]:
+    errand = _do(rt, lambda e: e.resolve(errand_id, body.outcome, by=who))
+    return {"errand": errand_id, "status": str(errand.status), "closed_reason": errand.closed_reason}
 
 
 # ── 外部豚豚登记 ──────────────────────────────────────────────────────────

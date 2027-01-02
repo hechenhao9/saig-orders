@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from order11.testing import LUNCH, Phone, ScriptedLLM
 
@@ -155,6 +156,50 @@ def test_dispute_keeps_points_frozen(me: Phone, llm: ScriptedLLM, settle: Settle
     assert errand["frozen"] == 3
     assert client.get("/api/board").json()["stats"]["disputed"] == 1
     assert client.get("/api/board").json()["stats"]["ledger_balanced"] is True
+
+
+@pytest.mark.parametrize(
+    ("outcome", "mine", "status"), [("release", 97, "completed"), ("refund", 100, "failed")]
+)
+def test_operator_rules_on_a_dispute(
+    me: Phone,
+    llm: ScriptedLLM,
+    settle: Settle,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
+    mine: int,
+    status: str,
+) -> None:
+    """人工处理：运营凭口令裁定，放款或退回；没设口令时这个入口不存在，口令不对进不来。"""
+    errand = say(me, llm)
+    me.approve("confirm_card")
+    settle()
+    me.approve("confirm_terms")
+    settle()
+    me.decline("confirm_delivery", dispute="wrong_item")
+    settle()
+    assert client.get("/api/ops/disputes").status_code == 404
+    monkeypatch.setenv("ERRAND_OPERATOR_TOKEN", "ops-secret")
+    assert client.get("/api/ops/disputes").status_code == 401
+    assert client.get("/api/ops/disputes", headers=me.auth).status_code == 401  # 同学的会话不是运营口令
+    ops = {"Authorization": "Bearer ops-secret"}
+    waiting = client.get("/api/ops/disputes", headers=ops).json()
+    assert [(row["errand"], row["frozen"], row["reason"]) for row in waiting] == [
+        (errand["id"], 3, "wrong_item")
+    ]
+
+    ruled = client.post(f"/api/ops/disputes/{errand['id']}", json={"outcome": outcome}, headers=ops)
+    assert ruled.status_code == 200, ruled.text
+    settle()
+    after = me.errand(errand["id"])
+    assert (after["status"], after["frozen"]) == (status, 0)
+    assert "人工处理" in after["closed_reason"]
+    assert me.me()["points"] == mine
+    assert client.get("/api/board").json()["stats"]["ledger_balanced"] is True
+    assert client.get("/api/ops/disputes", headers=ops).json() == []
+    again = client.post(f"/api/ops/disputes/{errand['id']}", json={"outcome": outcome}, headers=ops)
+    assert again.status_code == 409
 
 
 def test_silence_after_delivery_releases_on_the_agreed_clause(

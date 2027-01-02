@@ -4,17 +4,18 @@
     "role": "ROLE_USER",
     "parts": [
       {
-        "text": "你好，我主人沈星河想请人从二食堂带黄焖鸡米饭到东3舍，12:20前送到，跑腿费 2 分，你主人方便吗"
+        "text": "你好，我主人沈星河想请人从二食堂带黄焖鸡到东3舍，12:20前送到，跑腿费 2 分，你主人方便吗"
       },
       {
         "data": {
           "type": "errand.offer",
           "errandId": "<errandId-1>",
-          "item": "黄焖鸡米饭",
+          "item": "黄焖鸡",
           "pickup": "二食堂",
           "dropoff": "东3舍",
           "deadline": "12:20",
           "fee": 2,
+          "goods": 0,
           "note": "",
           "requester": "沈星河",
           "consent": {
@@ -24,7 +25,7 @@
               "meet"
             ],
             "askId": 1,
-            "custody": "custodial",
+            "custody": "device",
             "signingInput": "<见下文“授权书”一节>",
             "signature": "<signature>",
             "jwk": {
@@ -32,16 +33,20 @@
               "crv": "P-256",
               "x": "<x>",
               "y": "<y>"
-            }
+            },
+            "kid": "<kid>"
           }
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -55,13 +60,16 @@
         "data": {
           "type": "errand.asking"
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -69,27 +77,32 @@
     "role": "ROLE_AGENT",
     "parts": [
       {
-        "text": "我主人愿意接，2 分可以，12:20前在东3舍一楼大厅交接，等你主人确认"
+        "text": "我主人愿意接，不过想要 5 分，12:20前在东3舍一楼大厅交接，等你主人确认"
       },
       {
         "data": {
           "type": "errand.accept",
           "terms": {
             "version": 1,
-            "item": "黄焖鸡米饭",
+            "errandId": "<errandId-1>",
+            "requester": "s05",
+            "helper": "s06",
+            "item": "黄焖鸡",
             "pickup": "二食堂",
             "handoff": "东3舍一楼大厅",
             "deadline": "12:20",
-            "fee": 2,
+            "fee": 5,
+            "goods": 0,
+            "autoReleaseMinutes": 30,
             "hash": "<hash>"
           },
           "consent": {
-            "owner": "s19",
+            "owner": "s06",
             "scope": [
               "meet"
             ],
-            "askId": 3,
-            "custody": "custodial",
+            "askId": 2,
+            "custody": "simulated",
             "signingInput": "<见下文“授权书”一节>",
             "signature": "<signature>",
             "jwk": {
@@ -97,16 +110,20 @@
               "crv": "P-256",
               "x": "<x>",
               "y": "<y>"
-            }
+            },
+            "kid": "<kid>"
           }
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -114,7 +131,7 @@
     "role": "ROLE_USER",
     "parts": [
       {
-        "text": "我主人确认了：2 分，12:20前在东3舍一楼大厅交接，麻烦你主人了"
+        "text": "我主人确认了：5 分，12:20前在东3舍一楼大厅交接，麻烦你主人了"
       },
       {
         "data": {
@@ -128,7 +145,7 @@
               "meet"
             ],
             "askId": 5,
-            "custody": "custodial",
+            "custody": "device",
             "signingInput": "<见下文“授权书”一节>",
             "signature": "<signature>",
             "jwk": {
@@ -136,16 +153,21 @@
               "crv": "P-256",
               "x": "<x>",
               "y": "<y>"
-            }
-          }
+            },
+            "kid": "<kid>"
+          },
+          "code": ""
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -159,7 +181,7 @@
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -172,15 +194,19 @@
       {
         "data": {
           "type": "errand.progress",
-          "stage": "picked_up"
+          "stage": "picked_up",
+          "spent": 0
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -193,15 +219,19 @@
       {
         "data": {
           "type": "errand.progress",
-          "stage": "on_the_way"
+          "stage": "on_the_way",
+          "spent": 0
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -214,15 +244,19 @@
       {
         "data": {
           "type": "errand.progress",
-          "stage": "delivered"
+          "stage": "delivered",
+          "spent": 0
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -230,19 +264,20 @@
     "role": "ROLE_USER",
     "parts": [
       {
-        "text": "东西收到了，2 分跑腿费已经转给你主人，谢谢"
+        "text": "东西收到了，5 分已经转给你主人，谢谢"
       },
       {
         "data": {
           "type": "errand.receipt",
           "termsHash": "<termsHash>",
+          "paid": 5,
           "consent": {
             "owner": "s05",
             "scope": [
               "spend"
             ],
             "askId": 6,
-            "custody": "custodial",
+            "custody": "device",
             "signingInput": "<见下文“授权书”一节>",
             "signature": "<signature>",
             "jwk": {
@@ -250,16 +285,20 @@
               "crv": "P-256",
               "x": "<x>",
               "y": "<y>"
-            }
+            },
+            "kid": "<kid>"
           }
         },
-        "mediaType": "application/json"
+        "mediaType": "application/json",
+        "metadata": {
+          "extension": "urn:tuntun:a2a:errand:v1"
+        }
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   },
   {
@@ -267,13 +306,13 @@
     "role": "ROLE_AGENT",
     "parts": [
       {
-        "text": "收到 2 分，谢谢，合作愉快"
+        "text": "收到 5 分，谢谢，合作愉快"
       }
     ],
     "contextId": "<errandId-1>",
     "taskId": "<taskId-1>",
     "extensions": [
-      "https://github.com/hechenhao9/saig-orders/blob/main/starter/orders/11-errand/protocol/README.md"
+      "urn:tuntun:a2a:errand:v1"
     ]
   }
 ]

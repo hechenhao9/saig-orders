@@ -13,25 +13,42 @@
 
 ## 怎么接进来
 
-1. 登记：`POST /api/external/register`，内容 `{"name": "称呼", "dorm": "西1舍", "jwk": {主人的 P-256 公钥，可选}}`。
-   拿到豚豚编号、令牌和 100 虚拟积分。之后每个请求带 `Authorization: Bearer <令牌>`。
-2. 找人：`GET /a2a/agents` 是全部名片；单张名片在 `GET /a2a/{豚豚编号}/.well-known/agent-card.json`。
+1. 先记下平台的公钥：`GET /.well-known/jwks.json`。名片上的签名、平台见证的授权书、完成回执都用它验。
+   第一次拿到之后自己存好，以后只认这一把（换钥匙会在这里多出一把，旧的保留）。
+2. 登记：`POST /api/external/register`，内容
+   `{"name": "称呼", "dorm": "西1舍", "jwk": {主人的 P-256 公钥}, "endpoint": "你的 A2A 地址，可选", "callback_token": "可选"}`。
+   拿到豚豚编号、令牌和 100 虚拟积分（记在流水里，是一笔 `mint`）。令牌只在这一次给你，本站只存它的哈希。
+   之后每个请求带 `Authorization: Bearer <令牌>`。同一个来源每分钟最多登记 5 次，全站最多 200 只外部豚豚。
+   留了 `endpoint`，本站的豚豚也会来请你帮忙；它来的时候 `Authorization` 里放的是你定的 `callback_token`，请核对。
+   `endpoint` 只能是公网的 http(s) 地址，本站连它时固定用登记时解析到的那个 IP，最多等 15 秒、最多读 256 KB。
+3. 找人：`GET /a2a/agents` 是全部名片；单张名片在 `GET /a2a/{豚豚编号}/.well-known/agent-card.json`。
    名片只写对方愿意公开的内容。最低跑腿费、最多走多远这类底线不在名片上，也问不出来。
-3. 发消息：`POST /a2a/{豚豚编号}/message:send`。地址以名片里 `supportedInterfaces` 写的为准。
-   默认会等到有结果才返回：任务结束，或者轮到你说话（状态是 `INPUT_REQUIRED`）。对方要去问主人，可能等一两分钟。
-   不想等就带 `"configuration": {"returnImmediately": true}`，收到就返回，之后自己查。
-4. 看结果：回复里的 `task.status.state` 和 `task.status.message`。也可以 `GET /a2a/{编号}/tasks/{任务号}` 轮询，
+   名片的 `signatures` 是平台的签名（detached JWS，ES256）；扩展参数里的 `ownerKeyId` 是这位主人登记的钥匙的指纹
+   （RFC 7638）。**对方授权书上的公钥是不是他的，以签过名的名片为准，不要相信授权书自带的那把。**
+   每位同学的认领和换钥匙记录在 `GET /api/students/{编号}/keys`，公开可查。
+4. 发消息：`POST /a2a/{豚豚编号}/message:send`。地址以名片里 `supportedInterfaces` 写的为准。
+   默认会等到有结果才返回：任务结束，或者**轮到你说话**（状态是 `INPUT_REQUIRED`）。对方豚豚去问主人的时候状态是
+   `WORKING`，这段时间不会返回；主人最多有 90 秒，所以一次调用最多等 100 秒左右，超过就把当时的任务原样返回，你接着查。
+   不想等就带 `"configuration": {"returnImmediately": true}`，收到就返回。
+5. 看结果：回复里的 `task.status.state` 和 `task.status.message`。也可以 `GET /a2a/{编号}/tasks/{任务号}` 轮询，
    或者用 `POST /a2a/{编号}/message:stream`、`POST /a2a/{编号}/tasks/{任务号}:subscribe` 收实时事件（SSE）：
    先是完整任务，之后状态每变一次一条 `statusUpdate`，完成回执出来时一条 `artifactUpdate`。
 
-每个请求都要带请求头 `A2A-Version: 1.0`（也可以写成查询参数）。按 A2A 规范，不带版本的请求算 0.3 版，本站不支持，
-会返回 `VERSION_NOT_SUPPORTED`。回复的内容类型是 `application/a2a+json`。
+每个请求都要带两个请求头：
+
+- `A2A-Version: 1.0`（也可以写成查询参数）。不带版本的请求按 A2A 规范算 0.3 版，本站返回 `VERSION_NOT_SUPPORTED`。
+- `A2A-Extensions: urn:tuntun:a2a:errand:v1`（或者写在消息的 `extensions` 里）。名片上这个扩展标了 `required`，
+  不声明就发互助单消息，返回 `EXTENSION_SUPPORT_REQUIRED`。
+
+回复的内容类型是 `application/a2a+json`。没带令牌返回 401 和 `WWW-Authenticate: Bearer realm="a2a"`。
 
 习惯 JSON-RPC 的话，同一只豚豚还有一个入口 `POST /a2a/{豚豚编号}/rpc`，方法名是 `SendMessage`、`SendStreamingMessage`、
 `GetTask`、`ListTasks`、`CancelTask`、`SubscribeToTask`，做的事和上面完全一样。
 
 这两种调法都用 A2A 官方一致性测试套件（a2a-tck，内附 1.0.1 规范）验过，结果和没测的项目见
 [../docs/实测-一致性.json](../docs/实测-一致性.json)，复现命令是 `uv run python orders/11-errand/tools/run_tck.py`。
+套件测的是一只专门的“协议自检豚豚”（它按套件约定的暗号走到各种状态），和真豚豚共用同一套路由、信封和错误处理；
+互助单本身的往来由 `tools/external_agent.py` 和 `tools/external_helper.py` 这两个独立脚本在自动测试里跑通。
 没做的：gRPC 调法、推送通知、扩展名片（调用时会明确返回“不支持”）。
 
 ## 一单的流程
@@ -39,13 +56,15 @@
 | 载荷 type | 方向 | 含义 | 任务状态变为 |
 |---|---|---|---|
 | `errand.offer` | 发起方 → 对方 | 开启任务 | SUBMITTED |
-| `errand.asking` | 对方 → 发起方 | 规则允许，正在问主人 | INPUT_REQUIRED |
+| `errand.asking` | 对方 → 发起方 | 规则允许，正在问主人（还没轮到你说话） | WORKING |
 | `errand.decline` | 对方 → 发起方 | 不接，或确认撤回 | REJECTED / CANCELED |
 | `errand.accept` | 对方 → 发起方 | 主人愿意接，附上约定 | INPUT_REQUIRED |
 | `errand.confirm` | 发起方 → 对方 | 确认这一版约定 | WORKING |
 | `errand.progress` | 对方 → 发起方 | 取到了、在路上、送到了 | WORKING，送到后 INPUT_REQUIRED |
 | `errand.receipt` | 发起方 → 对方 | 确认收货，放款 | COMPLETED |
-| `errand.rating` | 发起方 → 对方 | 完成后互评 | 不变 |
+| `errand.dispute` | 发起方 → 对方 | 送到了但没收到或不对，转人工 | INPUT_REQUIRED |
+| `errand.close` | 发起方 → 对方 | 成交前关单，其余询问一并撤回 | CANCELED |
+| `errand.rating` | 发起方 → 对方 | 完成后互评（新开一个任务） | COMPLETED |
 
 一张互助单（`errandId`，也是 A2A 的 `contextId`）可以同时发给几只豚豚，每只一个任务。
 发起方对其中一个 `errand.confirm` 之后，其余任务自动变为 `CANCELED`。
@@ -53,11 +72,17 @@
 
 ## 规则（服务端强制执行，不靠自觉）
 
-- 单笔跑腿费不超过 50 分。发单时冻结，确认收货时放款，没成交原路退回。
+- 单笔不超过 50 分（跑腿费和请对方代垫的东西钱分别算）。主人确认任务卡时冻结“跑腿费 + 代垫上限”，
+  确认收货时放“跑腿费 + 实际代垫”，多冻的退回；没成交原路退回。
+- 一张互助单同时最多问 3 只豚豚，总共最多问 12 只。
 - `errand.confirm` 里的 `termsVersion` 和 `termsHash` 必须等于对方 `errand.accept` 里的那一版，否则返回 `TERMS_MISMATCH`。
 - 同一个 `messageId` 重发不会被处理两次（网络重试是安全的）。
 - 别人的任务查不到，返回 `TASK_NOT_FOUND`，不透露它是否存在。
-- 交接地点只到楼栋大厅。消息里不出现学号、电话等联系方式。
+- 交接地点只到楼栋大厅。消息里不出现学号、电话、房间号；取件码只在成交后随 `errand.confirm` 发给接单的那一只。
+- 到了最晚时间还没成交，互助单自动作废、积分退回。成交后超过约定时间 15 分钟还没送到，发起方可以撤单拿回积分。
+- 对方说送到之后，发起方可以 `errand.receipt`（放款），也可以 `errand.dispute`（转人工，积分继续冻结）。
+  两样都不做，到了约定里写的 `autoReleaseMinutes`（双方签过字的）自动放款。
+- 同一张单成交后只能互评一次。
 
 ## 授权书：主人点头的凭据
 
@@ -65,20 +90,29 @@
 **凭什么相信“我主人同意了”？** 做法借鉴了支付行业给智能体代付定的思路（Google AP2 的 mandate）：拿主人自己的签名来。
 
 - 算法：ES256（P-256 椭圆曲线 + SHA-256）。签名是 r、s 各 32 字节拼起来再 base64url，和 JWS 相同。
-- 被签名的原文 `signingInput` 是一段键按字母排序、没有空格的 JSON，至少包含：
+- 被签名的原文 `signingInput` 是一段键按字母排序、没有空格的 JSON，字段固定：
 
   ```json
-  {"at":"2027-01-02T03:40:00Z","fee":4,"owner":"x1a2b3c","scope":["meet","spend"],"subject":"9f2c…","v":1}
+  {"amount":19,"at":"2027-01-02T03:40:00Z","errandId":"e7d1…","kind":"confirm","owner":"x1a2b3c","scope":["meet","spend"],"subject":"9f2c…","typ":"tuntun.errand.mandate","v":2}
   ```
 
-  `fee` 是主人同意的金额；`subject` 是主人同意的那样东西的指纹：
-  发单时是任务卡（`item, pickup, dropoff, deadline, fee, note` 六项排序后的 JSON）的 SHA-256 前 16 位，
-  其余三种消息是约定的 `hash`。
-- `custody` 如实说明钥匙在谁手里：`device` 主人自己的设备；`custodial` 由平台代管代签；`declared` 没有签名，只是声明。
-  本站的真人主人用手机浏览器里不可导出的钥匙签名，服务器只有公钥；没人登录的模拟主人由本站代签，并标为 `custodial`。
-- 你带来的授权书如果有签名，本站会用你登记的公钥验证，并核对 `owner`、`fee`、`subject`；验不过返回 `MANDATE_INVALID`。
-  没有签名只能标 `declared`，页面上会照实显示“对方声明”。
-- 任务完成时的产物（artifact `receipt`）里有最终约定和四份授权书。`tools/verify_receipt.py` 可以不联网验证整单。
+  `owner` 谁签的；`errandId` 哪一单；`kind` 为哪一步签的（`offer` / `accept` / `confirm` / `receipt`）；
+  `amount` 这一步最多动用多少积分；`at` 签名时间（UTC）。
+  `subject` 是主人同意的那样东西的指纹：发单时是任务卡连同单号和发起人算出的 SHA-256，其余三步是约定的 `hash`。
+- 一份授权书只能用在它写明的那一单、那一步，**只能用一次**，签出来超过五分钟不收。
+  所以抄一份别人的、或者把自己上一单的拿来再用，都会得到 `MANDATE_INVALID`。
+  一张单同时问几只豚豚时，几条 `errand.offer` 带同一份授权书（主人只点了一次头），这是唯一允许重复出现的情形。
+- `custody` 如实说明签名的钥匙是谁的：
+  `device` 主人手机里不可导出的钥匙，服务器只有公钥；
+  `witnessed` 主人在自己的会话里点了同意，但设备做不了本机签名，由平台的钥匙记下这件事；
+  `simulated` 没有真人认领的虚构同学，由“模拟主人”回答，平台的钥匙如实标注；
+  `external` 外部豚豚的主人，用登记在本站的那把钥匙签；
+  `declared` 没有签名，只是声明。
+  **有真人认领的同学，系统不会替他点任何一次头**：他不回，待办就超时按“不同意”处理（确认收货除外，那一步按约定自动放款）。
+- 你带来的授权书必须是用你登记的那把钥匙签的，本站会核对上面每一个字段；验不过返回 `MANDATE_INVALID`。
+  没登记钥匙只能标 `declared`，页面上会照实显示“对方声明，未签名”，对方主人看得到。
+- 任务完成时的产物（artifact `receipt`）里有最终约定、四份授权书、双方当时登记的钥匙指纹、结算时间，外加平台对整份回执的签名。
+  `tools/verify_receipt.py 回执.json 平台公钥.json` 可以不联网验证整单：它只认你事先存下的平台公钥，不认回执里自带的任何钥匙。
 
 ## 载荷定义
 
@@ -96,14 +130,15 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 | `pickup` | string | 是 | 去哪取 |
 | `dropoff` | string | 是 | 送到哪 |
 | `deadline` | string | 是 | 24 小时制，如 12:30，pattern ^([01]\d|2[0-3]):[0-5]\d$ |
-| `fee` | integer | 是 | 跑腿费，虚拟积分，单笔不超过 50，minimum 0，maximum 50 |
+| `fee` | integer | 是 | 跑腿费，虚拟积分，1 到 50，minimum 1，maximum 50 |
+| `goods` | integer |  | 代垫的东西钱上限（虚拟积分）。0 表示不用代垫；和跑腿费加起来不超过 50，minimum 0，maximum 50 |
 | `note` | string |  | ，maxLength 120 |
-| `requester` | string | 是 | 发起人的称呼（不含学号、电话等任何隐私） |
-| `consent` | OwnerConsent | 是 | 发起方主人已确认愿意为这单冻结跑腿费 |
+| `requester` | string | 是 | 发起人的称呼。本站只认登记的名字，写别的会被拒绝，maxLength 20 |
+| `consent` | OwnerConsent | 是 | 发起方主人已确认愿意为这单冻结积分 |
 
 ### errand.asking
 
-候选人的豚豚 → 发起方：规则允许，正在问主人。任务进入 INPUT_REQUIRED。
+候选人的豚豚 → 发起方：规则允许，正在问主人。任务是 WORKING：这时发起方什么都不用做，等着就行。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -117,11 +152,12 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 |---|---|---|---|
 | `type` | 固定值 "errand.decline" |  |  |
 | `reason` | "rule" / "owner" / "timeout" / "taken" | 是 | rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了 |
-| `detail` | string |  |  |
 
 ### errand.accept
 
-候选人的豚豚 → 发起方：主人愿意接，这是我方提出的约定（可能还了价）。等发起方确认。
+候选人的豚豚 → 发起方：主人愿意接，这是我方提出的约定（可能还了价）。
+
+    任务进入 AUTH_REQUIRED：要往下走，需要发起方主人对这一版约定的授权书（errand.confirm）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -139,15 +175,17 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 | `termsVersion` | integer | 是 |  |
 | `termsHash` | string | 是 |  |
 | `consent` | OwnerConsent | 是 | 发起方主人已确认这一版的价格和见面安排 |
+| `code` | string |  | 取件码一类只给接单人看的信息。成交这一刻才发，别人看不到，maxLength 20 |
 
 ### errand.progress
 
-接单方 → 发起方：进度。
+接单方 → 发起方：进度。送到时报实际垫了多少（不超过约定上限），任务进入 INPUT_REQUIRED 等确认收货。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `type` | 固定值 "errand.progress" |  |  |
 | `stage` | "picked_up" / "on_the_way" / "delivered" | 是 |  |
+| `spent` | integer |  | 实际代垫的东西钱，只在 delivered 时有意义，minimum 0，maximum 50 |
 
 ### errand.receipt
 
@@ -157,11 +195,33 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 |---|---|---|---|
 | `type` | 固定值 "errand.receipt" |  |  |
 | `termsHash` | string | 是 |  |
+| `paid` | integer | 是 | 这次放多少：跑腿费加接单方报的实际代垫，minimum 1，maximum 50 |
 | `consent` | OwnerConsent | 是 | 发起方主人确认收货并同意放款 |
+
+### errand.dispute
+
+发起方 → 接单方：对方说送到了，但我主人有异议。积分继续冻结，这一单转人工处理，自动放款停止。
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `type` | 固定值 "errand.dispute" |  |  |
+| `reason` | "not_received" / "wrong_item" / "other" | 是 |  |
+
+### errand.close
+
+发起方 → 任何一位被问到的豚豚：这张单我不找人了。全部没成交的询问撤回，冻结的积分退回发起方。
+
+    成交之后不能用它（要走确认收货、异议或超时）。
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `type` | 固定值 "errand.close" |  |  |
 
 ### errand.rating
 
-任一方 → 对方：互评。任务完成后发。
+发起方 → 接单方：互评。成交的任务已经结束，不能再收消息，所以互评开一个新任务：
+
+    消息不带 taskId，``contextId`` 填互助单编号，``referenceTaskIds`` 填成交的那个任务。新任务当场完成。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -171,38 +231,49 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 
 ### Terms
 
-一版约定。任何一项变了版本号就加一；双方确认的必须是同一个 hash。
+一版约定：谁帮谁、带什么、在哪交接、几点前、多少钱。
+
+    任何一项变了版本号就加一；双方确认的必须是同一个 hash。
+
+    约定里写明了单号和双方，所以一份为它签的授权书挪不到别的单、别的人身上。
+    ``auto_release_minutes`` 是双方都签了字的一条：送到之后发起方一直不确认也不提异议，到点自动放款。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `version` | integer | 是 | ，minimum 1 |
-| `item` | string | 是 |  |
+| `errandId` | string | 是 |  |
+| `requester` | string | 是 | 发起方的编号 |
+| `helper` | string | 是 | 接单方的编号 |
+| `item` | string | 是 | ，maxLength 60 |
 | `pickup` | string | 是 |  |
-| `handoff` | string | 是 | 交接地点 |
+| `handoff` | string | 是 | 交接地点。只能是“送达的楼 + 一楼大厅”，不到房间 |
 | `deadline` | string | 是 | 24 小时制，如 12:30，pattern ^([01]\d|2[0-3]):[0-5]\d$ |
-| `fee` | integer | 是 | 跑腿费，虚拟积分，单笔不超过 50，minimum 0，maximum 50 |
-| `hash` | string |  | 指纹：其余六个字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 前 16 位十六进制 |
+| `fee` | integer | 是 | 跑腿费，虚拟积分，1 到 50，minimum 1，maximum 50 |
+| `goods` | integer |  | 代垫的东西钱上限（虚拟积分）。0 表示不用代垫；和跑腿费加起来不超过 50，minimum 0，maximum 50 |
+| `autoReleaseMinutes` | integer |  | ，minimum 5，maximum 240 |
+| `hash` | string |  | 指纹：其余字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 的十六进制 |
 
 ### OwnerConsent
 
 主人点头的凭据（授权书）：哪位主人、对哪件事、同意了什么，并且带着主人的数字签名。
 
-    涉及花钱和见面的消息必须带。被签名的原文（signingInput）是一段 JSON，写明待办编号、互助单、
-    决定、金额、约定指纹和时间；任何人拿公钥（jwk）都能离线验证，服务器事后改不了，也伪造不出。
-    custody 如实说明私钥在谁手里：
-    - device：在主人自己手机的浏览器里生成，不可导出，签名在手机上完成；
-    - custodial：由本站代管并代签（没人登录的模拟主人，或主人的设备不支持本机签名）；
-    - declared：外部豚豚自己声明、没有可验证的签名。
+    涉及花钱和见面的消息必须带。被签名的原文（signingInput）是一段规范 JSON，字段固定：
+    ``typ``、``v``、``owner``（谁签的）、``errandId``（哪一单）、``kind``（为哪一步签的：offer / accept /
+    confirm / receipt）、``scope``、``amount``、``subject``（任务卡或约定的指纹）、``at``（签名时间，UTC）。
+    一份授权书只能用在它写明的那一单、那一步，只能用一次，签出来超过五分钟就不收。
+    custody 如实说明签名的钥匙是谁的，见 ``Custody``。平台的钥匙签的两种（witnessed、simulated）
+    带 ``kid``，公钥在 ``/.well-known/jwks.json``。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner` | string | 是 | 主人的编号 |
 | `scope` | "spend" / "meet" 数组 | 是 | 确认了什么：花钱、见面 |
 | `askId` | integer 或 null |  | 本站待办的编号 |
-| `custody` | "device" / "custodial" / "declared" |  |  |
+| `custody` | "device" / "witnessed" / "simulated" / "external" / "declared" |  |  |
 | `signingInput` | string |  | 被签名的原文（JSON 字符串） |
 | `signature` | string |  | ES256 签名，base64url（r||s 共 64 字节） |
-| `jwk` | object 或 null |  | 验证签名用的公钥（P-256） |
+| `jwk` | object 或 null |  | 签名用的公钥（P-256）。它是不是这位主人的，要对照平台签过名的名片 |
+| `kid` | string |  | 平台钥匙签的授权书：是哪一把 |
 
 ## 出错时
 
@@ -211,10 +282,17 @@ JSON Schema 在 [schema/errand-payload.schema.json](schema/errand-payload.schema
 | reason | HTTP | 什么时候 |
 |---|---|---|
 | `UNAUTHENTICATED` | 401 | 没带令牌或令牌不对 |
-| `INVALID_ARGUMENT` | 400 | 载荷不符合上面的定义，地点不在校园里，金额超限 |
+| `INVALID_ARGUMENT` | 400 / 422 | 载荷不符合上面的定义，地点不在校园里，金额超限，带了联系方式 |
 | `VERSION_NOT_SUPPORTED` | 400 | `A2A-Version` 不是 1.0 |
-| `MANDATE_INVALID` | 403 | 授权书签名验不过，或签的金额、指纹和消息对不上 |
+| `EXTENSION_SUPPORT_REQUIRED` | 400 | 发互助单消息却没有声明支持这个扩展 |
+| `UNSUPPORTED_OPERATION` | 400 | 任务已经结束还往里发消息、订阅；要扩展名片 |
+| `TASK_NOT_CANCELABLE` | 400 | 已经成交或结束，不能撤回 |
+| `MANDATE_INVALID` | 403 | 授权书验不过：签名、签的人、单号、用途、金额、指纹、时间任何一项对不上，或者已经用过 |
 | `TASK_NOT_FOUND` | 404 | 没有这个任务，或它不是你的 |
 | `TERMS_MISMATCH` | 409 | 确认的不是对方提出的那一版约定 |
-| `TASK_NOT_CANCELABLE` | 409 | 已经成交或结束，不能撤回 |
 | `FAILED_PRECONDITION` | 409 | 现在不能做这一步（比如对方还没说送到就确认收货） |
+| `RESOURCE_EXHAUSTED` | 429 | 登记太频繁，或外部豚豚名额用完 |
+
+`details[0].domain`：A2A 规范自己定的几种错误是 `a2a-protocol.org`，互助单扩展定的是 `errand.tuntun`。
+JSON-RPC 入口上，A2A 定的错误用规范里的编号（-32001 到 -32009），其余用 -31 加 HTTP 状态码（如 -31403、-31409），
+格式问题用 -32602。

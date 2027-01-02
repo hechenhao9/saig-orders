@@ -264,6 +264,24 @@
       },
       "title": "Skills",
       "type": "array"
+    },
+    "signatures": {
+      "anyOf": [
+        {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signatures"
     }
   },
   "required": [
