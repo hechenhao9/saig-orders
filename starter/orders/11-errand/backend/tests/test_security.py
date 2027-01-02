@@ -241,7 +241,7 @@ def test_claimed_requester_is_never_auto_confirmed(
     me.approve("confirm_card")
     settle()
     assert me.errand(errand["id"])["status"] == "negotiating"
-    settle(200)
+    settle(400)  # 发起方确认约定的时限是五分钟
     errand = me.errand(errand["id"])
     assert errand["helper_id"] is None
     assert errand["status"] in ("dispatching", "negotiating", "failed")
@@ -257,14 +257,50 @@ def test_events_ticket_works_once(client: TestClient, me: Phone, rt: Runtime) ->
     assert client.get("/api/events", params={"ticket": ticket}).status_code == 401
 
 
-def test_clock_cannot_move_while_errands_are_open(client: TestClient, me: Phone, llm: ScriptedLLM) -> None:
-    """演示时钟是全校共用的：有单在办的时候不能拨，免得动了别人约好的时间。"""
+def test_clock_moves_only_when_nobody_is_on_the_way(
+    client: TestClient, me: Phone, llm: ScriptedLLM, settle: Settle, points: Callable[[str], int]
+) -> None:
+    """演示时钟是全校共用的。还没成交的单（任务卡没确认、正在问人）先撤回退积分再拨；
+    已经约好、有人在路上的单不能动，这时不让拨，并说清是谁的单挡着。
+
+    第二轮评审里，一张没人管的挂单让“拨到饭点”整晚失效，页面还不说原因。
+    """
     me.post("/api/clock", {"time": "12:00"})
-    say(me, llm)
+    draft = say(me, llm)
+    me.post("/api/clock", {"time": "11:40"})  # 没确认的任务卡：收起，时间照拨
+    assert me.errand(draft["id"])["status"] == "cancelled"
+    assert "校园时间被调整" in me.errand(draft["id"])["closed_reason"]
+
+    asking = say(me, llm)
+    me.approve("confirm_card")
+    assert points(me.student) == 97
+    me.post("/api/clock", {"time": "11:45"})  # 正在问人的单：撤回，积分退回
+    assert me.errand(asking["id"])["status"] == "cancelled"
+    assert points(me.student) == 100
+
+    agreed = say(me, llm)
+    me.approve("confirm_card")
+    settle()
+    me.approve("confirm_terms")
     refused = me.http.post("/api/clock", json={"time": "23:00"}, headers=me.auth)
     assert refused.status_code == 409
-    me.decline("confirm_card")
+    assert "沈星河的单" in refused.json()["message"]
+    assert "正在办" in refused.json()["message"]
+    assert me.errand(agreed["id"])["status"] == "in_progress"
+
+
+def test_the_demo_clock_survives_a_restart(client: TestClient, me: Phone, rt: Runtime) -> None:
+    """拨过的校园时间记在数据库里：进程重启后还是拨过的钟点，不会悄悄变回真实时间。"""
+    me.post("/api/clock", {"time": "11:40"})
+    offset = rt.offset
+    rt.offset, rt.demo_clock = rt.offset * 0, False  # 模拟重启：内存里的没了
+    with rt.factory() as session:
+        rt._load_clock(session)
+    assert (rt.offset, rt.demo_clock) == (offset, True)
     me.post("/api/clock", {"time": None})
+    with rt.factory() as session:
+        rt._load_clock(session)
+    assert rt.demo_clock is False
 
 
 def test_audit_timestamps_ignore_the_demo_clock(me: Phone, llm: ScriptedLLM, rt: Runtime) -> None:

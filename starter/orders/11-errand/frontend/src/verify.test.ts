@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import sample from "./fixtures/receipt.json";
 import { canonical, digest, keyId } from "./keys";
 import type { Ask, Card, Jwks, Receipt } from "./types";
-import { cardFingerprint, checkBeforeSigning, termsSealed, verifyReceipt } from "./verify";
+import { cardFingerprint, checkBeforeSigning, termsFromOffer, termsSealed, verifyReceipt } from "./verify";
 
 // fixtures/receipt.json 是后端真跑一单签出来的（tools/gen_receipt_fixture.py）。
 // 这里用页面的代码去验它：两种语言对规范 JSON、指纹、签名的理解必须逐字节一致。
@@ -31,7 +31,18 @@ describe("后端签出来的回执，页面验得过", () => {
 
   it("主人钥匙的编号和后端算的一样（RFC 7638）", async () => {
     const mine = receipt.mandates.find((m) => m.custody === "device")!;
-    expect(await keyId(mine.jwk!)).toBe(receipt.ownerKeys![mine.owner]);
+    const enrolled = receipt.keyEvents![mine.owner]!.find((event) => event.what === "enrolled")!;
+    expect(await keyId(mine.jwk!)).toBe(enrolled.keyId);
+  });
+
+  it("接单那一步的约定，手机自己拼出来算的指纹和后端签进授权书的一样", async () => {
+    const accept = receipt.mandates.find((m) => m.in === "errand.accept")!;
+    const signed = JSON.parse(accept.signingInput!) as { subject: string };
+    const terms = receipt.terms as { fee: number };
+    const mine = await termsFromOffer(receipt.errandId, receipt.from, receipt.to, receipt.card, terms.fee);
+    expect(mine.hash).toBe(signed.subject);
+    const other = await termsFromOffer(receipt.errandId, receipt.from, receipt.to, { ...receipt.card, item: "两份黄焖鸡" }, terms.fee);
+    expect(other.hash).not.toBe(signed.subject);
   });
 
   it("约定和任务卡的指纹和后端算的一样", async () => {
@@ -69,7 +80,7 @@ describe("动过手脚的回执，页面验不过", () => {
     const mine = changed.mandates.find((m) => m.custody === "device")!;
     mine.jwk = jwks.keys.find((k) => k.kid === platform.kid)!; // 一把真实存在、但不是这位主人登记的钥匙
     const labels = await failed(changed);
-    expect(labels.some((label) => label.includes("钥匙是登记在这位主人名下的那一把"))).toBe(true);
+    expect(labels.some((label) => label.includes("登记在这位主人名下"))).toBe(true);
   });
 
   it("把一份授权书挪到另一步", async () => {

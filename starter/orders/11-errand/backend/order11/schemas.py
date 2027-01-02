@@ -66,7 +66,7 @@ class AskAnswer(BaseModel):
     meet: bool = False  # 主人亲手勾的“同意当面交接”
     fee: int | None = Field(default=None, ge=1, le=MAX_FEE)  # accept_offer 还价
     stars: int | None = Field(default=None, ge=1, le=5)
-    comment: str = Field(default="", max_length=100)
+    comment: str = Field(default="", max_length=100)  # 评价的话；提异议时是补充的一句说明
     dispute: Literal["not_received", "wrong_item", "other"] | None = (
         None  # confirm_delivery 不同意时：异议的原因
     )
@@ -122,6 +122,7 @@ class AskOut(BaseModel):
     answer: dict[str, Any] | None
     answered_at: datetime | None
     answered_by: str
+    expires_at: datetime | None = None  # 最晚什么时候要回；确认收货这一条是自动放款的时刻
     persona: str = ""  # 不为空：这句话还在等大模型润色
     provenance: Provenance | None = None
 
@@ -149,6 +150,7 @@ class TaskOut(BaseModel):
     state: str
     round: int
     reasons: list[str]
+    owner_kind: str = ""  # 问到他的那一刻：human 有真人认领 / simulated 模拟主人 / external 外部豚豚
     terms: dict[str, Any] | None
     stage: str
 
@@ -175,6 +177,8 @@ class ErrandOut(BaseModel):
     delivered_at: datetime | None
     spent: int
     code: str = ""  # 取件码：只有发起人和成交后的接单人看得到
+    dispute_note: str = ""  # 异议的说明：只有成交的双方看得到
+    retry_of: str = ""
 
 
 class ErrandDetail(ErrandOut):
@@ -183,6 +187,8 @@ class ErrandDetail(ErrandOut):
     asks: list[AskOut]
     receipt: dict[str, Any] | None = None  # 完成回执（平台签过名）；只有成交的双方看得到
     cancellable: bool = False  # 发起方现在能不能撤单（成交前随时；成交后要对方超时没送到）
+    retry_fee: int | None = None  # 没人接的单：建议加到多少分再问一次
+    overdue_minutes: int = 0  # 对方在办、已经过了约定时间多少分钟
 
 
 class LedgerOut(BaseModel):

@@ -49,6 +49,9 @@ _CODE = re.compile(
     r"(取件码|取餐码|取餐号|取货码|提货码|验证码)\s*(?:是|为|：|:)?\s*([0-9A-Za-z][0-9A-Za-z\-]{1,11})"
 )
 _DELIVER = re.compile(r"(?:送到|送去|送来|带到|拿到|放到|放在)\s*([^，。,.；;！!？?\s]{2,10})")
+_FROM = re.compile(
+    r"从\s*([^，。,.；;！!？?\s我帮你他]{2,8}?)\s*(?:那边|那里|那儿)?\s*(?:带|取|买|拿|打包|捎|顺)"
+)
 _HOME = ("宿舍", "寝室", "我这", "我楼下", "楼下")
 _TO_HOME = re.compile(r"(?:到|回|来|给|送)\s*(?:我的?|咱)?\s*(?:宿舍|寝室|这|楼下)")
 
@@ -88,6 +91,15 @@ def places_said(text: str) -> list[str]:
 def unknown_dropoff(text: str) -> str | None:
     """主人明说了“送到某处”，而那个地方不在可选地点里：返回他说的地方，好如实告诉他去不了。"""
     for match in _DELIVER.finditer(text):
+        spot = match.group(1)
+        if not places_said(spot) and not any(word in spot for word in _HOME):
+            return spot
+    return None
+
+
+def unknown_pickup(text: str) -> str | None:
+    """主人明说了“从某处带”，而那个地方不在可选地点里：返回他说的地方，好如实告诉他去不了。"""
+    for match in _FROM.finditer(text):
         spot = match.group(1)
         if not places_said(spot) and not any(word in spot for word in _HOME):
             return spot

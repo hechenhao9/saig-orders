@@ -37,19 +37,37 @@ def minutes_left(due: datetime, now: datetime) -> int:
     return int((due - now).total_seconds() // 60)
 
 
-def rule_check(student: Student, offer: Offer, now: datetime, due: datetime) -> str | None:
-    """豚豚按主人预设的规则先筛一遍。返回不接的原因；None 表示规则允许，可以去问主人。"""
+def rule_check(
+    student: Student, offer: Offer, now: datetime, due: datetime, *, owner_present: bool = False
+) -> str | None:
+    """豚豚按主人预设的规则先筛一遍。返回被哪一条挡下（见 ``BLOCKS``）；None 表示规则允许，可以去问主人。
+
+    挡下的原因只记在本站、给这位主人自己看，不会告诉来问的人（对外不接只有一种说法，见 errand.Decline）。
+    “通常有空的钟点”这一条：主人此刻就在线上（有真人认领）时不拦，问一声；没人认领的虚构同学按作息办。
+    """
     category = category_of(offer.pickup)
     if category not in student.accepts:
-        return f"主人没有开放“{category}”这类帮忙"
+        return "category"
     detour = route_minutes(student, offer)
     if detour > student.max_walk:
-        return f"来回要走 {detour} 分钟，超过主人设的 {student.max_walk} 分钟"
+        return "walk"
     if offer.fee < student.min_fee - NEGOTIABLE:
-        return f"跑腿费 {offer.fee} 分，离主人设的底线 {student.min_fee} 分差太多"
+        return "price"
     if detour > minutes_left(due, now):
-        return f"来回要 {detour} 分钟，赶不上 {offer.deadline}"
+        return "late"
+    if not owner_present and now.hour not in student.free_hours:
+        return "hours"
     return None
+
+
+# 规矩挡下的几种情况，给主人自己看的说法
+BLOCKS = {
+    "category": "这类事你没开放",
+    "walk": "要走的路超过你设的上限",
+    "price": "跑腿费比你的底线低太多",
+    "late": "来回的时间赶不上对方要的钟点",
+    "hours": "这个钟点你不接单",
+}
 
 
 @dataclass(frozen=True, slots=True)

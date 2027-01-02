@@ -100,6 +100,7 @@ await phone(0).locator(".receipt").scrollIntoViewIfNeeded();
 await keep("3-浏览器里验回执", 0);
 if (shots) {
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => localStorage.setItem("tuntun-dev-view", "1")); // 开发者视图：同一个站点的三格都会跟着打开
   await phone(0).getByText("看豚豚之间的原始消息（A2A）").click();
   await phone(0).locator(".receipt").evaluate((el) => el.closest(".errand").querySelector("pre, .raw")?.scrollIntoView());
   await keep("5-深色主题下的A2A原文", 0);

@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 
 from order11 import agent
 from order11.models import Ask, MessageRow
-from saigkit.llm import LLM
+from saigkit.llm import LLM, Provenance
+
+
+def _speak(llm: LLM | None, persona: str, meaning: str, purpose: str) -> tuple[str, Provenance]:
+    if llm is None:
+        return meaning, Provenance.rule("这一分钟润色的次数用完了，用了固定句式")
+    return agent.speak(llm, persona, meaning, purpose=purpose)
 
 
 def _fill(text: str, slots: dict[str, str]) -> str:
@@ -22,12 +28,15 @@ def _fill(text: str, slots: dict[str, str]) -> str:
     return text
 
 
-def phrase(llm: LLM, session: Session, what: str, row_id: int) -> str | None:
-    """润色一句话。返回要通知的互助单编号；没做（不存在、已经润色过）返回 None。"""
+def phrase(llm: LLM | None, session: Session, what: str, row_id: int) -> str | None:
+    """润色一句话。返回要通知的互助单编号；没做（不存在、已经润色过）返回 None。
+
+    ``llm`` 为 None 表示这一分钟的大模型额度用完了：这句话就用固定句式，并如实标注。
+    """
     return _message(llm, session, row_id) if what == "message" else _ask(llm, session, row_id)
 
 
-def _message(llm: LLM, session: Session, row_id: int) -> str | None:
+def _message(llm: LLM | None, session: Session, row_id: int) -> str | None:
     row = session.get(MessageRow, row_id)
     if row is None or not row.persona:
         return None
@@ -37,7 +46,7 @@ def _message(llm: LLM, session: Session, row_id: int) -> str | None:
         session.rollback()
         return None
     session.commit()  # 标记先落库，再去调大模型：这几秒不占着数据库
-    said, provenance = agent.speak(llm, persona, meaning, purpose="豚豚说话")
+    said, provenance = _speak(llm, persona, meaning, "豚豚说话")
     text = _fill(said, slots)
     row = session.get(MessageRow, row_id)
     if row is None:
@@ -49,7 +58,7 @@ def _message(llm: LLM, session: Session, row_id: int) -> str | None:
     return row.context_id
 
 
-def _ask(llm: LLM, session: Session, row_id: int) -> str | None:
+def _ask(llm: LLM | None, session: Session, row_id: int) -> str | None:
     row = session.get(Ask, row_id)
     if row is None or not row.persona:
         return None
@@ -59,7 +68,7 @@ def _ask(llm: LLM, session: Session, row_id: int) -> str | None:
         session.rollback()
         return None
     session.commit()
-    said, provenance = agent.speak(llm, persona, meaning, purpose="问主人")
+    said, provenance = _speak(llm, persona, meaning, "问主人")
     row = session.get(Ask, row_id)
     if row is None:
         return None

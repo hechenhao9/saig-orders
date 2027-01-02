@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 from datetime import datetime
 
 from order11 import matching
@@ -14,15 +15,17 @@ from order11.models import Ask, AskKind, Student
 from order11.schemas import AskAnswer
 
 
-def answer(ask: Ask, student: Student, now: datetime) -> AskAnswer:
+def answer(ask: Ask, student: Student, now: datetime, secret: str = "") -> AskAnswer:
     if ask.kind == AskKind.accept_offer:
         if now.hour not in student.free_hours:
             return AskAnswer(decision="decline")
         offered = ask.payload["offer"]["fee"]
         if offered >= student.min_fee:
             return AskAnswer(decision="approve", meet=True)
-        # 还价不会正好报出自己的底线：在底线上加一两分，加多少由单号决定（同一单每次一样）
-        margin = 1 + hashlib.sha256(f"{ask.errand_id}:{student.id}".encode()).digest()[0] % 2
+        # 还价不会正好报出自己的底线：在底线上加一两分。加多少由平台的密钥和单号一起决定：
+        # 同一单每次一样，但来问的人算不出来（单号是对方起的，只用单号的话对方能反推出底线）
+        seed = hmac.new(secret.encode(), f"{ask.errand_id}:{student.id}".encode(), hashlib.sha256)
+        margin = 1 + seed.digest()[0] % 2
         return AskAnswer(decision="counter", fee=min(student.min_fee + margin, 50), meet=True)
     if ask.kind == AskKind.confirm_terms:
         affordable = ask.payload["extra"] <= min(matching.NEGOTIABLE, student.points)

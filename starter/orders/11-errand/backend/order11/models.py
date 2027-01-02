@@ -47,6 +47,9 @@ class Student(Base):
     # 认领：真人在某台设备上“当”了这位同学。存的是会话凭据的 SHA-256，原文只在那台设备上。
     # 没被认领的虚构同学由“模拟主人”回答；认领之后，只有拿着凭据的人能替他点头，系统一次也不代答。
     claim_hash: Mapped[str | None] = mapped_column(default=None, unique=True)
+    # 恢复码的 SHA-256。认领时只给主人看一次：换了手机、清了浏览器，凭它马上回到自己的身份；
+    # 有单在办的时候，没有它谁也接不了手。
+    recovery_hash: Mapped[str | None] = mapped_column(default=None)
 
 
 class KeyEvent(Base):
@@ -57,16 +60,21 @@ class KeyEvent(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(default=utcnow)
     student_id: Mapped[str] = mapped_column(ForeignKey("students.id"), index=True)
-    what: Mapped[str]  # claimed 认领 / enrolled 登记钥匙 / rotated 换钥匙（旧钥匙签过字）/ released 交还
+    # claimed 认领 / enrolled 登记钥匙 / rotated 换钥匙（旧钥匙签过字）/ removed 停用钥匙 /
+    # released 交还 / lapsed 很久没动静被收回 / recovered 主人用恢复码在另一台设备上回来（旧钥匙作废）
+    what: Mapped[str]
     key_id: Mapped[str] = mapped_column(default="")
 
 
 class UsedMandate(Base):
-    """用过的授权书。同一份签名第二次出现就拒收，所以一份授权书只能用一次。"""
+    """用过的授权书。同一份原文第二次出现就拒收，所以一份授权书只能用一次。
+
+    记的是被签名的原文的 SHA-256，不是签名：同一份原文可以有不止一个有效的 ECDSA 签名写法，按签名记会被绕过。
+    """
 
     __tablename__ = "used_mandates"
 
-    signature_hash: Mapped[str] = mapped_column(primary_key=True)
+    signature_hash: Mapped[str] = mapped_column(primary_key=True)  # 列名是早先留下的，存的是原文的指纹
     at: Mapped[datetime] = mapped_column(default=utcnow)
     errand_id: Mapped[str]
     kind: Mapped[str]
@@ -85,6 +93,18 @@ class Job(Base):
     kind: Mapped[str]
     args: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     started_at: Mapped[datetime | None] = mapped_column(default=None)
+    attempts: Mapped[int] = mapped_column(default=0)  # 做过几次没做成
+    error: Mapped[str] = mapped_column(default="")  # 最近一次为什么没做成（只记异常的类型，不记参数）
+    dead: Mapped[bool] = mapped_column(default=False)  # 重试够了还不行：留在表里等人看，不再自动做
+
+
+class Setting(Base):
+    """要跨重启记住的几个全站设置（目前只有演示时钟拨了多少）。"""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(JSON)
 
 
 class ErrandStatus(StrEnum):
@@ -130,6 +150,8 @@ class Errand(Base):
     )  # 对方报送达的真实时间，自动放款从这里算
     spent: Mapped[int] = mapped_column(default=0)  # 接单方实际代垫的东西钱
     code: Mapped[str] = mapped_column(default="")  # 取件码等只给接单人看的信息，成交后才发给对方
+    dispute_note: Mapped[str] = mapped_column(default="")  # 主人提异议时写的一句话（给人工处理的人看）
+    retry_of: Mapped[str] = mapped_column(default="")  # 这张单是哪一张没成的单加价重发的
 
 
 class TaskRow(Base):
@@ -146,6 +168,11 @@ class TaskRow(Base):
     status_message_id: Mapped[int | None] = mapped_column(default=None)  # 当前状态附带的那条消息
     round: Mapped[int] = mapped_column(default=1)
     reasons: Mapped[list[str]] = mapped_column(JSON, default=list)  # 为什么问这个人
+    # 问到这位同学的那一刻，替他拿主意的是谁：human 有真人认领 / simulated 模拟主人 / external 外部豚豚。
+    # 记的是当时，不随后来的认领变化。
+    owner_kind: Mapped[str] = mapped_column(default="")
+    # 这次询问是怎么了结的（只给本人和统计用，不给发起方）：rule 规矩挡下 / owner 主人说不 / timeout 主人没回
+    verdict: Mapped[str] = mapped_column(default="")
     terms: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)  # 接单方提出的约定
     stage: Mapped[str] = mapped_column(default="")  # 取到了 / 在路上 / 送到了
     artifacts: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
@@ -210,6 +237,9 @@ class Ask(Base):
     answer: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     answered_at: Mapped[datetime | None] = mapped_column(default=None)
     answered_by: Mapped[str] = mapped_column(default="")  # human 真人点的；simulated 模拟主人；timeout 没人回
+    # 真人主人最晚什么时候要回（真实时间）。过了按“不同意”办；确认收货这一条是自动放款的时刻。
+    # 页面拿它显示倒计时
+    expires_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class Ledger(Base):

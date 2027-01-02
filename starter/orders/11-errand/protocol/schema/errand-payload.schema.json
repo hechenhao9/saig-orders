@@ -27,7 +27,7 @@
     },
     "Asking": {
       "additionalProperties": false,
-      "description": "候选人的豚豚 → 发起方：规则允许，正在问主人。任务是 WORKING：这时发起方什么都不用做，等着就行。",
+      "description": "候选人的豚豚 → 发起方：收到了，正在看主人这边的情况。任务是 WORKING：这时发起方什么都不用做，等着就行。\n\n每一张单都会先回这一条，再过一会儿才有接或不接的结果：规矩挡下的和主人亲自回绝的，从外面看不出区别。",
       "properties": {
         "type": {
           "const": "errand.asking",
@@ -41,7 +41,7 @@
     },
     "Close": {
       "additionalProperties": false,
-      "description": "发起方 → 任何一位被问到的豚豚：这张单我不找人了。全部没成交的询问撤回，冻结的积分退回发起方。\n\n成交之后不能用它（要走确认收货、异议或超时）。",
+      "description": "发起方 → 任何一位被问到的豚豚：这张单我不找人了。全部没成交的询问撤回，冻结的积分退回发起方。\n\n两种发法：接着某个还没结束的任务发（带 taskId）；或者不带 taskId、``contextId`` 填互助单编号，\n发给这张单问过的任何一只豚豚（被问到的豚豚都回绝了、没有任务可接着说时用这种）。后一种会开一个新任务并当场完成。\n\n成交之后一般不能用它（要走确认收货或异议）。只有一种情况例外：过了约定时间 15 分钟对方还没报送达，\n这时发它等于“超时撤单”，积分全部退回，对方记一次没送到。",
       "properties": {
         "type": {
           "const": "errand.close",
@@ -102,11 +102,9 @@
           "type": "string"
         },
         "reason": {
-          "description": "rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了",
+          "description": "unavailable 这位主人这次接不了（不说原因）；taken 这单已经有人接了，或者发起方撤回了",
           "enum": [
-            "rule",
-            "owner",
-            "timeout",
+            "unavailable",
             "taken"
           ],
           "title": "Reason",
@@ -137,12 +135,43 @@
           ],
           "title": "Reason",
           "type": "string"
+        },
+        "note": {
+          "default": "",
+          "description": "主人补的一句话，给对方和人工处理的人看",
+          "maxLength": 100,
+          "title": "Note",
+          "type": "string"
         }
       },
       "required": [
         "reason"
       ],
       "title": "Dispute",
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "description": "成交之后，双方的主人互相捎一句话（“黄焖鸡卖完了，换成鸡排饭行吗”“我到楼下了”）。\n\n发起方 → 接单方：接着成交的那个任务发。接单方 → 发起方：作为任务的一条状态消息出现，任务状态不变。\n这句话是主人的原话，不经过大模型，也改不了任何约定：钱、时间、地点只认签过字的那一版。",
+      "properties": {
+        "type": {
+          "const": "errand.note",
+          "default": "errand.note",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "description": "主人的原话。不收联系方式和长串数字",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Note",
       "type": "object"
     },
     "Offer": {
@@ -156,6 +185,8 @@
           "type": "string"
         },
         "errandId": {
+          "description": "互助单编号。外部豚豚自己起，同一个编号就是同一张单",
+          "pattern": "^[A-Za-z0-9_-]{4,40}$",
           "title": "Errandid",
           "type": "string"
         },
@@ -473,6 +504,7 @@
         },
         "autoReleaseMinutes": {
           "default": 30,
+          "description": "送到后多少分钟不确认也不提异议就自动放款。本站只认 30，别的不采信",
           "maximum": 240,
           "minimum": 5,
           "title": "Autoreleaseminutes",
@@ -508,6 +540,7 @@
       "errand.confirm": "#/$defs/Confirm",
       "errand.decline": "#/$defs/Decline",
       "errand.dispute": "#/$defs/Dispute",
+      "errand.note": "#/$defs/Note",
       "errand.offer": "#/$defs/Offer",
       "errand.progress": "#/$defs/Progress",
       "errand.rating": "#/$defs/Rating",
@@ -545,6 +578,9 @@
     },
     {
       "$ref": "#/$defs/Close"
+    },
+    {
+      "$ref": "#/$defs/Note"
     }
   ]
 }

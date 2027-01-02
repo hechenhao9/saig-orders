@@ -36,7 +36,11 @@ Custody = Literal[
     "declared",  # 外部豚豚自己声明、没有签名
 ]
 MandateKind = Literal["offer", "accept", "confirm", "receipt"]  # 这份授权书是为哪一步签的
-DeclineReason = Literal["rule", "owner", "timeout", "taken"]
+# 不接只有两种说法。对方为什么不接（规矩不允许、主人说不、主人没回）一律不说：
+# 分开说等于告诉来问的人“你的出价离我主人的底线还差多少”，多问几次就能把底线试出来。
+DeclineReason = Literal["unavailable", "taken"]
+ERRAND_ID = r"^[A-Za-z0-9_-]{4,40}$"  # 互助单编号的写法：外部豚豚自己起，字母数字加横线下划线，4 到 40 位
+AUTO_RELEASE_MINUTES = 30  # 送到后多久不确认也不提异议就自动放款。本站只认这个数，对方写短了不收
 Stage = Literal["picked_up", "on_the_way", "delivered"]
 
 
@@ -92,7 +96,9 @@ class Offer(Payload):
     """发起方 → 候选人的豚豚：有一单想请你主人帮忙。开启一个新任务。"""
 
     type: Literal["errand.offer"] = "errand.offer"
-    errand_id: str
+    errand_id: str = Field(
+        pattern=ERRAND_ID, description="互助单编号。外部豚豚自己起，同一个编号就是同一张单"
+    )
     item: str = Field(min_length=1, max_length=ITEM_MAX, description="要带什么")
     pickup: str = Field(description="去哪取")
     dropoff: str = Field(description="送到哪")
@@ -144,7 +150,12 @@ class Terms(Payload):
     deadline: Clock
     fee: Fee
     goods: Goods = 0
-    auto_release_minutes: int = Field(default=30, ge=5, le=240)
+    auto_release_minutes: int = Field(
+        default=AUTO_RELEASE_MINUTES,
+        ge=5,
+        le=240,
+        description=f"送到后多少分钟不确认也不提异议就自动放款。本站只认 {AUTO_RELEASE_MINUTES}，别的不采信",
+    )
     hash: str = Field(
         default="",
         description="指纹：其余字段写成键按字母排序、没有空格的 UTF-8 JSON，取 SHA-256 的十六进制",
@@ -160,12 +171,15 @@ class Decline(Payload):
 
     type: Literal["errand.decline"] = "errand.decline"
     reason: DeclineReason = Field(
-        description="rule 主人预设的规则不允许；owner 主人说不接；timeout 主人没回；taken 这单已经有人接了"
+        description="unavailable 这位主人这次接不了（不说原因）；taken 这单已经有人接了，或者发起方撤回了"
     )
 
 
 class Asking(Payload):
-    """候选人的豚豚 → 发起方：规则允许，正在问主人。任务是 WORKING：这时发起方什么都不用做，等着就行。"""
+    """候选人的豚豚 → 发起方：收到了，正在看主人这边的情况。任务是 WORKING：这时发起方什么都不用做，等着就行。
+
+    每一张单都会先回这一条，再过一会儿才有接或不接的结果：规矩挡下的和主人亲自回绝的，从外面看不出区别。
+    """
 
     type: Literal["errand.asking"] = "errand.asking"
 
@@ -234,19 +248,51 @@ class Dispute(Payload):
 
     type: Literal["errand.dispute"] = "errand.dispute"
     reason: Literal["not_received", "wrong_item", "other"]
+    note: str = Field(default="", max_length=100, description="主人补的一句话，给对方和人工处理的人看")
+
+    @field_validator("note")
+    @classmethod
+    def _shown_to_people(cls, value: str) -> str:
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
+        return value
 
 
 class Close(Payload):
     """发起方 → 任何一位被问到的豚豚：这张单我不找人了。全部没成交的询问撤回，冻结的积分退回发起方。
 
-    成交之后不能用它（要走确认收货、异议或超时）。
+    两种发法：接着某个还没结束的任务发（带 taskId）；或者不带 taskId、``contextId`` 填互助单编号，
+    发给这张单问过的任何一只豚豚（被问到的豚豚都回绝了、没有任务可接着说时用这种）。后一种会开一个新任务并当场完成。
+
+    成交之后一般不能用它（要走确认收货或异议）。只有一种情况例外：过了约定时间 15 分钟对方还没报送达，
+    这时发它等于“超时撤单”，积分全部退回，对方记一次没送到。
     """
 
     type: Literal["errand.close"] = "errand.close"
 
 
+class Note(Payload):
+    """成交之后，双方的主人互相捎一句话（“黄焖鸡卖完了，换成鸡排饭行吗”“我到楼下了”）。
+
+    发起方 → 接单方：接着成交的那个任务发。接单方 → 发起方：作为任务的一条状态消息出现，任务状态不变。
+    这句话是主人的原话，不经过大模型，也改不了任何约定：钱、时间、地点只认签过字的那一版。
+    """
+
+    type: Literal["errand.note"] = "errand.note"
+    text: str = Field(min_length=1, max_length=80, description="主人的原话。不收联系方式和长串数字")
+
+    @field_validator("text")
+    @classmethod
+    def _shown_to_people(cls, value: str) -> str:
+        found = hygiene.problem(value)
+        if found:
+            raise ValueError(found)
+        return value.strip()
+
+
 AnyPayload = Annotated[
-    Offer | Decline | Asking | Accept | Confirm | Progress | Receipt | Rating | Dispute | Close,
+    Offer | Decline | Asking | Accept | Confirm | Progress | Receipt | Rating | Dispute | Close | Note,
     Field(discriminator="type"),
 ]
 PAYLOAD: TypeAdapter[AnyPayload] = TypeAdapter(AnyPayload)

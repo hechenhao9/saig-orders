@@ -77,6 +77,8 @@ export type Ask = {
   };
   answer: { decision: string; mandate?: Mandate } | null;
   answered_by: string;
+  /** 最晚什么时候要回（过了按“不同意”办）；确认收货这一条是自动放款的时刻 */
+  expires_at: string | null;
   persona: string;
   provenance: Provenance | null;
 };
@@ -104,6 +106,8 @@ export type Task = {
   reasons: string[];
   terms: Terms | null;
   stage: string;
+  /** 问到他的那一刻，替他拿主意的是谁：真人、模拟主人，还是外部豚豚 */
+  owner_kind: "human" | "simulated" | "external" | "";
 };
 
 export type ErrandStatus = "awaiting_owner" | "dispatching" | "negotiating" | "in_progress" | "delivered" | "disputed" | "completed" | "failed" | "cancelled";
@@ -119,7 +123,8 @@ export type Receipt = {
   settledBy: string;
   settledAt: string;
   mandates: (Mandate & { in: string })[];
-  ownerKeys?: Record<string, string>;
+  /** 双方的认领和钥匙更换记录：验签时对的是“签名那一刻登记的是哪一把” */
+  keyEvents?: Record<string, { at: string; what: string; keyId: string }[]>;
   signature?: { protected?: string; signature?: string };
 };
 
@@ -145,13 +150,42 @@ export type Errand = {
   delivered_at: string | null;
   spent: number;
   code: string;
+  /** 异议的说明，只有成交的双方看得到 */
+  dispute_note: string;
+  /** 这张单是哪一张没成的单加价重发的 */
+  retry_of: string;
 };
 
-export type ErrandDetail = Errand & { tasks: Task[]; messages: Message[]; asks: Ask[]; receipt: Receipt | null; cancellable: boolean };
+export type ErrandDetail = Errand & {
+  tasks: Task[];
+  messages: Message[];
+  asks: Ask[];
+  receipt: Receipt | null;
+  cancellable: boolean;
+  /** 没人接的单：建议加到多少分再问一次；不适合重发时为 null */
+  retry_fee: number | null;
+  /** 对方在办、已经过了约定时间多少分钟 */
+  overdue_minutes: number;
+};
 
 export type LedgerRow = { id: number; at: string; errand_id: string; kind: string; amount: number; escrow: number; balance: number; note: string };
 
-export type Home = { me: Me; clock: string; demo_clock: boolean; asks: Ask[]; errands: ErrandDetail[]; ledger: LedgerRow[] };
+export type Screened = { total: number; external: number; why: Record<string, number> };
+
+export type Home = {
+  me: Me;
+  clock: string;
+  demo_clock: boolean;
+  /** 这台服务器开没开放“拨校园时间”（演示用） */
+  clock_adjustable: boolean;
+  /** 现在这个钟点，多数同学都不接单 */
+  off_hours: boolean;
+  /** 最近 24 小时，豚豚按我的规矩替我挡下了多少次询问 */
+  screened: Screened;
+  asks: Ask[];
+  errands: ErrandDetail[];
+  ledger: LedgerRow[];
+};
 
 export type Place = { name: string; x: number; y: number; kind: string };
 
@@ -229,6 +263,7 @@ export const STATE_TEXT: Record<string, string> = {
   TASK_STATE_SUBMITTED: "已发出",
   TASK_STATE_WORKING: "在办",
   TASK_STATE_INPUT_REQUIRED: "等回复",
+  TASK_STATE_AUTH_REQUIRED: "愿意接，等确认",
   TASK_STATE_COMPLETED: "完成",
   TASK_STATE_FAILED: "作废",
   TASK_STATE_CANCELED: "已撤回",

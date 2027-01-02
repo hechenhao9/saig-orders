@@ -54,7 +54,7 @@
     "role": "ROLE_AGENT",
     "parts": [
       {
-        "text": "规则上可以，我去问问主人，稍等"
+        "text": "收到，我看看主人这边方不方便，稍等"
       },
       {
         "data": {
@@ -77,7 +77,7 @@
     "role": "ROLE_AGENT",
     "parts": [
       {
-        "text": "我主人愿意接，不过想要 4 分，12:20前在东3舍一楼大厅交接，等你主人确认"
+        "text": "我主人愿意接，不过想要 5 分，12:20前在东3舍一楼大厅交接，等你主人确认"
       },
       {
         "data": {
@@ -91,7 +91,7 @@
             "pickup": "二食堂",
             "handoff": "东3舍一楼大厅",
             "deadline": "12:20",
-            "fee": 4,
+            "fee": 5,
             "goods": 0,
             "autoReleaseMinutes": 30,
             "hash": "<hash>"
@@ -131,7 +131,7 @@
     "role": "ROLE_USER",
     "parts": [
       {
-        "text": "我主人确认了：4 分，12:20前在东3舍一楼大厅交接，麻烦你主人了"
+        "text": "我主人确认了：5 分，12:20前在东3舍一楼大厅交接，麻烦你主人了"
       },
       {
         "data": {
@@ -264,13 +264,13 @@
     "role": "ROLE_USER",
     "parts": [
       {
-        "text": "东西收到了，4 分已经转给你主人，谢谢"
+        "text": "东西收到了，5 分已经转给你主人，谢谢"
       },
       {
         "data": {
           "type": "errand.receipt",
           "termsHash": "<termsHash>",
-          "paid": 4,
+          "paid": 5,
           "consent": {
             "owner": "s05",
             "scope": [
@@ -306,7 +306,7 @@
     "role": "ROLE_AGENT",
     "parts": [
       {
-        "text": "收到 4 分，谢谢，合作愉快"
+        "text": "收到 5 分，谢谢，合作愉快"
       }
     ],
     "contextId": "<errandId-1>",

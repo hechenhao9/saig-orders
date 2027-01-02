@@ -1,7 +1,7 @@
 """测试夹具：内存数据库 + 大模型替身，不联网、不写盘。
 
 后台循环不开，排好的事由测试自己推进（``settle``）：走的是和线上同一张任务表、同一套处理函数，
-只是把“等几秒”换成“把时间拨到那一刻”。另有 test_realtime.py 开着后台循环、按真实节奏跑。
+只是把“等几秒”换成“把时间拨到那一刻”。另有 test_recovery.py 里的几条开着后台循环、按真实节奏跑。
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ def client(llm: ScriptedLLM, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCl
         rt: Runtime = app.state.runtime
         rt.set_clock("11:40")  # 饭点
         rt.settle_limit = 0.2  # 等结果的请求不用久等
+        rt.claims_held = rt.claim_per_minute = 1000  # 测试都从同一个来源认领；限速另有专门的测试
         yield http
 
 

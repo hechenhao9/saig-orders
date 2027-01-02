@@ -127,7 +127,7 @@ def test_when_the_sentence_says_two_things_the_model_does_not_get_to_choose(
     filled = {"pickup": "二食堂", "dropoff": "东3舍", "deadline": "12:30", "fee": 4, **model}
     parsed = _parse(text, **filled)  # type: ignore[arg-type]
     assert getattr(parsed.card, field) == kept
-    assert any("不止一个说法" in note and "先按第一个填了" in note for note in parsed.notes)
+    assert any("不止一个" in note and "先按第一个填了" in note for note in parsed.notes)
 
 
 def test_library_is_the_dropoff_when_the_sentence_also_names_a_canteen() -> None:
@@ -161,8 +161,46 @@ def test_unknown_places_are_refused_not_silently_replaced() -> None:
     """说了一个去不了的地方：明说去不了，不悄悄换成宿舍。"""
     with pytest.raises(CannotCard, match="火星基地"):
         _parse("帮我从二食堂带份黄焖鸡米饭送到火星基地，3分", pickup="二食堂", dropoff="东3舍", fee=3)
-    with pytest.raises(CannotCard, match="去哪取"):
+    with pytest.raises(CannotCard, match="校外"):
         _parse("帮我从校外带份黄焖鸡米饭", pickup="二食堂")
+    with pytest.raises(CannotCard, match="火星食堂"):
+        _parse("帮我从火星食堂带份饭")
+
+
+@pytest.mark.parametrize(
+    ("text", "model_pickup", "expected"),
+    [
+        ("谁能帮我带份饭", None, "二食堂"),  # 题目里的原话。东3舍最近的食堂是二食堂
+        ("有人帮忙带个午饭吗，三分", None, "二食堂"),
+        ("帮我取个快递", None, "菜鸟驿站"),
+        ("帮我买瓶水送到西2舍", None, "校内超市"),
+        ("帮我带杯奶茶", "校内超市", "校内超市"),  # 大模型从话里推出来的地方可以用，但照样标成补的
+    ],
+)
+def test_a_sentence_without_a_pickup_still_gets_a_card(
+    text: str, model_pickup: str | None, expected: str
+) -> None:
+    """主人没说去哪取：不打回去让他重说，先填最近的一处，并明白告诉他这一项是豚豚补的。"""
+    parsed = _parse(text, pickup=model_pickup)
+    assert parsed.card.pickup == expected
+    assert "pickup" in parsed.guessed
+    assert any("你没说去哪取" in note and expected in note for note in parsed.notes)
+
+
+def test_two_errands_in_one_sentence_are_called_out() -> None:
+    """一句话里两件事：只出第一件的卡，并明说另一件没带上（以前是悄悄丢掉）。"""
+    parsed = _parse(
+        "帮我从二食堂带份饭，再去菜鸟驿站取个快递，都送到东3舍，跑腿费5分",
+        item="饭", pickup="二食堂", dropoff="东3舍", fee=5,
+    )  # fmt: skip
+    assert parsed.card.pickup == "二食堂"
+    assert any("二食堂、菜鸟驿站" in note and "另一件请再发一张" in note for note in parsed.notes)
+
+
+def test_a_phone_number_in_the_sentence_is_left_out_and_the_owner_is_told() -> None:
+    parsed = _parse("帮我从二食堂带份黄焖鸡米饭，到了打我电话 13812345678", pickup="二食堂")
+    assert "138" not in parsed.card.model_dump_json()
+    assert any("联系方式" in note and "没有写进任务卡" in note for note in parsed.notes)
 
 
 def test_amounts_over_the_cap_are_refused_not_silently_capped() -> None:

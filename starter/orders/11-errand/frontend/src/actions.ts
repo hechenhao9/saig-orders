@@ -1,5 +1,5 @@
 import { canonical, keyId, knownPublicKey, newKeyPair, signHere, storeKeyPair } from "./keys";
-import type { Phone } from "./session";
+import { release, type Phone } from "./session";
 import type { Ask, Card, Me } from "./types";
 import { checkBeforeSigning, type Shown } from "./verify";
 
@@ -44,6 +44,16 @@ export async function rotateKey(phone: Phone): Promise<void> {
   if (!signature) throw new Error("这台设备里没有旧钥匙，换不了。只能交还这位同学后重新认领");
   await phone.put("api/me/key", { jwk: fresh.jwk, signing_input: text, signature });
   await storeKeyPair(phone.studentId, fresh.pair);
+}
+
+/** 交还身份。登记过本机钥匙的，交还声明要用这把钥匙签字：光有会话凭据的人（比如拿到你没锁屏的手机）交还不了。 */
+export async function releaseSeat(phone: Phone, me: Me): Promise<void> {
+  if (!me.key_id) return release(phone.studentId);
+  const at = new Date().toISOString().slice(0, 19) + "Z";
+  const text = canonical({ typ: "tuntun.seat.release", student: phone.studentId, at });
+  const signature = await signHere(phone.studentId, text);
+  if (!signature) throw new Error("这台设备里没有登记的那把钥匙，交还不了。用恢复码在原来的设备或新设备上接回这个身份");
+  await release(phone.studentId, { signing_input: text, signature });
 }
 
 export class WontSign extends Error {

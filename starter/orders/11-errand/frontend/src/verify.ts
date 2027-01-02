@@ -35,7 +35,7 @@ export const STEP_TEXT: Record<string, string> = {
 export const CUSTODY_TEXT: Record<string, string> = {
   device: "主人手机里的钥匙",
   external: "外部主人自己的钥匙",
-  witnessed: "平台见证（真人点的，设备没有本机钥匙）",
+  witnessed: "平台见证（持有这位同学会话的设备点的，没有本机钥匙）",
   simulated: "模拟主人（平台的钥匙，如实标注）",
   declared: "对方声明，没有签名",
 };
@@ -59,6 +59,30 @@ export async function termsSealed(terms: Record<string, unknown>): Promise<boole
   const { hash, ...body } = wireTerms(terms);
   return (await digest(body)) === hash;
 }
+
+/**
+ * 接单那一步，服务器要我签的是“我答应之后的这一版约定”的指纹。这版约定里每一项屏幕上都有，
+ * 所以手机自己把它拼出来、自己算指纹，不用服务器告诉我它是什么。
+ */
+export async function termsFromOffer(errandId: string, requester: string, helper: string, offer: Card, fee: number): Promise<Terms> {
+  const body = {
+    version: 1,
+    errand_id: errandId,
+    requester,
+    helper,
+    item: offer.item,
+    pickup: offer.pickup,
+    handoff: `${offer.dropoff}一楼大厅`,
+    deadline: offer.deadline,
+    fee,
+    goods: offer.goods,
+    auto_release_minutes: AUTO_RELEASE_MINUTES,
+  };
+  return { ...body, hash: await digest(wireTerms(body)) };
+}
+
+/** 送达后多久不确认也不提异议就自动放款。全站只认这一个数。 */
+export const AUTO_RELEASE_MINUTES = 30;
 
 export type Shown = {
   /** 屏幕上这一步要动用的积分 */
@@ -98,6 +122,32 @@ export async function checkBeforeSigning(ask: Ask, signingInput: string, shown: 
 
 export type Check = { ok: boolean; label: string };
 
+const KEY_SET = ["enrolled", "rotated"];
+const KEY_CLEARED = ["removed", "released", "lapsed", "recovered", "claimed"];
+const HANDOVER: Record<string, string> = { recovered: "用恢复码换了设备", lapsed: "身份因为很久没动静被收回", released: "交还了身份" };
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 19) + "Z";
+
+/**
+ * 签名那一刻，登记在这位主人名下的钥匙编号。events 是平台签进回执里的认领和钥匙更换记录（按时间先后）。
+ * 授权书上的时间是手机来取原文的时刻，签好交回最多晚五分钟，所以这五分钟里新登记的钥匙也算。
+ */
+export function keysAround(events: { at: string; what: string; keyId: string }[], at: string): Set<string> {
+  const moment = Date.parse(at);
+  let found = new Set<string>();
+  if (!Number.isFinite(moment)) return found;
+  const until = iso(moment + 5 * 60_000);
+  let active = "";
+  for (const event of events) {
+    if (event.at > until) break;
+    if (KEY_SET.includes(event.what)) active = event.keyId;
+    else if (KEY_CLEARED.includes(event.what)) active = "";
+    if (event.at > at) {
+      if (active) found.add(active);
+    } else found = new Set(active ? [active] : []);
+  }
+  return found;
+}
+
 const STEP_OF: Record<string, string> = {
   "errand.offer": "offer",
   "errand.accept": "accept",
@@ -109,8 +159,11 @@ const STEP_OF: Record<string, string> = {
 export async function verifyReceipt(receipt: Receipt, jwks: Jwks): Promise<Check[]> {
   const platform = new Map(jwks.keys.map((key) => [key.kid, key]));
   const { signature, ...body } = receipt;
-  const signer = platform.get(jwsHeader(signature ?? {}).kid ?? "");
-  const results: Check[] = [{ ok: !!signer && (await jwsVerify(signer, body, signature ?? {})), label: "回执由平台签名，内容没被改过" }];
+  const header = jwsHeader(signature ?? {});
+  const signer = platform.get(header.kid ?? "");
+  // 平台同一把钥匙还签名片和见证的授权书：签名头里的用途必须写明是回执
+  const forReceipt = header.typ === "tuntun.errand.receipt" && header.alg === "ES256";
+  const results: Check[] = [{ ok: !!signer && forReceipt && (await jwsVerify(signer, body, signature ?? {})), label: "回执由平台签名，内容没被改过" }];
 
   const { hash: claimed, ...terms } = receipt.terms as Record<string, unknown> & { hash: string };
   const fee = Number(terms.fee);
@@ -142,23 +195,23 @@ export async function verifyReceipt(receipt: Receipt, jwks: Jwks): Promise<Check
       continue;
     }
     const text = item.signingInput ?? item.signing_input ?? "";
-    let key: JsonWebKey | null | undefined;
-    if (item.custody === "witnessed" || item.custody === "simulated") {
-      key = platform.get(item.kid ?? "");
-      results.push({ ok: !!key, label: `${label}：用的是平台公布的钥匙` });
-    } else {
-      key = item.jwk;
-      const registered = receipt.ownerKeys?.[item.owner];
-      const id = key ? await keyId(key) : "";
-      results.push({ ok: !!key && id === registered, label: `${label}：钥匙是登记在这位主人名下的那一把（${id.slice(0, 8)}）` });
-    }
-    results.push({ ok: !!key && (await verifyHere(key, text, item.signature)), label: `${label}：签名有效` });
     let signed: Record<string, unknown> = {};
     try {
       signed = JSON.parse(text) as Record<string, unknown>;
     } catch {
       // 读不出来就当全都对不上
     }
+    let key: JsonWebKey | null | undefined;
+    if (item.custody === "witnessed" || item.custody === "simulated") {
+      key = platform.get(item.kid ?? "");
+      results.push({ ok: !!key, label: `${label}：用的是平台公布的钥匙` });
+    } else {
+      key = item.jwk;
+      const registered = keysAround(receipt.keyEvents?.[item.owner] ?? [], String(signed.at ?? ""));
+      const id = key ? await keyId(key) : "";
+      results.push({ ok: !!key && registered.has(id), label: `${label}：签名那一刻，这把钥匙（${id.slice(0, 8)}）登记在这位主人名下` });
+    }
+    results.push({ ok: !!key && (await verifyHere(key, text, item.signature)), label: `${label}：签名有效` });
     const bound =
       signed.typ === "tuntun.errand.mandate" &&
       signed.owner === item.owner &&
@@ -173,5 +226,23 @@ export async function verifyReceipt(receipt: Receipt, jwks: Jwks): Promise<Check
     ok: true,
     label: seen.includes("receipt") ? "放款依据：发起方主人确认收货的授权书" : `放款依据不是主人当场确认：${receipt.settledBy}`,
   });
+  // 这一单进行期间有谁换过设备、被收回过身份：不算不通过，但验证的人应该知道
+  const times = receipt.mandates.map((item) => {
+    try {
+      return String((JSON.parse(item.signingInput ?? item.signing_input ?? "{}") as { at?: string }).at ?? "");
+    } catch {
+      return "";
+    }
+  });
+  const start = times.filter(Boolean).sort()[0];
+  if (start) {
+    for (const [owner, events] of Object.entries(receipt.keyEvents ?? {})) {
+      for (const event of events) {
+        if (event.at > start && event.at <= receipt.settledAt && HANDOVER[event.what]) {
+          results.push({ ok: true, label: `提示：这一单进行期间，${owner} ${HANDOVER[event.what]}（${event.at}）` });
+        }
+      }
+    }
+  }
   return results;
 }

@@ -16,10 +16,8 @@ from pydantic import ValidationError
 from order11 import grounding, hygiene, prompts
 from order11.errand import MAX_FEE
 from order11.schemas import Card, CardDraft
-from order11.world import DORMS, PICKUPS, PLACES, walk_minutes
+from order11.world import DROPOFFS, PICKUPS, PLACES, category_of, walk_minutes
 from saigkit.llm import LLM, LLMError, Provenance, system, user
-
-DROPOFFS = [*DORMS, "图书馆"]  # 可以送达的地点
 
 # 会改变意思的说法：原意里没有、润色后却冒出来，就当作大模型加了戏
 _LOADED = (
@@ -64,6 +62,26 @@ class Parsed:
     notes: list[str]  # 豚豚改过大模型或者替主人做了什么，一条一句，原样给主人看
     code: str  # 取件码：不在任务卡里，成交后只给接单的人看
     provenance: Provenance
+
+
+_PARCEL = ("快递", "包裹", "取件", "驿站", "菜鸟")
+_FOOD = ("饭", "餐", "面", "粉", "粥", "饺", "鸡", "菜", "吃", "食堂", "早点", "夜宵", "盖浇", "汤")
+
+
+def guess_pickup(text: str, model_value: str | None, dropoff: str) -> str:
+    """主人没说去哪取时先填哪一处。大模型从话里推出来的地方（“取个快递”→驿站）优先；
+    不然按话里的字眼判断是哪类事，取这一类里离送达点最近的一处。结果一定会标成“豚豚补的”。
+    """
+    if model_value in PICKUPS and model_value != dropoff:
+        return model_value
+    if any(word in text for word in _PARCEL):
+        kind = "取快递"
+    elif any(word in text for word in _FOOD) or "买" not in text:
+        kind = "带饭"
+    else:
+        kind = "代买"
+    options = [place for place in PICKUPS if category_of(place) == kind and place != dropoff]
+    return min(options, key=lambda place: (walk_minutes(place, dropoff), place))
 
 
 def suggest_fee(pickup: str, dropoff: str) -> int:
@@ -119,10 +137,13 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
     only_pickup = [p for p in places if p in PICKUPS and p not in DROPOFFS]
     pickups = only_pickup or [p for p in places if p in PICKUPS]
     pickup, fixed = grounding.settle(draft.pickup, pickups)
-    check("去哪取", pickups)
-    if pickup is None:
-        raise CannotCard(f"没听出来去哪取。可以去的地方有：{'、'.join(PICKUPS)}。")
-    if fixed:
+    stops = grounding.several(pickups)
+    if stops:  # 一句话里有两件事：不悄悄丢掉一件，明说只办了哪件
+        notes.append(
+            f"你的话里提到了不止一个取东西的地方（{'、'.join(stops)}）。一张单只去一处，先按第一个填了{stops[0]}；"
+            "如果是两件事，另一件请再发一张"
+        )
+    elif fixed and pickup is not None:
         notes.append(f"取的地点按你的原话填了{pickup}")
     nowhere = grounding.unknown_dropoff(text)
     if nowhere:
@@ -136,6 +157,14 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
             guessed.append("dropoff")
     elif fixed:
         notes.append(f"送的地点按你的原话填了{dropoff}")
+    elsewhere = grounding.unknown_pickup(text)
+    if pickup is None and elsewhere:
+        raise CannotCard(f"“{elsewhere}”不在可以取东西的地点里。可以去的地方有：{'、'.join(PICKUPS)}。")
+    if pickup is None:
+        # 主人没说去哪取（“谁能帮我带份饭”）：不打回去让他重说，先按最近的一处填上，标出来请他看一眼
+        pickup = guess_pickup(text, draft.pickup, dropoff)
+        guessed.append("pickup")
+        notes.append(f"你没说去哪取，先填了离{dropoff}最近的{pickup}，不对就在卡上改一下")
 
     deadlines = grounding.deadlines_said(text, now)
     deadline, fixed = grounding.settle(draft.deadline, deadlines)
@@ -174,6 +203,8 @@ def parse_card(llm: LLM, dorm: str, said: str, now: datetime) -> Parsed:
         note = ""
     if code:
         notes.append("取件码不写进任务卡，成交后只给接单的同学看")
+    if hygiene.problem(text):
+        notes.append("你话里的联系方式或长串数字没有写进任务卡，对方看不到；约好之后可以在单子里给对方捎话")
     try:
         card = Card(
             item=item, pickup=pickup, dropoff=dropoff, deadline=deadline, fee=fee, goods=goods, note=note

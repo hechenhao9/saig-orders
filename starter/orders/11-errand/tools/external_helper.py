@@ -153,8 +153,8 @@ def build(owner: Owner, me: dict[str, Any], site: httpx.Client, min_fee: int = 3
             jobs[job.id] = job
             job.history.append(message)
             if not offer_is_backed(site, jwks, data):
-                say(job, "你主人的授权书我验不过，这单不接", {"type": "errand.decline", "reason": "owner"},
-                    "TASK_STATE_REJECTED")  # fmt: skip
+                refuse = {"type": "errand.decline", "reason": "unavailable"}
+                say(job, "你主人的授权书我验不过，这单不接", refuse, "TASK_STATE_REJECTED")
                 return {"task": job.wire()}
             fee = max(int(data["fee"]), min_fee)
             terms = _seal(

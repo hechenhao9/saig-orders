@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLive } from "./live";
 import type { World } from "./types";
 
@@ -14,6 +14,18 @@ function nearby(world: World | null): string[] {
   return [FIRST, ...others.slice(0, 2).map((s) => s.id)];
 }
 
+function useWide(): boolean {
+  const query = "(min-width: 900px)";
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const sync = () => setWide(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
+
 /**
  * 三机同屏：三位同学的手机并排放，每一格都是完整的手机页面（各有各的实时连接和本机钥匙）。
  * 在左边发一单，右边两台会跳出请求；在这里点和在真手机上点完全一样。
@@ -25,7 +37,19 @@ export function Desk() {
   const ids = picked ?? nearby(world);
   const setIds = setPicked;
   const base = window.location.href.split("#")[0]!;
+  const wide = useWide();
   if (!world) return <p className="muted">正在加载…</p>;
+  // 手机上放不下三台并排；而且每一格一打开就会认领一位同学，在手机上等于一下占掉三位
+  if (!wide)
+    return (
+      <section className="card stack">
+        <h2>三机同屏要在电脑上看</h2>
+        <p className="muted">这个页面把三位同学的手机并排放在一块屏幕上，屏幕太窄放不下。你现在拿的就是一台手机：直接选一位同学来当就行。</p>
+        <a className="btn btn-primary" href="#/">
+          去选一位同学
+        </a>
+      </section>
+    );
 
   return (
     <div className="stack">

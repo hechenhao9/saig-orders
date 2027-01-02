@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 os.environ.update(ERRAND_MANUAL_JOBS="1", ERRAND_PACE="1")
 
 from fastapi.testclient import TestClient  # noqa: E402
-from order11 import a2a, mandate  # noqa: E402
+from order11 import a2a, mandate, simulated  # noqa: E402
 from order11 import errand as ext  # noqa: E402
 from order11.testing import LUNCH, Phone, ScriptedLLM  # noqa: E402
 from order11.wiring import build  # noqa: E402
@@ -33,18 +33,23 @@ from saigkit import Settings  # noqa: E402
 OUT = ROOT / "protocol"
 PAYLOADS: list[type[BaseModel]] = [
     ext.Offer, ext.Asking, ext.Decline, ext.Accept, ext.Confirm, ext.Progress, ext.Receipt, ext.Dispute,
-    ext.Close, ext.Rating,
+    ext.Note, ext.Close, ext.Rating,
 ]  # fmt: skip
 DIRECTION = {
     "errand.offer": ("发起方 → 对方", "开启任务", "SUBMITTED"),
-    "errand.asking": ("对方 → 发起方", "规则允许，正在问主人（还没轮到你说话）", "WORKING"),
+    "errand.asking": ("对方 → 发起方", "收到了，稍等（每个 offer 都先回这一条，还没轮到你说话）", "WORKING"),
     "errand.decline": ("对方 → 发起方", "不接，或确认撤回", "REJECTED / CANCELED"),
     "errand.accept": ("对方 → 发起方", "主人愿意接，附上约定；要发起方主人的授权才往下走", "AUTH_REQUIRED"),
     "errand.confirm": ("发起方 → 对方", "确认这一版约定", "WORKING"),
     "errand.progress": ("对方 → 发起方", "取到了、在路上、送到了", "WORKING，送到后 INPUT_REQUIRED"),
     "errand.receipt": ("发起方 → 对方", "确认收货，放款", "COMPLETED"),
     "errand.dispute": ("发起方 → 对方", "送到了但没收到或不对，转人工", "INPUT_REQUIRED"),
-    "errand.close": ("发起方 → 对方", "成交前关单，其余询问一并撤回", "CANCELED"),
+    "errand.note": ("双向", "成交后主人之间捎一句话，原样转达，不改约定", "不变"),
+    "errand.close": (
+        "发起方 → 对方",
+        "成交前关单，其余询问一并撤回；成交后超时没送到时撤单",
+        "CANCELED；超时撤单是 FAILED",
+    ),
     "errand.rating": ("发起方 → 对方", "完成后互评（新开一个任务）", "COMPLETED"),
 }
 
@@ -83,7 +88,12 @@ def _record() -> list[dict[str, Any]]:
     # 模拟主人还价多少和单号有关。单号每次随机，样例就会时而 4 分时而 5 分；这里让单号按顺序发，样例才稳定
     serial = itertools.count(1)
     ordered = mock.patch("order11.engine.secrets.token_hex", lambda n=4: f"{next(serial):0{2 * n}x}")
-    with ordered, TestClient(app) as http:
+    # 还价多少还和平台密钥有关（外人算不出）。密钥每次启动都是新的，录样例时固定成一个值
+    real = simulated.answer
+    fixed = mock.patch(
+        "order11.engine.simulated.answer", lambda ask, who, now, _="": real(ask, who, now, "doc")
+    )
+    with ordered, fixed, TestClient(app) as http:
         rt = app.state.runtime
         rt.set_clock("11:40")
         me = Phone.claim(http, "s05", with_key=True)

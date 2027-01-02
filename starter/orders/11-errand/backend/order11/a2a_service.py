@@ -70,6 +70,8 @@ _BY_STATUS = {
     403: ("PERMISSION_DENIED", -31403),
     404: ("NOT_FOUND", -31404),
     409: ("FAILED_PRECONDITION", -31409),
+    411: ("INVALID_ARGUMENT", -32602),
+    413: ("INVALID_ARGUMENT", -32602),
     422: ("INVALID_ARGUMENT", -32602),
     429: ("RESOURCE_EXHAUSTED", -31429),
 }
@@ -190,9 +192,16 @@ def _self_check_card(base: str) -> AgentCard:
     )
 
 
-def card(agent: Student, base: str, platform: Platform) -> AgentCard:
+CARD_TTL_SECONDS = 24 * 3600  # 一张名片签出来管多久。过期的名片不该再信：主人可能已经换了钥匙
+
+
+def card(agent: Student, base: str, platform: Platform, now: datetime) -> AgentCard:
     """一只豚豚的名片。平台用自己的钥匙给它签了名（规范 8.4 节）：名片里写着主人的公钥，
     验证授权书的人对的就是这里的钥匙，而平台的公钥在 ``/.well-known/jwks.json``。
+
+    ``base`` 是本站对外的地址，来自服务器自己的配置，不是来访者请求头里写的（见 Runtime.public_base）：
+    名片上的接口地址是被签名的内容，谁都能改的话，平台就成了给任意地址盖章的机器。
+    签名头里带签发时间 ``iat`` 和到期时间 ``exp``（一天）。
     """
     if agent.id == conformance.AGENT:
         return _self_check_card(base)
@@ -201,7 +210,7 @@ def card(agent: Student, base: str, platform: Platform) -> AgentCard:
     if agent.device_jwk:
         owner |= {"ownerKey": agent.device_jwk, "ownerKeyId": mandate.key_id(agent.device_jwk)}
     else:  # 没有本机钥匙：真人的同意由平台见证，没人认领的由模拟主人回答，都用平台的钥匙如实标注
-        owner |= {"ownerKey": None, "witnessedBy": platform.kid, "simulated": agent.claim_hash is None}
+        owner |= {"witnessedBy": platform.kid, "simulated": agent.claim_hash is None}
     unsigned = AgentCard(
         name=f"{agent.name}的豚豚",
         description=f"替{agent.name}（{agent.dorm}）接收和回应校园互助请求。可以帮的事：{accepts}。花钱和见面一律先问主人。",
@@ -222,7 +231,7 @@ def card(agent: Student, base: str, platform: Platform) -> AgentCard:
             ],
         ),
         security_schemes={"bearer": SecurityScheme(http_auth_security_scheme=HTTPAuthSecurityScheme())},
-        security_requirements=[{"schemes": {"bearer": {"list": []}}}],
+        security_requirements=[{"schemes": {"bearer": {}}}],
         skills=[
             AgentSkill(
                 id="errand",
@@ -233,7 +242,13 @@ def card(agent: Student, base: str, platform: Platform) -> AgentCard:
             )
         ],
     )
-    signature = mandate.jws_sign(platform.pem, unsigned.wire(), kid=platform.kid)
+    issued = int(now.timestamp())
+    signature = mandate.jws_sign(
+        platform.pem,
+        mandate.without_empty(unsigned.wire()),  # 规范 8.4.1：空值不参加签名
+        kid=platform.kid,
+        header={"iat": issued, "exp": issued + CARD_TTL_SECONDS},
+    )
     return unsigned.model_copy(update={"signatures": [signature]})
 
 

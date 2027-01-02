@@ -1,9 +1,11 @@
 import { SourceTag, Spinner, useToast } from "@saig/ui";
 import { useId, useState } from "react";
 import { answer, type Answer, type KeyState } from "./actions";
+import { clockText, useSecondsLeft } from "./alerts";
+import { useDevView } from "./prefs";
 import type { Phone } from "./session";
 import type { Ask, Card, ErrandDetail, Place, Profile } from "./types";
-import type { Shown } from "./verify";
+import { termsFromOffer, type Shown } from "./verify";
 
 const TITLE: Record<Ask["kind"], string> = {
   confirm_card: "豚豚想确认：这样发出去可以吗",
@@ -36,6 +38,15 @@ const DISPUTES = [
 ] as const;
 
 const GUESSED: Record<string, string> = { item: "要带什么", pickup: "去哪取", dropoff: "送到哪", deadline: "最晚时间", fee: "跑腿费", goods: "代垫" };
+
+/** 过了时限会怎样。每一种待办不一样，说清楚，主人才知道要不要赶。 */
+const WHEN_LATE: Record<Ask["kind"], string> = {
+  confirm_card: "不确认，这张卡自动收起，什么都不会发出去",
+  accept_offer: "不回，按“不接”办，对方的豚豚去问别人",
+  confirm_terms: "不确认，按“不同意”办，对方放下这一单",
+  confirm_delivery: "不确认也不提异议，按约定自动放款",
+  rate: "",
+};
 
 const whole = (text: string, min: number, max: number) => {
   const n = Number(text);
@@ -80,6 +91,9 @@ export function AskCard({
   const [reason, setReason] = useState<(typeof DISPUTES)[number][0]>("not_received");
   const [busy, setBusy] = useState<string | null>(null);
   const [refusal, setRefusal] = useState("");
+  const [dev] = useDevView();
+  const left = useSecondsLeft(ask.expires_at);
+  const [note, setNote] = useState("");
 
   const name = (id: string | undefined) => (id ? (people.get(id)?.name ?? "外部豚豚的主人") : "");
   const fee = whole(feeText, 1, 50);
@@ -100,7 +114,15 @@ export function AskCard({
           : (terms?.fee ?? 0) + (payload.spent ?? 0);
   const heldGoods = ask.kind === "confirm_card" ? (goods ?? 0) : ask.kind === "confirm_terms" ? (terms?.goods ?? 0) : 0;
   const shownCard = editing ? { ...card, item: card.item.trim(), note: card.note.trim(), fee: fee ?? 0, goods: goods ?? 0 } : undefined;
-  const shown: Shown = { amount, card: shownCard, requester: ask.student_id, terms: ask.kind === "accept_offer" ? undefined : terms };
+  // 接单这一步要签的是“我答应之后的那一版约定”。约定里的每一项这张卡片上都有，手机自己拼出来算指纹，
+  // 签名前拿它和服务器给的原文对：服务器想让我签一版不一样的约定（换了东西、地点、时间、钱），对不上就不签。
+  const requester = payload.requester ?? "";
+  const shownNow = async (): Promise<Shown> => {
+    const mine = ask.kind === "accept_offer" && offer && fee !== null ? await termsFromOffer(ask.errand_id, requester, ask.student_id, offer, fee) : terms;
+    return { amount, card: shownCard, requester: ask.student_id, terms: mine };
+  };
+  const guessed = new Set(errand?.guessed ?? []);
+  const mark = (key: string) => guessed.has(key) && <em className="guess">豚豚补的</em>;
 
   const needSpend = ask.scope.includes("spend");
   const needMeet = ask.scope.includes("meet");
@@ -110,7 +132,7 @@ export function AskCard({
     setBusy(label);
     setRefusal("");
     try {
-      await answer(phone, ask, body, body.decision === "decline" ? null : shown);
+      await answer(phone, ask, body, body.decision === "decline" ? null : await shownNow());
       onDone();
     } catch (err) {
       if (err instanceof Error && err.name === "WontSign") setRefusal(err.message);
@@ -135,8 +157,14 @@ export function AskCard({
     <section className="card ask stack" data-ask={ask.kind} aria-label={TITLE[ask.kind]}>
       <div className="row ask-head">
         <strong>{TITLE[ask.kind]}</strong>
-        {ask.persona ? <Spinner label="豚豚在组织语言" /> : ask.provenance && <SourceTag provenance={ask.provenance} />}
+        {ask.persona ? <Spinner label="豚豚在组织语言" /> : dev && ask.provenance && <SourceTag provenance={ask.provenance} />}
       </div>
+      {left !== null && WHEN_LATE[ask.kind] && (
+        <p className={`countdown small ${left <= 20 && ask.kind !== "confirm_delivery" ? "is-urgent" : ""}`} role="timer" aria-live="off">
+          <strong>还剩 {clockText(left)}</strong>
+          <span className="muted">。{WHEN_LATE[ask.kind]}</span>
+        </p>
+      )}
 
       {editing && (
         <div className="stack card-edit">
@@ -152,12 +180,12 @@ export function AskCard({
             <p className="notice small">你没说的这几项是豚豚补的，请看一眼：{errand.guessed.map((key) => GUESSED[key] ?? key).join("、")}</p>
           )}
           <label className="field">
-            <span>带什么</span>
+            <span>带什么{mark("item")}</span>
             <input className="input" value={card.item} maxLength={60} onChange={(e) => edit({ item: e.target.value })} />
           </label>
           <div className="field-pair">
             <label className="field">
-              <span>去哪取</span>
+              <span>去哪取{mark("pickup")}</span>
               <select className="input" value={card.pickup} onChange={(e) => edit({ pickup: e.target.value })}>
                 {pickups.map((place) => (
                   <option key={place}>{place}</option>
@@ -165,7 +193,7 @@ export function AskCard({
               </select>
             </label>
             <label className="field">
-              <span>送到哪（只到一楼大厅）</span>
+              <span>送到哪（只到一楼大厅）{mark("dropoff")}</span>
               <select className="input" value={card.dropoff} onChange={(e) => edit({ dropoff: e.target.value })}>
                 {dorms.map((place) => (
                   <option key={place}>{place}</option>
@@ -175,11 +203,11 @@ export function AskCard({
           </div>
           <div className="field-pair three">
             <label className="field">
-              <span>最晚几点前</span>
+              <span>最晚几点前{mark("deadline")}</span>
               <input className="input" type="time" value={card.deadline} onChange={(e) => edit({ deadline: e.target.value })} />
             </label>
             <label className="field">
-              <span>跑腿费（分）</span>
+              <span>跑腿费（分）{mark("fee")}</span>
               <input
                 className="input"
                 type="number"
@@ -192,7 +220,7 @@ export function AskCard({
               />
             </label>
             <label className="field">
-              <span>请对方先垫（分）</span>
+              <span>请对方先垫（分）{mark("goods")}</span>
               <input
                 className="input"
                 type="number"
@@ -338,9 +366,17 @@ export function AskCard({
               </label>
             ))}
           </fieldset>
+          <label className="field">
+            <span>补一句话给处理的人看（可不写，对方也看得到）</span>
+            <input className="input" value={note} maxLength={100} placeholder="比如：少了一份汤；放在大厅没找到" onChange={(e) => setNote(e.target.value)} />
+          </label>
           <p className="muted small">提出异议后，这笔积分继续冻结，既不给对方也不退给你，等人工处理。东西后来到了，你随时可以回来确认收货。</p>
           <div className="row ask-actions">
-            <button className="btn btn-primary" disabled={busy !== null} onClick={() => void submit({ decision: "decline", dispute: reason }, "decline")}>
+            <button
+              className="btn btn-primary"
+              disabled={busy !== null}
+              onClick={() => void submit({ decision: "decline", dispute: reason, comment: note.trim() }, "decline")}
+            >
               {busy === "decline" && <Spinner />}
               提出异议
             </button>

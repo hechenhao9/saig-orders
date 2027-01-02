@@ -685,3 +685,123 @@ legend {
 .tabs button {
   white-space: nowrap;
 }
+
+/* ── 第四批：限时、恢复码、捎话、演示模式、开发者视图 ───────────────────── */
+
+.countdown {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown.is-urgent strong {
+  color: var(--danger);
+}
+
+.guess {
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 0.72rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.recovery strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.recovery .row,
+.retry,
+.say,
+.recover .row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.say .input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.say .muted,
+.retry .muted {
+  flex: 1 1 100%;
+}
+
+.code-input {
+  flex: 0 1 11rem;
+  min-width: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recover summary,
+.demo-mode summary,
+.history summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.demo-mode > .card {
+  margin-top: 0.5rem;
+}
+
+.history > .stack {
+  margin-top: 0.75rem;
+}
+
+.bubble.is-note {
+  border: 1px dashed var(--border);
+}
+
+.state-code {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.dev-toggle {
+  color: var(--muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.narrow-only {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: inline-flex;
+  }
+
+  /* 手机上先看到“选一位同学”，介绍放后面 */
+  .home {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home #pick {
+    order: -1;
+  }
+}

@@ -33,6 +33,8 @@ PLACES: dict[str, tuple[int, int, str]] = {
 }
 DORMS = [name for name in PLACES if name.endswith("舍")]
 PICKUPS = [name for name, (_, _, kind) in PLACES.items() if kind]
+DROPOFFS = [*DORMS, "图书馆"]  # 可以送达的地点：宿舍楼和图书馆
+CATEGORIES = ("带饭", "取快递", "代买", "其他")  # 主人可以开放给豚豚的几类事
 
 
 def category_of(pickup: str) -> str:
@@ -108,3 +110,8 @@ def seed_students(session: Session) -> list[Student]:
     ]
     session.add_all(students)
     return students
+
+
+def seed_names() -> set[str]:
+    """本站虚构同学的名字。外部豚豚登记时不能和他们重名。"""
+    return {seed.name for seed in SEEDS}

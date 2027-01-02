@@ -298,5 +298,5 @@ def test_the_sample_the_page_tests_against_is_a_genuine_receipt() -> None:
     assert all(ok for ok, _ in load_tool("verify_receipt").verify(sample["receipt"], sample["jwks"]))
     assert set(sample["receipt"]) == {
         "errandId", "card", "terms", "spent", "paid", "from", "to", "settledBy", "settledAt", "mandates",
-        "ownerKeys", "signature",
+        "keyEvents", "signature",
     }  # fmt: skip

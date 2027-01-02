@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 import secrets
@@ -30,7 +31,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from order11 import conformance, outbound, phrasing
 from order11.a2a import Task
 from order11.engine import CAMPUS_TZ, STAGES, Delays, Engine, Platform
-from order11.models import Errand, ErrandStatus, Job, Student, TaskRow
+from order11.models import Errand, ErrandStatus, Job, Setting, Student, TaskRow
 from order11.world import seed_students
 from saigkit.db import utcnow
 from saigkit.events import EventBus
@@ -39,6 +40,12 @@ from saigkit.llm import LLM
 log = logging.getLogger("order11")
 SLOW = {"phrase", "relay", "poll", "recall"}  # 要等大模型或者别人服务器的事：另用一组线程，拖不住记账
 POLL_LIMIT = 40  # 成交后去外部豚豚那里最多查这么多次（间隔逐次拉长，约两小时），之后留给主人按超时撤单
+MAX_ATTEMPTS = 8  # 一件排好的事最多做几次。每次失败后隔得更久再试（5 秒起，翻倍，最长 5 分钟）
+LLM_PER_MINUTE = 120  # 全站每分钟最多调多少次大模型去润色：超了的句子就用固定句式，不排队
+
+
+class NoPublicUrl(Exception):
+    """来访者用的地址不是本机或内网地址，而服务器没有配置自己的对外地址。"""
 
 
 class Runtime:
@@ -55,6 +62,8 @@ class Runtime:
             think=pace * 1.5,
             give_way=pace * 6,
             owner_reply=float(os.environ.get("ERRAND_ASK_TIMEOUT", "90")),
+            owner_confirm=float(os.environ.get("ERRAND_CONFIRM_TIMEOUT", "300")),
+            abandon=float(os.environ.get("ERRAND_ABANDON_SECONDS", "120")),
             step=pace,
             auto_release=float(value) if (value := os.environ.get("ERRAND_AUTO_RELEASE_SECONDS")) else None,
         )
@@ -72,6 +81,15 @@ class Runtime:
         self._seen: dict[str, float] = {}
         self._tickets: dict[str, tuple[str, float]] = {}
         self.registrations: dict[str, list[float]] = {}  # 外部豚豚登记的限速：来源 → 最近几次的时刻
+        self.claims: dict[str, list[float]] = {}  # 认领的限速，同上
+        self._holders: dict[str, str] = {}  # 哪位同学是从哪个来源认领的（限制一个来源同时占几位）
+        # 同一个来源同时最多占着几位同学：一个循环把 24 位全占掉，别人就没法用了
+        self.claims_held = int(os.environ.get("ERRAND_CLAIMS_PER_SOURCE", "12"))
+        self.claim_per_minute = int(os.environ.get("ERRAND_CLAIMS_PER_MINUTE", "12"))
+        self._llm_calls: list[float] = []
+        # 对外的地址：名片、登记结果里写的都是它。不从请求头里取，
+        # 否则谁都能让平台给“指向他自己服务器”的名片签名
+        self.public_url = os.environ.get("ERRAND_PUBLIC_URL", "").rstrip("/")
         self._started = time.monotonic()
         self.claim_idle = float(os.environ.get("ERRAND_CLAIM_IDLE_SECONDS", "600"))
 
@@ -84,15 +102,60 @@ class Runtime:
         """校园时间：真实时间加上演示时拨的偏移。"""
         return self.real_clock() + self.offset
 
-    def set_clock(self, hhmm: str | None) -> None:
-        """把校园时间拨到今天的 hh:mm；传 None 恢复真实时间。"""
+    def set_clock(self, hhmm: str | None, session: Session | None = None) -> None:
+        """把校园时间拨到今天的 hh:mm；传 None 恢复真实时间。给了 ``session`` 就记进数据库，重启后还在。"""
         if hhmm is None:
             self.offset, self.demo_clock = timedelta(0), False
-            return
-        hour, minute = map(int, hhmm.split(":"))
-        local = self.real_clock().astimezone(CAMPUS_TZ)
-        self.offset = local.replace(hour=hour, minute=minute, second=0, microsecond=0) - local
-        self.demo_clock = True
+        else:
+            hour, minute = map(int, hhmm.split(":"))
+            local = self.real_clock().astimezone(CAMPUS_TZ)
+            self.offset = local.replace(hour=hour, minute=minute, second=0, microsecond=0) - local
+            self.demo_clock = True
+        if session is not None:
+            value = {"offset_seconds": self.offset.total_seconds(), "demo": self.demo_clock}
+            session.merge(Setting(key="clock", value=value))
+
+    def _load_clock(self, session: Session) -> None:
+        saved = session.get(Setting, "clock")
+        if saved is not None:
+            self.offset = timedelta(seconds=float(saved.value.get("offset_seconds", 0)))
+            self.demo_clock = bool(saved.value.get("demo"))
+
+    def public_base(self, request: Request) -> str:
+        """本站对外的地址。配置了 ERRAND_PUBLIC_URL 就用它；没配置时只认本机和内网地址（开发、局域网演示），
+        别的 Host 一律不认：名片上的接口地址要由平台签名，不能是来访者在请求头里随手写的。
+        """
+        if self.public_url:
+            return self.public_url
+        host = request.url.hostname or ""
+        try:
+            local = host in ("localhost", "testserver") or ipaddress.ip_address(host).is_private
+        except ValueError:
+            local = False
+        if not local:
+            raise NoPublicUrl(host)
+        return str(request.base_url).rstrip("/")
+
+    def hold(self, student_id: str, source: str) -> None:
+        self._holders[student_id] = source
+
+    def drop(self, student_id: str) -> None:
+        self._holders.pop(student_id, None)
+
+    def held_by(self, source: str, session: Session) -> int:
+        """这个来源现在占着几位同学（已经被收回或交还的不算）。用调用方手上的会话查，不另开一个。"""
+        claimed = set(session.scalars(select(Student.id).where(Student.claim_hash.is_not(None))))
+        self._holders = {sid: src for sid, src in self._holders.items() if sid in claimed}
+        return sum(1 for src in self._holders.values() if src == source)
+
+    def llm_budget(self) -> bool:
+        """这一分钟还能不能再调大模型润色。外部豚豚能让本站替自己的每条回复润色，不设上限等于让别人花我们的额度。"""
+        now = time.monotonic()
+        self._llm_calls = [at for at in self._llm_calls if now - at < 60]
+        if len(self._llm_calls) >= LLM_PER_MINUTE:
+            return False
+        self._llm_calls.append(now)
+        return True
 
     def touch(self, student_id: str) -> None:
         """这位同学的设备刚刚来过。"""
@@ -172,7 +235,7 @@ class Runtime:
         with self.lock, self.factory() as session:
             rows = session.scalars(
                 select(Job)
-                .where(Job.started_at.is_(None), Job.run_at <= now)
+                .where(Job.started_at.is_(None), Job.dead.is_(False), Job.run_at <= now)
                 .order_by(Job.run_at, Job.id)
                 .limit(limit)
             )
@@ -212,7 +275,9 @@ class Runtime:
         while True:
             self.drain()
             with self.factory() as session:
-                due = session.scalar(select(func.min(Job.run_at)).where(Job.started_at.is_(None)))
+                due = session.scalar(
+                    select(func.min(Job.run_at)).where(Job.started_at.is_(None), Job.dead.is_(False))
+                )
             if due is None:
                 return
             due = due if due.tzinfo else due.replace(tzinfo=limit.tzinfo)
@@ -232,12 +297,28 @@ class Runtime:
                 log.exception("取排好的事时出错")
 
     def _do(self, job_id: int, kind: str, args: dict[str, Any]) -> None:
-        self._guard(kind, getattr(self, f"_job_{kind}"), **args)
+        """做一件排好的事。做成了才从表里删掉；没做成就留着，隔一会儿再试，试够次数标成“卡住”等人看。
+
+        每件事重做一遍都是安全的（处理函数开头都会先看现状，已经办过就什么都不做），所以可以放心重试。
+        自动放款、到点收场这类事要是一出错就丢掉，冻结的积分就永远没人管了。
+        """
+        error = ""
+        try:
+            getattr(self, f"_job_{kind}")(**args)
+        except Exception as exc:
+            log.exception("后台的事没做成：%s", kind)  # 不记参数：里面可能有凭据
+            error = type(exc).__name__
         with self.factory() as session:
             job = session.get(Job, job_id)
-            if job is not None:
+            if job is None:
+                return
+            if not error:
                 session.delete(job)
-                session.commit()
+            else:
+                job.attempts, job.error, job.started_at = job.attempts + 1, error, None
+                job.dead = job.attempts >= MAX_ATTEMPTS
+                job.run_at = self.real_clock() + timedelta(seconds=min(5 * 2**job.attempts, 300))
+            session.commit()
 
     @staticmethod
     def _guard(kind: str, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
@@ -252,6 +333,12 @@ class Runtime:
     def _job_expire(self, ask: int) -> None:
         self.run(lambda engine: engine.expire(ask))
 
+    def _job_screened(self, task: str) -> None:
+        self.run(lambda engine: engine.screened(task))
+
+    def _job_abandoned(self, errand: str, asked: int) -> None:
+        self.run(lambda engine: engine.abandoned(errand, asked))
+
     def _job_lapse(self, errand: str) -> None:
         self.run(lambda engine: engine.lapse(errand))
 
@@ -260,7 +347,7 @@ class Runtime:
 
     def _job_phrase(self, what: str, row: int) -> None:
         with self.factory() as session:
-            errand_id = phrasing.phrase(self.llm, session, what, row)
+            errand_id = phrasing.phrase(self.llm if self.llm_budget() else None, session, what, row)
             if not errand_id:
                 return
             errand = session.get(Errand, errand_id)
@@ -350,6 +437,7 @@ class Runtime:
             for student in seed_students(session):
                 engine.welcome(student)
             conformance.seed(session)
+            self._load_clock(session)
             session.execute(update(Job).where(Job.started_at.is_not(None)).values(started_at=None))
             session.commit()
             count = len(list(session.scalars(select(Student.id))))

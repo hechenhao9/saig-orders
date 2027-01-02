@@ -140,23 +140,60 @@ def matches(signing_input: str, expected: str, now: datetime) -> bool:
     return bool(got == want and abs((now - at).total_seconds()) <= MAX_SKEW_SECONDS)
 
 
-def used_key(signature: str) -> str:
-    """一份签名的指纹，记在“用过的授权书”里。同一份签名第二次出现就是重放。"""
-    return hashlib.sha256(signature.encode()).hexdigest()
+def used_key(signing_input: str) -> str:
+    """一份授权书的指纹，记在“用过的授权书”里。同一份原文第二次出现就是重放。
+
+    按原文记，不按签名记：同一份原文的 ECDSA 签名可以改写成另一个同样有效的写法（s 换成 n−s），
+    base64url 的末位也有多余的比特，按签名记的话同一份授权书能变出几个不同的指纹。
+    原文里写着主人、单号、步骤、金额、内容指纹和签名时间（到秒），正常使用不会有两份一样的。
+    """
+    return hashlib.sha256(signing_input.encode()).hexdigest()
 
 
 # ── 平台的钥匙：给名片签名，见证没有本机钥匙的同意 ─────────────────────────
 
 
-def jws_sign(pem: str, payload: dict[str, Any], *, kid: str, typ: str = "JOSE") -> dict[str, str]:
-    """给一份 JSON 做分离式 JWS 签名（RFC 7515 附录 F）：返回 ``{protected, signature}``，正文另放。"""
-    protected = b64u(canonical({"alg": "ES256", "kid": kid, "typ": typ}).encode())
+def jws_sign(
+    pem: str, payload: Any, *, kid: str, typ: str = "JOSE", header: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """给一份 JSON 做分离式 JWS 签名（RFC 7515 附录 F）：返回 ``{protected, signature}``，正文另放。
+
+    ``header`` 是要一起签进签名头的附加项（名片用它写签发时间和有效期）。
+    """
+    protected = b64u(canonical({"alg": "ES256", "kid": kid, "typ": typ, **(header or {})}).encode())
     return {
         "protected": protected,
         "signature": sign(pem, f"{protected}.{b64u(canonical(payload).encode())}"),
     }
 
 
-def jws_verify(jwk: dict[str, str], payload: dict[str, Any], signature: dict[str, str]) -> bool:
+def without_empty(value: Any) -> Any:
+    """去掉空字符串、空列表、空对象和 null（一层层往里去）。全去空了返回 None。
+
+    名片签名前要做这一步（A2A 规范 8.4.1）：标准客户端是把名片读成 protobuf 再写回 JSON 来验签的，
+    这一来一回空值都会消失。签的时候不去掉，对方验的就是另一串字节。官方 Python SDK 的做法相同
+    （a2a.utils.signing._clean_empty），tools/check_card_sdk.py 用它实测验过本站的名片。
+    """
+    if isinstance(value, dict):
+        cleaned = {k: c for k, v in value.items() if (c := without_empty(v)) is not None}
+        return cleaned or None
+    if isinstance(value, list):
+        return [c for v in value if (c := without_empty(v)) is not None] or None
+    return None if value == "" else value  # noqa: PLC1901（0 和 False 要留下，不能写成 not value）
+
+
+def jws_verify(
+    jwk: dict[str, str], payload: dict[str, Any], signature: dict[str, str], *, typ: str | None = None
+) -> bool:
+    """验证分离式 JWS。给了 ``typ`` 就同时核对签名头里写的用途：平台同一把钥匙签名片、回执、见证的授权书，
+    用途不对的签名不能拿来顶替。
+    """
+    if typ is not None:
+        try:
+            header = json.loads(b64u_decode(signature.get("protected", "")))
+        except (ValueError, TypeError):
+            return False
+        if not isinstance(header, dict) or header.get("typ") != typ or header.get("alg") != "ES256":
+            return False
     signing_input = f"{signature.get('protected', '')}.{b64u(canonical(payload).encode())}"
     return verify(jwk, signing_input, signature.get("signature", ""))

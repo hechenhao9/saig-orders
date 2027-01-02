@@ -1,7 +1,7 @@
 """仿真：一天里 24 位同学发 200 张互助单，比较“每轮问几个人”和“按不按顺路排”。
 
-    uv run python orders/11-errand/tools/simulate.py            # 五种做法各跑一遍，约两三分钟
-    uv run python orders/11-errand/tools/simulate.py --errands 40 --arms 每轮3人
+    uv run python orders/11-errand/tools/simulate.py            # 五种做法、10 颗种子，四核约十分钟
+    uv run python orders/11-errand/tools/simulate.py --errands 40 --seeds 2 --arms 每轮3人
 
 它走的是产品本身：同一个应用、同一张任务表、同一套页面接口。24 位同学每人一把自己的钥匙（服务器没有
 私钥），每一次同意都在“手机”上签名。时间是拨着走的，不真等。
@@ -16,6 +16,7 @@
 
 没有建模的：主人此刻真实的位置和本来要去哪（都假设从宿舍出发）、同学之间的熟人关系、恶意行为。
 行为参数（75% / 25%、3% 爽约、反应时间的分布）是作者定的假设，不是从真实校园量出来的。
+换 10 颗种子各跑一遍，给出平均值和区间；做法之间的比较是同一颗种子上相减（成对比较）。
 结果写到 docs/实测-仿真.json。
 """
 
@@ -31,6 +32,7 @@ import statistics
 import sys
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -154,6 +156,7 @@ class Campus:
         self.http = TestClient(app)
         self.http.__enter__()
         self.rt = app.state.runtime
+        self.rt.claims_held = self.rt.claim_per_minute = 1000  # 24 部“手机”都从这一个进程认领
         self.rt.set_clock(DAY_START)
         self._start = self.rt.real_clock()
         students = self.rt.read(
@@ -436,6 +439,9 @@ def reason(closed: str) -> str:
     if not closed or "放款" in closed or "确认收货" in closed:
         return ""
     for key, label in (
+        ("分钟内确认约定", "主人没确认"),
+        ("这一单没成", "问遍了没人接"),
+        ("没有可以问的同学", "问遍了没人接"),
         ("还没成交", "到点还没成交"),
         ("没有送到", "接了单没送到"),
         ("人工处理", "异议后判退回"),
@@ -510,34 +516,132 @@ def shuffled_rank(
     return rank
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="仿真一天的校园互助，比较几种问人的做法")
-    parser.add_argument("--errands", type=int, default=200)
-    parser.add_argument("--arms", nargs="*", default=[arm.name for arm in ARMS])
-    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "实测-仿真.json")
-    args = parser.parse_args()
-
+def run_seed(seed: int, errands: int, arms: list[str]) -> list[dict[str, Any]]:
+    """用一颗种子把选中的几种做法各跑一遍。单独一个进程里跑（它会改模块里的全局设置）。"""
+    global SEED
+    SEED = seed
     defaults = (matching.ROUND_SIZE, matching.MAX_ROUNDS, matching.rank)
     results = []
     roster: list[tuple[str, str]] = []
     for arm in ARMS:
-        if arm.name not in args.arms:
+        if arm.name not in arms:
             continue
         matching.rank = shuffled_rank(defaults[2]) if arm.shuffle else defaults[2]  # type: ignore[assignment]
         campus = Campus(arm=arm, arrivals=[])
         campus.open()
         try:
             roster = roster or [(p["id"], p["dorm"]) for p in campus.people.values()]
-            campus.arrivals = plan(args.errands, roster)
+            campus.arrivals = plan(errands, roster)
             campus.run()
-            results.append(campus.report())
+            results.append({"种子": seed, **campus.report()})
         finally:
             campus.close()
             matching.ROUND_SIZE, matching.MAX_ROUNDS, matching.rank = defaults  # type: ignore[assignment]
-        print(json.dumps(results[-1], ensure_ascii=False), file=sys.stderr)
+    return results
+
+
+HEADLINES: dict[str, Callable[[dict[str, Any]], float | None]] = {
+    "成交率": lambda r: r["成交率"],
+    "办成率": lambda r: r["办成率"],
+    "发单到成交_中位秒": lambda r: r["发单到成交_秒"]["中位数"],
+    "发单到成交_九成以内秒": lambda r: r["发单到成交_秒"]["九成以内"],
+    "每单打扰了几位主人": lambda r: r["每单打扰了几位主人"],
+    "成交后约定时间内送达率": lambda r: r["成交后约定时间内送达率"],
+    "想接但来晚了_人次": lambda r: r["想接但来晚了_人次"],
+    "接单基尼系数": lambda r: r["接单集中度"]["基尼系数"],
+}
+
+
+def spread(values: list[float]) -> dict[str, float | int]:
+    """几颗种子的结果合起来：平均、最小、最大，以及平均值的 95% 区间（t 分布，样本少时区间会宽）。"""
+    n = len(values)
+    mean = statistics.mean(values)
+    half = T95.get(n, 1.96) * statistics.stdev(values) / math.sqrt(n) if n > 1 else 0.0
+    return {
+        "平均": round(mean, 3),
+        "最小": round(min(values), 3),
+        "最大": round(max(values), 3),
+        "95%区间": [round(mean - half, 3), round(mean + half, 3)],
+    }
+
+
+T95 = {
+    2: 12.71,
+    3: 4.30,
+    4: 3.18,
+    5: 2.78,
+    6: 2.57,
+    7: 2.45,
+    8: 2.36,
+    9: 2.31,
+    10: 2.26,
+    12: 2.20,
+    15: 2.14,
+    20: 2.09,
+}
+BASELINE = "每轮3人"
+
+
+def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """按做法汇总；再给出每种做法和产品用的做法（每轮 3 人）在同一颗种子上的差（成对比较）。"""
+    by_arm: dict[str, list[dict[str, Any]]] = {}
+    for run in runs:
+        by_arm.setdefault(run["做法"], []).append(run)
+    base = {run["种子"]: run for run in by_arm.get(BASELINE, [])}
+    out = []
+    for name, rows in by_arm.items():
+        row: dict[str, Any] = {"做法": name, "跑了几颗种子": len(rows)}
+        for label, pick in HEADLINES.items():
+            values = [v for r in rows if (v := pick(r)) is not None]
+            if values:
+                row[label] = spread(values)
+        if name != BASELINE and base:
+            paired = {}
+            for label, pick in HEADLINES.items():
+                diffs = [
+                    a - b
+                    for r in rows
+                    if r["种子"] in base
+                    and (a := pick(r)) is not None
+                    and (b := pick(base[r["种子"]])) is not None
+                ]
+                if len(diffs) > 1:
+                    s = spread(diffs)
+                    lo, hi = s["95%区间"]  # type: ignore[misc]
+                    paired[label] = {
+                        "差的平均": s["平均"],
+                        "95%区间": [lo, hi],
+                        "区间不含0": lo > 0 or hi < 0,
+                    }
+            row[f"和{BASELINE}相比（同一颗种子相减）"] = paired
+        row["核对"] = {
+            "账全部平": all(r["核对"]["账平"] for r in rows),
+            "授权书_验不过的": sum(r["核对"]["授权书_验不过的"] for r in rows),
+        }
+        out.append(row)
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="仿真一天的校园互助，比较几种问人的做法")
+    parser.add_argument("--errands", type=int, default=200)
+    parser.add_argument("--arms", nargs="*", default=[arm.name for arm in ARMS])
+    parser.add_argument("--seeds", type=int, default=10, help="换几颗随机种子各跑一遍（默认 10）")
+    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="同时开几个进程")
+    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "实测-仿真.json")
+    args = parser.parse_args()
+
+    seeds = [SEED + i for i in range(args.seeds)]
+    runs: list[dict[str, Any]] = []
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        for done in pool.map(run_seed, seeds, [args.errands] * len(seeds), [args.arms] * len(seeds)):
+            runs.extend(done)
+            print(f"种子 {done[0]['种子']} 跑完" if done else "没有选中任何做法", file=sys.stderr)
     output = {
         "说明": (
-            f"同一批 {args.errands} 张单、同一批随机数，几种问人的做法各跑一遍。"
+            f"每颗种子是一天：同一批 {args.errands} 张单、同一批随机数，几种问人的做法各跑一遍；"
+            f"一共换了 {len(seeds)} 颗种子（{seeds[0]} 到 {seeds[-1]}）。"
+            "“95%区间”是这几颗种子的平均值的区间，只反映随机波动，不反映行为假设本身对不对。"
             "行为参数是作者定的假设，见 tools/simulate.py 开头。"
         ),
         "假设": {
@@ -548,13 +652,14 @@ def main() -> int:
             "主人回话时间": "对数正态，中位数 25 秒；90 秒不回按没看到",
             "没有建模": "主人此刻的真实位置和去向、熟人关系、恶意行为",
         },
-        "结果": results,
+        "结果": summarise(runs),
+        "各次": runs,
     }
     args.out.parent.mkdir(exist_ok=True)
     args.out.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(output, ensure_ascii=False, indent=2))
-    clean = all(r["核对"]["账平"] and r["核对"]["授权书_验不过的"] == 0 for r in results)
-    return 0 if clean and results else 1
+    print(json.dumps({k: v for k, v in output.items() if k != "各次"}, ensure_ascii=False, indent=2))
+    clean = all(r["核对"]["账平"] and r["核对"]["授权书_验不过的"] == 0 for r in runs)
+    return 0 if clean and runs else 1
 
 
 if __name__ == "__main__":

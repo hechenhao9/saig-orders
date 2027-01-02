@@ -15,12 +15,47 @@ export function sessionOf(studentId: string): string | null {
   }
 }
 
-function remember(studentId: string, secret: string | null): void {
+const LOST = (studentId: string) => `tuntun-lost:${studentId}`;
+const RECOVERY = (studentId: string) => `tuntun-recovery:${studentId}`;
+
+function remember(studentId: string, secret: string | null, lost = false): void {
   try {
     if (secret === null) window.localStorage.removeItem(KEY(studentId));
     else window.localStorage.setItem(KEY(studentId), secret);
+    if (lost) window.sessionStorage.setItem(LOST(studentId), "1");
+    else window.sessionStorage.removeItem(LOST(studentId));
   } catch {
     // 存不了就算了，见上
+  }
+  window.dispatchEvent(new CustomEvent("tuntun-session", { detail: studentId }));
+}
+
+/** 这台设备刚才还当着这位同学，凭据却失效了（被接手，或主人在别的设备上用了恢复码）。认领页据此说明发生了什么。 */
+export function lostHere(studentId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(LOST(studentId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 恢复码。认领时服务器只给一次；在主人点“抄好了”之前先放在这台设备上，免得一刷新就再也看不到。
+ * 它防的是“手机丢了、清了浏览器”，所以要主人抄到别处；点了“抄好了”就从这台设备上删掉。
+ */
+export function recoveryHere(studentId: string): string {
+  try {
+    return window.localStorage.getItem(RECOVERY(studentId)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function forgetRecovery(studentId: string): void {
+  try {
+    window.localStorage.removeItem(RECOVERY(studentId));
+  } catch {
+    // 存不了就算了
   }
   window.dispatchEvent(new CustomEvent("tuntun-session", { detail: studentId }));
 }
@@ -77,7 +112,7 @@ export function phoneOf(studentId: string): Phone {
     try {
       return await send<T>(method, path, body, sessionOf(studentId));
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) remember(studentId, null);
+      if (err instanceof ApiError && err.status === 401) remember(studentId, null, true);
       throw err;
     }
   };
@@ -89,14 +124,22 @@ export function phoneOf(studentId: string): Phone {
   };
 }
 
-/** 在这台设备上认领一位同学。已经有别的设备在当他时会失败（409）。 */
-export async function claim(studentId: string): Promise<void> {
-  const reply = await send<{ session: string }>("POST", `api/students/${studentId}/claim`, {}, null);
+/**
+ * 在这台设备上认领一位同学。已经有别的设备在当他时会失败（409）；带上恢复码就是主人自己换设备，马上接回。
+ */
+export async function claim(studentId: string, recovery = ""): Promise<void> {
+  const reply = await send<{ session: string; recovery: string }>("POST", `api/students/${studentId}/claim`, { recovery }, null);
+  try {
+    window.localStorage.setItem(RECOVERY(studentId), reply.recovery);
+  } catch {
+    // 存不了：认领页会当场显示一次
+  }
   remember(studentId, reply.session);
 }
 
-/** 交还：之后由模拟主人回答，这台设备上的凭据作废。 */
-export async function release(studentId: string): Promise<void> {
-  await phoneOf(studentId).post("api/me/release");
+/** 交还：之后由模拟主人回答，这台设备上的凭据作废。登记过本机钥匙的，要带那把钥匙签过字的交还声明。 */
+export async function release(studentId: string, signed?: { signing_input: string; signature: string }): Promise<void> {
+  await phoneOf(studentId).post("api/me/release", signed ?? {});
+  forgetRecovery(studentId);
   remember(studentId, null);
 }

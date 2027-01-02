@@ -22,7 +22,7 @@ from order11.a2a import SendMessageRequest, StreamResponse, TaskState
 from order11.a2a_service import A2A_JSON, A2AError, Call, ListQuery
 from order11.engine import Engine
 from order11.models import Student
-from order11.runtime import Runtime, runtime
+from order11.runtime import NoPublicUrl, Runtime, runtime
 
 router = APIRouter(prefix="/a2a", tags=["A2A 标准接口（HTTP+JSON）"])
 RuntimeDep = Annotated[Runtime, Depends(runtime)]
@@ -58,17 +58,27 @@ def call(
 CallDep = Annotated[Call, Depends(call)]
 
 
-def base_url(request: Request) -> str:
-    return str(request.base_url).rstrip("/")
+def base_url(request: Request, rt: Runtime) -> str:
+    """本站对外的地址（名片上签名的就是它）。来访者用了一个服务器不认的 Host：不签，明说原因。"""
+    try:
+        return rt.public_base(request)
+    except NoPublicUrl as exc:
+        raise A2AError(
+            400,
+            "FAILED_PRECONDITION",
+            f"这台服务器没有配置对外地址，不给 Host 为 {exc} 的请求签发名片（部署时设置 ERRAND_PUBLIC_URL）",
+        ) from exc
 
 
 @router.get("/agents", summary="本站所有豚豚的名片（方便外部豚豚挑人）")
 def directory(request: Request, rt: RuntimeDep) -> list[dict[str, Any]]:
+    base = base_url(request, rt)
+
     def read(engine: Engine) -> list[dict[str, Any]]:
         students = engine.session.scalars(
             select(Student).where(Student.external.is_(False)).order_by(Student.id)
         )
-        return [service.card(s, base_url(request), rt.platform).wire() for s in students]
+        return [service.card(s, base, rt.platform, engine.real_clock()).wire() for s in students]
 
     return rt.read(read)
 
@@ -80,7 +90,8 @@ def agent_card(
     rt: RuntimeDep,
     if_none_match: Annotated[str | None, Header()] = None,
 ) -> Response:
-    card = rt.read(lambda e: service.card(service.agent(e, tenant), base_url(request), rt.platform)).wire()
+    base = base_url(request, rt)
+    card = rt.read(lambda e: service.card(service.agent(e, tenant), base, rt.platform, e.real_clock())).wire()
     # 名片内容的指纹当 ETag：内容没变，再来问只回 304，不重发（规范 8.6 节）
     content = {key: value for key, value in card.items() if key != "signatures"}  # 签名每次不同，不算内容
     etag = f'"{hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:32]}"'
@@ -117,6 +128,8 @@ def list_tasks(
     include_artifacts: Annotated[bool, Query(alias="includeArtifacts")] = False,
     changed_after: Annotated[datetime | None, Query(alias="statusTimestampAfter")] = None,
 ) -> JSONResponse:
+    if changed_after is not None and changed_after.tzinfo is None:
+        raise A2AError(400, "INVALID_ARGUMENT", "statusTimestampAfter 要带时区，例如 2027-01-02T04:00:00Z")
     query = ListQuery(
         context_id, status, page_size, page_token, history_length, include_artifacts, changed_after
     )

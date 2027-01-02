@@ -10,7 +10,7 @@
 这个文件是一台状态机，所以没有按“发起方 / 接单方”拆成几个文件：两边的每一步都要在同一个事务里
 互相推进（对方一答应，我方立刻要决定问不问主人），拆开只会变成几个文件互相调用。拆出去的是能独立成立的部分：
 模拟主人的回答（simulated.py）、大模型润色（phrasing.py）、文字检查（hygiene.py）、授权书（mandate.py）、
-排候选人（matching.py）、回执的验证（receipt.py）。
+排候选人（matching.py）。回执的验证不在服务器上做：页面里的 verify.ts 和 tools/verify_receipt.py 各写了一遍。
 
 这里不碰大模型、线程和计时：每句话先用固定句式写下“要表达的意思”，状态立刻往下走；过一会儿才做的事
 （润色、模拟主人想一会儿、待办超时、自动放款、给外部豚豚送消息）写进 ``jobs`` 表，和这次改动同一个事务提交，
@@ -19,6 +19,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import hmac
 import secrets
 import uuid
 from collections.abc import Callable
@@ -40,6 +43,7 @@ from order11.models import (
     Errand,
     ErrandStatus,
     Job,
+    KeyEvent,
     Ledger,
     MessageRow,
     RatingRow,
@@ -48,7 +52,7 @@ from order11.models import (
     UsedMandate,
 )
 from order11.schemas import AskAnswer, Card
-from order11.world import PICKUPS, PLACES
+from order11.world import DROPOFFS, PICKUPS
 from saigkit.db import utcnow
 from saigkit.llm import Provenance
 
@@ -56,6 +60,19 @@ CAMPUS_TZ = ZoneInfo("Asia/Shanghai")
 STAGES = {"picked_up": "东西取到了", "on_the_way": "在路上了", "delivered": "送到了"}
 OVERDUE_GRACE = 15  # 过了约定时间这么多分钟还没送到，发起方可以撤单拿回积分
 OPEN = (ErrandStatus.awaiting_owner, ErrandStatus.dispatching, ErrandStatus.negotiating)
+# 钱已经冻结、或者人已经在路上的单。有这样的单在办，这位同学的身份不能交还，也不能被别的设备接手
+IN_FLIGHT_AS_REQUESTER = (
+    ErrandStatus.dispatching,
+    ErrandStatus.negotiating,
+    ErrandStatus.in_progress,
+    ErrandStatus.delivered,
+    ErrandStatus.disputed,
+)
+IN_FLIGHT_AS_HELPER = (ErrandStatus.in_progress, ErrandStatus.delivered, ErrandStatus.disputed)
+PROBE_LIMIT = 3  # 同一只外部豚豚一小时内最多问同一位同学几次：再多就是在试探底线
+CARD_TTL = 600  # 任务卡整理出来后多久不确认就自动收起（秒）
+NOTE_LIMIT = 20  # 一单里每人最多捎几句话
+DISPUTES = {"not_received": "还没收到东西", "wrong_item": "收到的东西不对", "other": "这一单有问题"}
 WELCOME = 100  # 每位同学的起始积分。发放也记一笔流水（mint），全校的账从流水加出来
 # 固定句式里的“空”。对方填的文字（要带什么、外部豚豚的名字）不交给大模型：句子带着这个记号去润色，
 # 润色回来记号必须原样还在，再把原文填回去。大模型从头到尾没见过对方写的字，也就没法被它带偏。
@@ -83,7 +100,10 @@ class Delays:
 
     think: float = 6  # 模拟主人看到待办后想多久
     give_way: float = 24  # 同一单里有真人在看时，模拟主人再让多久
-    owner_reply: float = 90  # 真人主人多久不回，按“不接 / 不同意”处理
+    owner_reply: float = 90  # 被问到的真人主人多久不回，按“不接”处理
+    owner_confirm: float = 300  # 发起方的真人主人多久不确认约定，按“不同意”处理（对方已经答应，多等一会儿）
+    card_ttl: float = CARD_TTL  # 任务卡多久不确认就自动收起
+    abandon: float = 120  # 外部豚豚发来的单，问过的都回绝了之后多久不再问人，就替它收场退积分
     step: float = 4  # 模拟主人跑腿时每一步隔多久；也是去外部豚豚那里查看的间隔
     auto_release: float | None = None  # 送达后多久自动放款；None 表示按约定里写的分钟数
 
@@ -241,9 +261,20 @@ class Engine:
         if student.claim_hash is None:
             if kind != AskKind.confirm_card:  # 发单这一步没有模拟：没人说话就没有单
                 self.schedule("simulate", self.delays.think, ask=row.id, patient=True)
-        elif kind in (AskKind.accept_offer, AskKind.confirm_terms):
-            self.schedule("expire", self.delays.owner_reply, ask=row.id)
+        else:
+            self._time_limit(row)
         return row
+
+    def _time_limit(self, ask: Ask) -> None:
+        """真人主人的待办有时限：到点没回按“不同意”办。时限写在待办上，页面据此显示倒计时。"""
+        wait = {
+            AskKind.confirm_card: self.delays.card_ttl,
+            AskKind.accept_offer: self.delays.owner_reply,
+            AskKind.confirm_terms: self.delays.owner_confirm,
+        }.get(ask.kind)
+        if wait is not None:
+            ask.expires_at = self.real_clock() + timedelta(seconds=wait)
+            self.schedule("expire", wait, ask=ask.id)
 
     def simulate(self, ask_id: int, *, patient: bool = True) -> None:
         """模拟主人回答一条待办。等他“想”的这几秒里待办已经作废，或者有真人认领了这位同学，就不替他答。
@@ -256,13 +287,13 @@ class Engine:
             return
         student = self.student(ask.student_id)
         if student.claim_hash is not None:
-            if ask.kind in (AskKind.accept_offer, AskKind.confirm_terms):
-                self.schedule("expire", self.delays.owner_reply, ask=ask.id)
+            if ask.expires_at is None:
+                self._time_limit(ask)
             return
         if patient and ask.kind == AskKind.accept_offer and self._humans_deciding(ask):
             self.schedule("simulate", self.delays.give_way, ask=ask.id, patient=False)
             return
-        self.answer(ask_id, simulated.answer(ask, student, self.now()), by="simulated")
+        self.answer(ask_id, simulated.answer(ask, student, self.now(), self.platform.pem), by="simulated")
 
     def _humans_deciding(self, ask: Ask) -> bool:
         """同一单里，有没有真人还没回答要不要接。"""
@@ -341,7 +372,7 @@ class Engine:
             custody = "witnessed" if by == "human" else "simulated"
             signing_input, signature = expected, mandate.sign(self.platform.pem, expected)
             jwk, kid = self.platform.jwk, self.platform.kid
-        self._use_once(signature, errand.id, MANDATE_KIND[ask.kind])
+        self._use_once(signing_input, errand.id, MANDATE_KIND[ask.kind])
         return ext.OwnerConsent(
             owner=owner.id,
             scope=cast("list[ext.Scope]", ask.scope),
@@ -353,8 +384,9 @@ class Engine:
             kid=kid,
         ).model_dump()
 
-    def _use_once(self, signature: str, errand_id: str, kind: str) -> None:
-        key = mandate.used_key(signature)
+    def _use_once(self, signing_input: str, errand_id: str, kind: str) -> None:
+        """一份授权书只能用一次。按被签名的原文记：同一份原文换一种签名写法再来，也认得出。"""
+        key = mandate.used_key(signing_input)
         if self.session.get(UsedMandate, key) is not None:
             raise Refused("这份授权书已经用过了，一份只能用一次", status=403, reason="MANDATE_INVALID")
         self.session.add(
@@ -415,7 +447,7 @@ class Engine:
             or not mandate.verify(signer.device_jwk, consent.signing_input, consent.signature)
         ):
             raise bad
-        self._use_once(consent.signature, errand_id, kind)
+        self._use_once(consent.signing_input, errand_id, kind)
 
     def answer(self, ask_id: int, answer: AskAnswer, *, by: str) -> Ask:
         """主人回答一条待办。``by``：human 真人、simulated 模拟主人、timeout 没人回。"""
@@ -436,11 +468,11 @@ class Engine:
         ask.answer, ask.answered_by, ask.answered_at = record, by, self.real_clock()
         self.session.flush()
         if ask.kind == AskKind.confirm_card:
-            self._card_confirmed(errand, ask, answer)
+            self._card_confirmed(errand, ask, answer, by)
         elif ask.kind == AskKind.accept_offer:
             self._offer_answered(errand, ask, answer, by)
         elif ask.kind == AskKind.confirm_terms:
-            self._terms_confirmed(errand, ask, answer)
+            self._terms_confirmed(errand, ask, answer, by)
         elif ask.kind == AskKind.confirm_delivery:
             self._delivery_answered(errand, ask, answer)
         elif approving and answer.stars:
@@ -455,7 +487,7 @@ class Engine:
         if (
             ask is not None
             and ask.answer is None
-            and ask.kind in (AskKind.accept_offer, AskKind.confirm_terms)
+            and ask.kind in (AskKind.confirm_card, AskKind.accept_offer, AskKind.confirm_terms)
         ):
             self.answer(ask_id, AskAnswer(decision="decline"), by="timeout")
 
@@ -512,18 +544,27 @@ class Engine:
         )
         return errand
 
-    def _card_confirmed(self, errand: Errand, ask: Ask, answer: AskAnswer) -> None:
+    def _card_confirmed(self, errand: Errand, ask: Ask, answer: AskAnswer, by: str) -> None:
         owner = self.student(errand.requester_id)
         if answer.decision != "approve":
-            self._close(errand, ErrandStatus.cancelled, "主人没有同意发出去")
+            minutes = round(self.delays.card_ttl / 60)
+            why = f"任务卡 {minutes} 分钟没确认，自动收起了" if by == "timeout" else "主人没有同意发出去"
+            self._close(errand, ErrandStatus.cancelled, why)
             return
         if answer.card is not None:
             card = answer.card
-            if card.pickup not in PICKUPS or card.dropoff not in PLACES:
-                raise Refused("取的地点和送的地点要从校园地点里选", status=422, reason="INVALID_ARGUMENT")
+            if card.pickup not in PICKUPS or card.dropoff not in DROPOFFS or card.pickup == card.dropoff:
+                raise Refused(
+                    f"取的地点要从 {'、'.join(PICKUPS)} 里选，"
+                    f"送的地点要从 {'、'.join(DROPOFFS)} 里选，两处不能相同",
+                    status=422,
+                    reason="INVALID_ARGUMENT",
+                )
             if card.fee + card.goods > ext.MAX_FEE:
                 raise Refused(f"跑腿费和代垫的东西钱加起来不能超过 {ext.MAX_FEE} 分", status=422)
-            errand.card, errand.guessed, errand.notes = card.model_dump(), [], []
+            if card.model_dump() != errand.card:  # 主人亲手改过：之前“豚豚补的、概括的”那些提醒不再适用
+                errand.card, errand.guessed, errand.notes = card.model_dump(), [], []
+                errand.provenance = Provenance.rule("主人亲手改过任务卡，以改后的为准").model_dump()
         errand.due_at = matching.due_at(errand.card["deadline"], self.now())
         self._lapse_at_deadline(errand)
         self._freeze(owner, errand, errand.card["fee"] + errand.card["goods"])
@@ -566,7 +607,7 @@ class Engine:
             stars=stars,
         )
         if errand.round >= matching.MAX_ROUNDS or not ranked:
-            self._close(errand, ErrandStatus.failed, self._nobody_took(errand, len(asked)))
+            self._close(errand, ErrandStatus.failed, self._nobody_took(errand))
             return
         errand.round += 1
         me = self.student(errand.requester_id)
@@ -590,15 +631,79 @@ class Engine:
             self._fanning_out = False
         self._after_replies(errand)
 
-    def _nobody_took(self, errand: Errand, asked: int) -> str:
-        """没人接时告诉主人的话：问了几位，其中有没有人是嫌钱少（只说有没有，不说是谁、底线多少）。"""
-        wanted_more = self.session.scalar(
-            select(func.count())
-            .select_from(TaskRow)
-            .where(TaskRow.context_id == errand.id, TaskRow.terms.is_not(None))
+    def _nobody_took(self, errand: Errand) -> str:
+        """没人接时告诉主人的话：问了几位，大致因为什么，下一步怎么办。
+
+        只说合在一起的情况（几位这个钟点不接单、有没有人嫌钱少），不说是谁、底线多少。
+        “这个钟点接不接单”本来就是每位同学公开的信息；嫌钱少只说有没有。
+        """
+        tasks = list(self.session.scalars(select(TaskRow).where(TaskRow.context_id == errand.id)))
+        if not tasks:
+            return "这会儿没有可以问的同学，积分已退回"
+        lapsed = self._lapsed(errand)
+        said = f"问了 {len(tasks)} 位同学，这一单没成，积分已退回"
+        if lapsed:
+            minutes = round(self.delays.owner_confirm / 60)
+            return (
+                f"{said}。有同学愿意接，但你没有在 {minutes} 分钟内确认约定，"
+                "对方已经放下这一单；再发一次并留意提醒就行"
+            )
+        off_hours = sum(1 for t in tasks if t.verdict == "rule:hours")
+        pricey = sum(1 for t in tasks if t.verdict == "rule:price" or t.terms is not None)
+        hints = []
+        if off_hours * 2 >= len(tasks):
+            hints.append(f"其中 {off_hours} 位这个钟点不接单，换个钟点（比如饭点前后）更容易成")
+        if pricey:
+            hints.append("有同学觉得跑腿费低，加一两分再发更容易成")
+        return said + "".join(f"。{hint}" for hint in hints)
+
+    def _lapsed(self, errand: Errand) -> int:
+        """这张单上，主人有几次没在时限内确认约定。"""
+        return int(
+            self.session.scalar(
+                select(func.count())
+                .select_from(Ask)
+                .where(
+                    Ask.errand_id == errand.id,
+                    Ask.kind == AskKind.confirm_terms,
+                    Ask.answered_by == "timeout",
+                )
+            )
+            or 0
         )
-        hint = "；有同学愿意接但要价更高，加一两分再发更容易成" if wanted_more else ""
-        return f"问了 {asked} 位同学，这会儿没人能接，积分已退回{hint}"
+
+    def retry_fee(self, errand: Errand) -> int | None:
+        """没人接的单，建议加到多少再问一次（页面上“加到 N 分再问一次”的数）。不适合加价重发的返回 None。"""
+        if errand.status != ErrandStatus.failed or errand.helper_id is not None:
+            return None
+        fee, goods = errand.card["fee"], errand.card["goods"]
+        raised = min(fee + 2, ext.MAX_FEE - goods)
+        return raised if raised > fee else None
+
+    def retry(self, requester_id: str, errand_id: str, fee: int) -> Errand:
+        """把一张没人接的单加价重发：内容照旧，只改跑腿费。新单照样要主人确认、签名，才会去问人。"""
+        old = self.errand(errand_id)
+        if old.requester_id != requester_id:
+            raise Refused("没有这张互助单", status=404, reason="NOT_FOUND")
+        if old.status != ErrandStatus.failed or old.helper_id is not None:
+            raise Refused("只有没人接的单可以加价重发")
+        try:
+            card = Card(**{**old.card, "fee": fee})
+        except ValidationError as exc:
+            raise Refused(str(exc.errors()[0]["msg"]).removeprefix("Value error, "), status=422) from exc
+        if fee <= old.card["fee"]:
+            raise Refused("加价重发的跑腿费要比上一张高", status=422)
+        errand = self.open_errand(
+            self.student(requester_id),
+            card,
+            text=old.raw_text,
+            guessed=[],
+            provenance=Provenance.rule("上一张没人接的单，主人加价重发"),
+            notes=[f"这是上一张没成的单加价重发的：跑腿费从 {old.card['fee']} 分加到 {fee} 分，其余没变"],
+            code=old.code,
+        )
+        errand.retry_of = old.id
+        return errand
 
     def _after_replies(self, errand: Errand) -> None:
         """发起方的豚豚看一眼这一轮的回复：有人愿意接就去问主人；全都回绝了就再问一轮。"""
@@ -638,13 +743,21 @@ class Engine:
             slots={WHO: helper.name} if helper.external else None,
         )
 
-    def _terms_confirmed(self, errand: Errand, ask: Ask, answer: AskAnswer) -> None:
+    def _terms_confirmed(self, errand: Errand, ask: Ask, answer: AskAnswer, by: str) -> None:
         task = self.task(ask.task_id)
         owner, helper = self.student(errand.requester_id), self.student(task.agent_id)
         if answer.decision != "approve":
             self.cancel(client=owner, task=task)
             errand.status, errand.task_id = ErrandStatus.dispatching, None
+            if by == "timeout" and self._lapsed(errand) >= 2:
+                # 主人两次都没在时限内确认：人不在，再问下去只是白占别人的答应，先停下
+                self._close(errand, ErrandStatus.failed, self._nobody_took(errand))
+                return
             self._after_replies(errand)
+            return
+        if helper.id in self._busy():
+            # 等主人确认的这会儿，对方已经接了别人的单：这一位作罢，接着看别的回复
+            self._bow_out(task, helper)
             return
         terms = ext.Terms.model_validate(ask.payload["terms"])
         self._freeze(
@@ -660,6 +773,24 @@ class Engine:
             message=_message(Role.user, meaning, payload, context_id=errand.id, task_id=task.id),
         )
 
+    def _bow_out(self, task: TaskRow, helper: Student) -> None:
+        """这位同学手上有了别的单，之前答应的（还没被确认的）这一个作罢。发起方接着问别人。"""
+        if TaskState(task.state).terminal:
+            return
+        self._void_asks(Ask.task_id == task.id)
+        task.verdict = task.verdict or "busy"
+        self._reply(
+            task,
+            helper,
+            TaskState.rejected,
+            ext.Decline(reason="unavailable"),
+            "不好意思，我主人刚接了另一单，这一单接不了了",
+        )
+        errand = self.errand(task.context_id)
+        if errand.task_id == task.id and errand.status == ErrandStatus.negotiating:
+            errand.status, errand.task_id = ErrandStatus.dispatching, None
+        self._after_replies(errand)
+
     def _delivery_answered(self, errand: Errand, ask: Ask, answer: AskAnswer) -> None:
         task = self.task(errand.task_id)
         owner, helper = self.student(errand.requester_id), self.student(task.agent_id)
@@ -667,16 +798,23 @@ class Engine:
         if answer.decision != "approve":
             # 主人有异议：积分继续冻结，自动放款停下，告诉对方，转人工
             reason = answer.dispute or "not_received"
+            note = ""
+            if answer.comment.strip():
+                try:
+                    note = hygiene.clean(answer.comment, limit=100)
+                except hygiene.Unclean as exc:
+                    raise Refused(f"补充的那句话{exc}", status=422, reason="INVALID_ARGUMENT") from exc
             self.receive(
                 client=owner,
                 agent=helper,
                 message=_message(
                     Role.user,
-                    "我主人说还没收到，这一单先停在这里，等人工处理",
-                    ext.Dispute(reason=reason),
+                    f"我主人说{DISPUTES[reason]}，这一单先停在这里，等人工处理",
+                    ext.Dispute(reason=reason, note=note),
                     context_id=errand.id,
                     task_id=task.id,
                 ),
+                verbatim=True,
             )
             return
         total = terms.fee + errand.spent
@@ -735,29 +873,134 @@ class Engine:
         if errand.status in OPEN:
             self._close(errand, ErrandStatus.cancelled, "主人撤回了这一单")
         elif errand.status == ErrandStatus.in_progress and errand.due_at is not None:
-            late = -matching.minutes_left(self.due(errand), self.now())
-            if not self.cancellable(errand):
-                raise Refused(f"对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，才可以撤单退积分")
-            task = self.task(errand.task_id)
-            helper = self.student(task.agent_id)
-            self._reply(
-                task, helper, TaskState.failed, None, "超过约定时间没有送到，这单作废，积分退回给你主人"
-            )
-            self._close(errand, ErrandStatus.failed, f"超过约定时间 {late} 分钟没有送到")
-            # 放鸽子要留记录：记成发起方给的一星，和普通评价一样进口碑、影响以后的排序（同一个人只算一票）
-            self.session.add(
-                RatingRow(
-                    errand_id=errand.id,
-                    from_id=requester_id,
-                    to_id=helper.id,
-                    stars=1,
-                    comment=f"系统记录：接了单，超过约定时间 {late} 分钟没有送到",
-                )
-            )
-            self.notify(helper.id, errand.id, "errand")
+            self._cancel_overdue(errand)
         else:
             raise Refused("这一单现在不能撤。东西已经送到的话，请确认收货，或者提出异议")
         return errand
+
+    def _cancel_overdue(self, errand: Errand) -> None:
+        """对方接了单、过了约定时间还没送到：这单作废，积分全退，对方留一条记录。本站主人和外部发起方走同一处。"""
+        late = -matching.minutes_left(self.due(errand), self.now())
+        if not self.cancellable(errand):
+            raise Refused(f"对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没送到，才可以撤单退积分")
+        task = self.task(errand.task_id)
+        helper = self.student(task.agent_id)
+        self._reply(task, helper, TaskState.failed, None, "超过约定时间没有送到，这单作废，积分退回给你主人")
+        self._close(errand, ErrandStatus.failed, f"超过约定时间 {late} 分钟没有送到")
+        # 放鸽子要留记录：记成发起方给的一星，和普通评价一样进口碑、影响以后的排序（同一个人只算一票）
+        self._rate(
+            errand.id,
+            errand.requester_id,
+            helper.id,
+            1,
+            f"系统记录：接了单，超过约定时间 {late} 分钟没有送到",
+        )
+        self.notify(helper.id, errand.id, "errand")
+
+    def withdraw(self, helper_id: str, errand_id: str) -> Errand:
+        """接单的主人说“我去不了了”。只能在还没取到东西之前：这一单回到找人的状态，接着问别人。
+
+        留一条记录（发起方名下的两星），免得有人接了就退、白占着别人的时间。
+        """
+        errand = self.errand(errand_id)
+        if errand.helper_id != helper_id or errand.status != ErrandStatus.in_progress:
+            raise Refused("这一单现在不能退")
+        task = self.task(errand.task_id)
+        if task.stage != "agreed":
+            raise Refused("东西已经取到了，不能退。送不到的话请和对方说一声，对方可以提出异议")
+        helper, owner = self.student(helper_id), self.student(errand.requester_id)
+        self._reply(task, helper, TaskState.failed, None, "实在抱歉，我主人临时去不了了，这一单请另找人")
+        self._rate(errand.id, owner.id, helper.id, 2, "系统记录：接单后在取货前退出")
+        errand.helper_id, errand.task_id, errand.terms = None, None, None
+        if owner.external:
+            # 外部发起方自己决定再问谁；差额留着，它关单时一并退回
+            errand.status = ErrandStatus.dispatching
+            self._watch_abandoned(errand)
+        elif matching.minutes_left(self.due(errand), self.now()) <= 0:
+            self._close(errand, ErrandStatus.failed, "接单的同学临时去不了，已经过了最晚时间，积分已退回")
+        else:
+            errand.status = ErrandStatus.dispatching
+            self._next_round(errand)
+        self.notify(owner.id, errand.id, "errand")
+        self.notify(helper.id, errand.id, "errand")
+        return errand
+
+    def say(self, student_id: str, errand_id: str, text: str) -> Errand:
+        """成交之后，双方的主人互相捎一句话。原话照转，不经过大模型；改不了任何约定。"""
+        errand = self.errand(errand_id)
+        live = (ErrandStatus.in_progress, ErrandStatus.delivered, ErrandStatus.disputed)
+        if errand.status not in live or student_id not in (errand.requester_id, errand.helper_id):
+            raise Refused("只有约好之后、办完之前，双方才能互相捎话")
+        try:
+            note = ext.Note(text=text)
+        except ValidationError as exc:
+            raise Refused(
+                str(exc.errors()[0]["msg"]).removeprefix("Value error, "),
+                status=422,
+                reason="INVALID_ARGUMENT",
+            ) from exc
+        task = self.task(errand.task_id)
+        owner, helper = self.student(errand.requester_id), self.student(task.agent_id)
+        if student_id == owner.id:
+            message = _message(
+                Role.user, f"我主人说：{note.text}", note, context_id=errand.id, task_id=task.id
+            )
+            self.receive(client=owner, agent=helper, message=message, verbatim=True)
+        else:
+            self._note_from_helper(task, helper, note)
+        return errand
+
+    def _note_from_helper(
+        self, task: TaskRow, helper: Student, note: ext.Note, said: Message | None = None
+    ) -> None:
+        self._count_note(task, helper.id)
+        self._reply(
+            task, helper, TaskState(task.state), note, f"我主人说：{note.text}", said=said, verbatim=True
+        )
+        self.notify(task.client_id, task.context_id, "note")
+
+    def _count_note(self, task: TaskRow, sender_id: str) -> None:
+        """一单里每人最多捎 20 句，免得变成刷屏。"""
+        sent = self.session.scalar(
+            select(func.count())
+            .select_from(MessageRow)
+            .where(
+                MessageRow.task_id == task.id,
+                MessageRow.sender_id == sender_id,
+                MessageRow.kind == "errand.note",
+            )
+        )
+        if (sent or 0) >= NOTE_LIMIT:
+            raise Refused(
+                f"这一单里你已经捎了 {NOTE_LIMIT} 句话，够多了", status=429, reason="RESOURCE_EXHAUSTED"
+            )
+
+    def in_flight(self, student_id: str) -> list[Errand]:
+        """这位同学名下还没了结的单：他发的、积分还冻结着的，和他接了、还没结清的。"""
+        mine = (Errand.requester_id == student_id) & Errand.status.in_(IN_FLIGHT_AS_REQUESTER)
+        helping = (Errand.helper_id == student_id) & Errand.status.in_(IN_FLIGHT_AS_HELPER)
+        return list(self.session.scalars(select(Errand).where(mine | helping)))
+
+    def clear_for_clock(self) -> None:
+        """演示时拨校园时间之前：还没成交的单（任务卡没确认的、正在问人的）先撤回并退积分，免得钟点一变就对不上；
+        已经约好、人在路上的单不能动，有这样的单就不让拨，并说清是哪几张。等人工处理的单不受钟点影响。
+        """
+        moving = list(
+            self.session.scalars(
+                select(Errand).where(Errand.status.in_((ErrandStatus.in_progress, ErrandStatus.delivered)))
+            )
+        )
+        if moving:
+            listed = "、".join(
+                f"{self.student(e.requester_id).name}的单（{self.student(e.helper_id or '').name}在办）"
+                for e in moving[:3]
+            )
+            more = f"等 {len(moving)} 张" if len(moving) > 3 else ""
+            raise Refused(f"{listed}{more}已经约好、正在办，等办完（或超时撤单）再拨时间")
+        for errand in list(self.session.scalars(select(Errand).where(Errand.status.in_(OPEN)))):
+            self._close(
+                errand, ErrandStatus.cancelled, "校园时间被调整（演示），这张还没成交的单已撤回，积分已退回"
+            )
 
     # ── 协议入口：一只豚豚收到一条 A2A 消息 ─────────────────────────────────
 
@@ -770,8 +1013,12 @@ class Engine:
         reasons: list[str] | None = None,
         round_: int = 1,
         template: tuple[str, dict[str, str]] | None = None,
+        verbatim: bool = False,
     ) -> TaskRow:
-        """``agent`` 的豚豚收到 ``client`` 的豚豚发来的一条消息。返回这条消息所属的任务。"""
+        """``agent`` 的豚豚收到 ``client`` 的豚豚发来的一条消息。返回这条消息所属的任务。
+
+        ``verbatim``：这句话是主人的原话或已经定稿，不送去润色。
+        """
         payload = _payload(message)
         if message.role != Role.user:
             raise Refused("发给豚豚的消息 role 必须是 ROLE_USER", status=400, reason="INVALID_ARGUMENT")
@@ -798,6 +1045,8 @@ class Engine:
             return self._on_offer(client, agent, message, payload, reasons or [], round_, template)
         if isinstance(payload, ext.Rating) and not message.task_id:
             return self._on_rating(client, agent, message, payload)
+        if isinstance(payload, ext.Close) and not message.task_id:
+            return self._on_close_by_errand(client, agent, message, payload)
         task = self.task(message.task_id)
         if task.agent_id != agent.id or task.client_id != client.id:
             raise Refused("没有这个任务", status=404, reason="TASK_NOT_FOUND")
@@ -810,9 +1059,11 @@ class Engine:
         if isinstance(payload, ext.Receipt):
             return self._on_receipt(client, agent, task, message, payload)
         if isinstance(payload, ext.Dispute):
-            return self._on_dispute(client, agent, task, message, payload)
+            return self._on_dispute(client, agent, task, message, payload, verbatim=verbatim)
         if isinstance(payload, ext.Close):
             return self._on_close(client, agent, task, message, payload)
+        if isinstance(payload, ext.Note):
+            return self._on_note(client, agent, task, message, payload)
         raise Refused(f"发起方现在不能发 {payload.type}", status=400, reason="INVALID_ARGUMENT")
 
     def _on_offer(
@@ -835,9 +1086,11 @@ class Engine:
         if errand is None:  # 外部豚豚发来的新单：替它建档，并先把它的积分冻结住
             if not client.external:
                 raise Refused("没有这张互助单", status=404, reason="NOT_FOUND")
-            if offer.pickup not in PICKUPS or offer.dropoff not in PLACES or total > ext.MAX_FEE:
+            bad_place = offer.pickup not in PICKUPS or offer.dropoff not in DROPOFFS
+            if bad_place or offer.pickup == offer.dropoff or total > ext.MAX_FEE:
                 raise Refused(
-                    f"取的地点只能是 {'、'.join(PICKUPS)}，送的地点要是校园里的楼，"
+                    f"取的地点只能是 {'、'.join(PICKUPS)}，"
+                    f"送的地点只能是 {'、'.join(DROPOFFS)}，两处不能相同，"
                     f"跑腿费和代垫的钱加起来不超过 {ext.MAX_FEE} 分",
                     status=400,
                     reason="INVALID_ARGUMENT",
@@ -889,6 +1142,8 @@ class Engine:
                 status=429,
                 reason="RESOURCE_EXHAUSTED",
             )
+        if client.external:
+            self._probe_limit(client, agent)
 
         task = TaskRow(
             id=str(uuid.uuid4()),
@@ -898,6 +1153,7 @@ class Engine:
             state=TaskState.submitted,
             round=round_,
             reasons=reasons,
+            owner_kind="external" if agent.external else "human" if agent.claim_hash else "simulated",
             created_at=self.real_clock(),
             updated_at=self.real_clock(),
         )
@@ -909,13 +1165,21 @@ class Engine:
         if agent.external:  # 对方的豚豚在别人的服务器上：规则筛选和问主人都是它自己的事
             return task
 
-        if matching.rule_check(agent, offer, self.now(), self.due(errand, offer.deadline)) is not None:
-            # 只说“规则不允许”，不把主人的底线告诉对方
-            self._reply(
-                task, agent, TaskState.rejected, ext.Decline(reason="rule"), "我主人这会儿接不了这类单，抱歉"
-            )
+        # 先回一句“收到”，过一会儿才有结果。被规矩挡下的也一样：不当场回绝，
+        # 晚几秒再用和“主人说不”一模一样的话回，来问的人分不出是哪一种，也就没法靠反复出价试出底线。
+        self._reply(task, agent, TaskState.working, ext.Asking(), "收到，我看看主人这边方不方便，稍等")
+        blocked = matching.rule_check(
+            agent,
+            offer,
+            self.now(),
+            self.due(errand, offer.deadline),
+            owner_present=agent.claim_hash is not None,
+        )
+        if blocked is not None:
+            task.verdict = f"rule:{blocked}"
+            self.schedule("screened", self._screen_delay(task), task=task.id)
+            self.notify(agent.id, errand.id, "screened")  # 主人的“我的规矩”页会多记一次
             return task
-        self._reply(task, agent, TaskState.working, ext.Asking(), "规则上可以，我去问问主人，稍等")
         detour = matching.route_minutes(agent, offer)
         who = WHO if client.external else client.name
         goods = f"，要先垫最多 {offer.goods} 分的东西钱（送到后连跑腿费一起给你）" if offer.goods else ""
@@ -936,6 +1200,68 @@ class Engine:
             slots=slots,
         )
         return task
+
+    def _probe_limit(self, client: Student, agent: Student) -> None:
+        """同一只外部豚豚短时间内反复问同一位同学，多半是在换着价钱试探：一小时最多 ``PROBE_LIMIT`` 次。"""
+        since = self.real_clock() - timedelta(hours=1)
+        recent = self.session.scalar(
+            select(func.count())
+            .select_from(TaskRow)
+            .where(TaskRow.client_id == client.id, TaskRow.agent_id == agent.id, TaskRow.created_at > since)
+        )
+        if (recent or 0) >= PROBE_LIMIT:
+            raise Refused(
+                f"一小时内问同一位同学最多 {PROBE_LIMIT} 次，换一位问吧",
+                status=429,
+                reason="RESOURCE_EXHAUSTED",
+            )
+
+    def _screen_delay(self, task: TaskRow) -> float:
+        """规矩挡下的单晚多久回：和模拟主人“想一会儿”差不多长，每次不一样（由平台密钥和任务编号决定，外人算不出）。"""
+        seed = hmac.new(self.platform.pem.encode(), task.id.encode(), hashlib.sha256).digest()[0]
+        return self.delays.think * (0.8 + seed / 255 * 0.9)
+
+    def screened(self, task_id: str) -> None:
+        """到点了：把被规矩挡下的那一单回绝掉。说法和主人亲口说不一样。"""
+        task = self.session.get(TaskRow, task_id)
+        if task is None or task.state != TaskState.working or not task.verdict.startswith("rule:"):
+            return
+        self._decline(task, self.student(task.agent_id))
+        self._after_replies(self.errand(task.context_id))
+
+    def _decline(self, task: TaskRow, helper: Student) -> None:
+        """不接。不管是规矩挡下、主人说不、主人没回还是回晚了，对外都是同一句话、同一个原因。"""
+        self._reply(
+            task,
+            helper,
+            TaskState.rejected,
+            ext.Decline(reason="unavailable"),
+            "问过了，我主人这会儿接不了，抱歉",
+        )
+        errand = self.errand(task.context_id)
+        if self.student(errand.requester_id).external:
+            self._watch_abandoned(errand)
+
+    def _watch_abandoned(self, errand: Errand) -> None:
+        """外部豚豚发来的单：问过的都回绝了，它又迟迟不问下一位也不关单，过一会儿替它收场，积分退回。"""
+        asked = self.session.scalar(
+            select(func.count()).select_from(TaskRow).where(TaskRow.context_id == errand.id)
+        )
+        self.schedule("abandoned", self.delays.abandon, errand=errand.id, asked=asked or 0)
+
+    def abandoned(self, errand_id: str, asked: int) -> None:
+        errand = self.session.get(Errand, errand_id)
+        if errand is None or errand.status != ErrandStatus.dispatching:
+            return
+        tasks = list(self.session.scalars(select(TaskRow).where(TaskRow.context_id == errand.id)))
+        if len(tasks) != asked or any(not TaskState(t.state).terminal for t in tasks):
+            return  # 这期间它又问了别人，或者还有人没回：不算放弃
+        minutes = max(1, round(self.delays.abandon / 60))
+        self._close(
+            errand,
+            ErrandStatus.failed,
+            f"问过的 {asked} 位都没接，发起方的豚豚 {minutes} 分钟没有再问人，这张单已收场，积分已退回",
+        )
 
     def _first_offer_signature(self, errand_id: str) -> str:
         first = self.session.scalar(
@@ -969,17 +1295,13 @@ class Engine:
         offer = ext.Offer.model_validate(ask.payload["offer"])
         due = self.due(errand, offer.deadline)
         if answer.decision == "decline":
-            reason: ext.DeclineReason = "timeout" if by == "timeout" else "owner"
-            said = "我主人一直没回，先不耽误你了" if by == "timeout" else "问过主人了，主人这会儿不方便，抱歉"
-            self._reply(task, helper, TaskState.rejected, ext.Decline(reason=reason), said)
+            task.verdict = "timeout" if by == "timeout" else "owner"
+            self._decline(task, helper)
         elif matching.minutes_left(due, self.now()) < ask.payload["detour"]:
-            self._reply(
-                task,
-                helper,
-                TaskState.rejected,
-                ext.Decline(reason="rule"),
-                "主人回得晚了，现在去已经赶不上，抱歉",
-            )
+            task.verdict = "late"  # 主人回得晚了，现在去已经赶不上
+            self._decline(task, helper)
+        elif helper.id in self._busy():
+            raise Refused("你手上还有一单在办，办完才能接下一单")
         elif (answer.fee or offer.fee) + offer.goods > ext.MAX_FEE:
             raise Refused(f"跑腿费和代垫的东西钱加起来不能超过 {ext.MAX_FEE} 分", status=422)
         else:
@@ -1007,6 +1329,8 @@ class Engine:
             raise Refused("确认的不是对方提出的这一版约定（版本或指纹对不上）", reason="TERMS_MISMATCH")
         if errand.helper_id is not None:
             raise Refused("这张互助单已经和别人约定好了")
+        if agent.id in self._busy():
+            raise Refused("这位同学刚接了别的单，这一单请另找人")
         self._vet(
             client,
             confirm.consent,
@@ -1027,6 +1351,11 @@ class Engine:
             if other.id != task.id and not TaskState(other.state).terminal:
                 self.cancel(client=client, task=other, taken=True)
         self._reply(task, agent, TaskState.working, None, "约好了，我主人这就去办")
+        # 他答应过的别的单（还没被对方确认的）就此作罢：一个人同时只办一单
+        others = select(TaskRow).where(TaskRow.agent_id == agent.id, TaskRow.context_id != errand.id)
+        for other in list(self.session.scalars(others)):
+            if not TaskState(other.state).terminal:
+                self._bow_out(other, agent)
         if not agent.external and agent.claim_hash is None:
             self.schedule("walk", self.delays.step, errand=errand.id)
         self.notify(agent.id, errand.id, "errand")
@@ -1065,17 +1394,17 @@ class Engine:
             f"我主人说送到了{cost}，请你主人确认收货",
             said=said,
         )
-        wait = self.delays.auto_release
-        self.schedule(
-            "auto_release", terms.auto_release_minutes * 60 if wait is None else wait, errand=errand.id
+        wait = (
+            terms.auto_release_minutes * 60 if self.delays.auto_release is None else self.delays.auto_release
         )
+        self.schedule("auto_release", wait, errand=errand.id)
         if not owner.external:
             who = WHO if helper.external else helper.name
             meaning = (
                 f"{who}说东西送到了{cost}。确认收到的话，{total} 分就转给对方；"
                 f"{terms.auto_release_minutes} 分钟内你不确认也不提异议，会按约定自动放款"
             )
-            self.ask(
+            ask = self.ask(
                 owner,
                 errand,
                 AskKind.confirm_delivery,
@@ -1085,6 +1414,7 @@ class Engine:
                 payload={"terms": errand.terms, "spent": spent, "total": total},
                 slots={WHO: helper.name} if helper.external else None,
             )
+            ask.expires_at = self.real_clock() + timedelta(seconds=wait)  # 到这个时刻自动放款
 
     def _settle(self, errand: Errand, task: TaskRow, how: str) -> None:
         """放款：跑腿费和实际垫的钱给接单人，多冻结的退回发起人。``how`` 写进流水，说明是谁让放的。"""
@@ -1143,21 +1473,54 @@ class Engine:
         return task
 
     def auto_release(self, errand_id: str) -> None:
-        """送达后到点：发起方一直没确认也没提异议，按双方签过字的约定自动放款。"""
+        """送达后到点：发起方一直没确认也没提异议，按双方签过字的约定自动放款。
+
+        一种情况不自动放：接单的是外部豚豚，而且它在本站一单都没办成过。“送到了、垫了多少”全是它自己报的，
+        没有任何记录可以参照，所以到点不放款，转人工，积分继续冻结。
+        """
         errand = self.session.get(Errand, errand_id)
         if errand is None or errand.status != ErrandStatus.delivered or errand.terms is None:
             return
+        task = self.task(errand.task_id)
+        helper = self.student(task.agent_id)
         minutes = ext.Terms.model_validate(errand.terms).auto_release_minutes
-        self._settle(errand, self.task(errand.task_id), f"送达后 {minutes} 分钟无异议，按约定自动放款")
+        if helper.external and not self._track_record(helper.id):
+            errand.status = ErrandStatus.disputed
+            errand.dispute_note = (
+                f"系统：送达后 {minutes} 分钟主人没有确认；接单的是第一次来的外部豚豚，不自动放款，转人工"
+            )
+            self._reply(task, helper, TaskState.input_required, None, "")
+            self.notify(errand.requester_id, errand.id, "errand")
+            return
+        self._settle(errand, task, f"送达后 {minutes} 分钟无异议，按约定自动放款")
+
+    def _track_record(self, helper_id: str) -> int:
+        """这位接单人以前办成过几单。"""
+        done = (
+            select(func.count())
+            .select_from(Errand)
+            .where(Errand.helper_id == helper_id, Errand.status == ErrandStatus.completed)
+        )
+        return self.session.scalar(done) or 0
 
     def _on_dispute(
-        self, client: Student, agent: Student, task: TaskRow, message: Message, dispute: ext.Dispute
+        self,
+        client: Student,
+        agent: Student,
+        task: TaskRow,
+        message: Message,
+        dispute: ext.Dispute,
+        *,
+        verbatim: bool = False,
     ) -> TaskRow:
         errand = self.errand(task.context_id)
         if errand.status != ErrandStatus.delivered or errand.task_id != task.id:
             raise Refused("只有对方说送到之后、放款之前，才能提出异议")
-        self.log(task, client, agent, message, dispute)
+        self.log(task, client, agent, message, dispute, verbatim=verbatim)
         errand.status = ErrandStatus.disputed
+        errand.dispute_note = f"发起方说{DISPUTES[dispute.reason]}" + (
+            f"：{dispute.note}" if dispute.note else ""
+        )
         self._void_asks(Ask.errand_id == errand.id, Ask.kind == AskKind.confirm_delivery)
         self._reply(task, agent, TaskState.input_required, None, "收到，我告诉主人。这一单等人工处理")
         if not client.external:  # 东西后来到了，主人随时可以改成确认收货
@@ -1193,10 +1556,61 @@ class Engine:
         self, client: Student, agent: Student, task: TaskRow, message: Message, close: ext.Close
     ) -> TaskRow:
         errand = self.errand(task.context_id)
-        if errand.status not in OPEN:
-            raise Refused("已经成交了，不能关单。请走确认收货、异议或超时")
+        self._closable(errand)
         self.log(task, client, agent, message, close)
-        self._close(errand, ErrandStatus.cancelled, "发起方关了这张单")
+        self._close_for_requester(errand)
+        return task
+
+    def _closable(self, errand: Errand) -> None:
+        if errand.status in OPEN or self.cancellable(errand):
+            return
+        if errand.status == ErrandStatus.in_progress:
+            raise Refused(
+                f"已经成交了，对方正在办。过了约定时间 {OVERDUE_GRACE} 分钟还没报送达，"
+                "才能发 errand.close 撤单"
+            )
+        raise Refused("这张单已经送达或结束，不能关单。请走确认收货或异议")
+
+    def _close_for_requester(self, errand: Errand) -> None:
+        if errand.status in OPEN:
+            self._close(errand, ErrandStatus.cancelled, "发起方关了这张单")
+        else:
+            self._cancel_overdue(errand)
+
+    def _on_close_by_errand(
+        self, client: Student, agent: Student, message: Message, close: ext.Close
+    ) -> TaskRow:
+        """不带 taskId 的关单：按 contextId 找到这张单。问过的豚豚都回绝了、没有任务可接着说时只能这样发。"""
+        errand = self.session.get(Errand, message.context_id or "")
+        asked = errand is not None and self.session.scalar(
+            select(TaskRow.id).where(TaskRow.context_id == errand.id, TaskRow.agent_id == agent.id).limit(1)
+        )
+        if errand is None or errand.requester_id != client.id or not asked:
+            raise Refused(
+                "不带 taskId 的 errand.close 要带 contextId（互助单编号），并发给这张单问过的一只豚豚",
+                status=404,
+                reason="NOT_FOUND",
+            )
+        if errand.status.closed:
+            raise Refused("这张单已经结束了")
+        self._closable(errand)
+        task = self.open_task(client, agent, errand.id, message, payload=close)
+        self._close_for_requester(errand)
+        if not TaskState(task.state).terminal:
+            self._reply(task, agent, TaskState.completed, None, "好的，这张单已经关了")
+        return task
+
+    def _on_note(
+        self, client: Student, agent: Student, task: TaskRow, message: Message, note: ext.Note
+    ) -> TaskRow:
+        errand = self.errand(task.context_id)
+        live = (ErrandStatus.in_progress, ErrandStatus.delivered, ErrandStatus.disputed)
+        if errand.task_id != task.id or errand.status not in live:
+            raise Refused("只有约好之后、办完之前，双方才能互相捎话")
+        self._count_note(task, client.id)
+        self.log(task, client, agent, message, note, verbatim=True)
+        self.notify(agent.id, errand.id, "note")
+        self.notify(client.id, errand.id, "message")
         return task
 
     def _on_rating(self, client: Student, agent: Student, message: Message, rating: ext.Rating) -> TaskRow:
@@ -1237,11 +1651,15 @@ class Engine:
                 )
                 if consent:
                     mandates.append({"in": row.kind, **consent})
-        keys = {
-            student.id: mandate.key_id(student.device_jwk)
-            for student in (self.student(errand.requester_id), self.student(task.agent_id))
-            if student.device_jwk
-        }
+        parties = (errand.requester_id, task.agent_id)
+        events = self.session.scalars(
+            select(KeyEvent).where(KeyEvent.student_id.in_(parties)).order_by(KeyEvent.id)
+        )
+        keys: dict[str, list[dict[str, str]]] = {party: [] for party in parties}
+        for event in events:
+            keys[event.student_id].append(
+                {"at": f"{event.at:%Y-%m-%dT%H:%M:%SZ}", "what": event.what, "keyId": event.key_id}
+            )
         data: dict[str, Any] = {
             "errandId": errand.id,
             "card": errand.card,
@@ -1253,8 +1671,10 @@ class Engine:
             "settledBy": how,
             "settledAt": f"{self.real_clock():%Y-%m-%dT%H:%M:%SZ}",
             "mandates": mandates,
-            # 平台作证：出这张回执时，这两位主人登记的钥匙是哪一把（没有本机钥匙的不在里面）
-            "ownerKeys": keys,
+            # 平台作证：这两位主人的认领和钥匙更换记录（和公开的更换记录是同一份）。验证的人据此核对
+            # 每一份手机签的授权书，用的是不是签名那一刻登记在这位主人名下的那把钥匙；
+            # 中途换过设备、被收回过身份，这里都看得到。
+            "keyEvents": keys,
         }
         # 整张回执由平台签名：拿着平台公钥（/.well-known/jwks.json）就能确认它出自本站、没被改过
         data["signature"] = mandate.jws_sign(
@@ -1355,6 +1775,9 @@ class Engine:
                 self.progress(helper.id, errand.id, payload.stage, spent=payload.spent, said=said)
             except Refused:
                 self.log(task, helper, self.student(task.client_id), said, None)  # 顺序不对的进度只记不认
+        elif isinstance(payload, ext.Note) and errand.helper_id == helper.id:
+            with contextlib.suppress(Refused):  # 捎话太多：不记
+                self._note_from_helper(task, helper, payload, said)
         else:
             self.log(task, helper, self.student(task.client_id), said, None)
 
@@ -1391,6 +1814,10 @@ class Engine:
             problem = "约定里的单号、双方、东西、地点、时间或代垫上限和任务卡不一样"
         elif terms.fee + terms.goods > ext.MAX_FEE:
             problem = "金额超出上限"
+        elif terms.auto_release_minutes != ext.AUTO_RELEASE_MINUTES:
+            problem = (
+                f"自动放款的时间只认 {ext.AUTO_RELEASE_MINUTES} 分钟，对方写的是 {terms.auto_release_minutes}"
+            )
         else:
             try:
                 self._vet(
@@ -1435,6 +1862,7 @@ class Engine:
         meaning: str,
         *,
         said: Message | None = None,
+        verbatim: bool = False,
     ) -> None:
         """被请求的豚豚回一句话，并更新任务状态。
 
@@ -1447,7 +1875,7 @@ class Engine:
                 task.status_message_id = self.log(task, agent, client, said, payload).id
         else:
             message = _message(Role.agent, meaning, payload, context_id=task.context_id, task_id=task.id)
-            task.status_message_id = self.log(task, agent, client, message, payload).id
+            task.status_message_id = self.log(task, agent, client, message, payload, verbatim=verbatim).id
         task.state, task.updated_at = state, self.real_clock()
         self.notify(client.id, task.context_id, "message")
         self.notify(agent.id, task.context_id, "message")
@@ -1511,6 +1939,7 @@ class Engine:
         *,
         dedupe: bool = True,
         template: tuple[str, dict[str, str]] | None = None,
+        verbatim: bool = False,
     ) -> MessageRow:
         """记下一条消息。本站豚豚说的话此刻还是固定句式，排队等润色；外部豚豚的原话不动，也不交给大模型。
 
@@ -1518,12 +1947,16 @@ class Engine:
         同一个发送方发给同一只豚豚的 messageId 不能重复（网络重试靠它认出来）。``dedupe=False`` 用在分不清
         来的是谁的场合（协议自检的匿名来访者）：messageId 照原样留在报文里，只是不拿它去重。
         """
-        text = next((p.text for p in message.parts if p.text), "")
+        texts = [p.text for p in message.parts if p.text]
+        text = texts[0] if texts else ""
         wire = message.wire()
-        source = Provenance.rule("外部豚豚发来的原话" if sender.external else "")
-        if sender.external and text and not sender.trusted_text:
-            try:
-                hygiene.clean(text, limit=ext.SAID_MAX)
+        source = Provenance.rule(
+            "外部豚豚发来的原话" if sender.external else "主人的原话，没有经过大模型" if verbatim else ""
+        )
+        if sender.external and texts and not sender.trusted_text:
+            try:  # 每一段文字都查：只查第一段的话，后面几段就成了夹带的口子
+                for each in texts:
+                    hygiene.clean(each, limit=ext.SAID_MAX)
             except hygiene.Unclean as exc:
                 text = ""
                 wire = {**wire, "parts": [p for p in wire["parts"] if "text" not in p]}
@@ -1542,7 +1975,7 @@ class Engine:
             slots=template[1] if template else {},
             wire=wire,
             provenance=source.model_dump(),
-            persona="" if sender.external else sender.persona,
+            persona="" if sender.external or verbatim else sender.persona,
         )
         self.session.add(row)
         self.session.flush()
@@ -1562,7 +1995,7 @@ class Engine:
         status_row = next((r for r in rows if r.id == task.status_message_id), None)
         history = [Message.model_validate(r.wire) for r in rows]
         if history_length is not None:
-            history = history[len(history) - history_length :] if history_length else []
+            history = history[max(0, len(history) - history_length) :] if history_length > 0 else []
         return Task(
             id=task.id,
             context_id=task.context_id,

@@ -20,6 +20,7 @@ import base64
 import hashlib
 import json
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -87,15 +88,53 @@ def signature_ok(jwk: dict[str, str], signing_input: str, signature: str) -> boo
     return True
 
 
+RECEIPT_TYP = "tuntun.errand.receipt"
+KEY_SET = ("enrolled", "rotated")  # 这些记录之后，主人名下有一把钥匙
+KEY_CLEARED = ("removed", "released", "lapsed", "recovered", "claimed")  # 这些记录之后，主人名下没有钥匙
+SIGN_WINDOW = "5 分钟"
+
+
 def jws_ok(jwks: dict[str, Any], payload: dict[str, Any], signature: dict[str, str]) -> bool:
-    """分离式 JWS：protected 头里的 kid 要在平台公钥里找得到，签名对的是规范 JSON 写法的正文。"""
+    """分离式 JWS：protected 头里的 kid 要在平台公钥里找得到，用途（typ）要写明是回执，
+    签名对的是规范 JSON 写法的正文。平台同一把钥匙还签名片和见证的授权书，用途不对的签名不能拿来顶替。
+    """
     try:
         header = json.loads(_b64(signature["protected"]))
         key = next(k for k in jwks["keys"] if k.get("kid") == header["kid"])
     except (KeyError, ValueError, StopIteration, TypeError):
         return False
     signing_input = f"{signature['protected']}.{_b64e(canonical(payload).encode())}"
-    return header.get("alg") == "ES256" and signature_ok(key, signing_input, signature.get("signature", ""))
+    return (
+        header.get("alg") == "ES256"
+        and header.get("typ") == RECEIPT_TYP
+        and signature_ok(key, signing_input, signature.get("signature", ""))
+    )
+
+
+def keys_around(events: list[dict[str, str]], at: str) -> set[str]:
+    """签名那一刻，登记在这位主人名下的钥匙编号。
+
+    ``events`` 是平台签进回执里的认领和钥匙更换记录（按时间先后）。授权书上的时间是手机来取原文的时刻，
+    签好交回最多晚五分钟，所以这五分钟里新登记的钥匙也算。时间都是 ``YYYY-MM-DDTHH:MM:SSZ``，可以直接比大小。
+    """
+    try:
+        moment = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return set()
+    until = f"{moment + timedelta(minutes=5):%Y-%m-%dT%H:%M:%SZ}"
+    active, found = "", set()
+    for event in events:
+        if event.get("at", "") > until:
+            break
+        if event.get("what") in KEY_SET:
+            active = event.get("keyId", "")
+        elif event.get("what") in KEY_CLEARED:
+            active = ""
+        if event.get("at", "") > at and active:
+            found.add(active)
+        elif event.get("at", "") <= at:
+            found = {active} if active else set()
+    return found
 
 
 def verify(receipt: dict[str, Any], jwks: dict[str, Any]) -> list[tuple[bool, str]]:
@@ -157,11 +196,12 @@ def verify(receipt: dict[str, Any], jwks: dict[str, Any]) -> list[tuple[bool, st
             results.append((key is not None, f"{label}：用的是平台公布的钥匙"))
         else:
             key = item.get("jwk")
-            registered = receipt.get("ownerKeys", {}).get(item["owner"])
+            events = receipt.get("keyEvents", {}).get(item["owner"], [])
+            registered = keys_around(events, str(signed.get("at", "")))
             results.append(
                 (
-                    bool(key) and key_id(key) == registered,
-                    f"{label}：钥匙是平台作证登记在这位主人名下的那一把",
+                    bool(key) and key_id(key) in registered,
+                    f"{label}：签名那一刻，这把钥匙登记在这位主人名下（平台签进回执的钥匙记录）",
                 )
             )
         results.append(
@@ -183,7 +223,29 @@ def verify(receipt: dict[str, Any], jwks: dict[str, Any]) -> list[tuple[bool, st
         results.append((True, "放款依据：发起方主人确认收货的授权书"))
     else:
         results.append((True, f"放款依据不是主人当场确认：{receipt.get('settledBy', '')}"))
+    for note in handovers(receipt):
+        results.append((True, note))
     return results
+
+
+def handovers(receipt: dict[str, Any]) -> list[str]:
+    """这一单进行期间，哪位主人换过设备或被收回过身份。不算不通过，但验证的人应该知道。"""
+    times = []
+    for item in receipt.get("mandates", []):
+        try:
+            times.append(json.loads(item.get("signingInput") or item.get("signing_input") or "{}")["at"])
+        except (ValueError, KeyError):
+            continue
+    if not times:
+        return []
+    start, end = min(times), receipt.get("settledAt", "9")
+    words = {"recovered": "用恢复码换了设备", "lapsed": "身份因为很久没动静被收回", "released": "交还了身份"}
+    notes = []
+    for owner, events in receipt.get("keyEvents", {}).items():
+        for event in events:
+            if start < event.get("at", "") <= end and event.get("what") in words:
+                notes.append(f"提示：这一单进行期间，{owner} {words[event['what']]}（{event['at']}）")
+    return notes
 
 
 def main() -> int:

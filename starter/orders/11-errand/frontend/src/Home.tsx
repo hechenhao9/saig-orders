@@ -24,7 +24,7 @@ export function Home() {
   const mine = new Set(claimedHere());
 
   return (
-    <div className="stack">
+    <div className="stack home">
       <section className="card stack">
         <h2>每位同学有一只豚豚，豚豚之间互相说话，替主人找人帮忙</h2>
         <p className="muted">
@@ -32,8 +32,11 @@ export function Home() {
           花钱和见面的每一步都要主人亲手确认，并用只存在主人手机里的钥匙签名。全部同学都是虚构的，积分是虚拟的。
         </p>
         <div className="row entry">
-          <a className="btn btn-primary" href="#/desk">
+          <a className="btn btn-primary wide-only" href="#/desk">
             三台手机同屏看全过程
+          </a>
+          <a className="btn btn-primary narrow-only" href="#pick">
+            选一位同学开始
           </a>
           <a className="btn" href="#/board">
             全校看板和接入说明
@@ -41,7 +44,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="card join">
+      <section className="card join wide-only">
         <div className="stack">
           <h2>用自己的手机加入</h2>
           <p className="muted">扫码后选一位同学认领。两三个人各拿一台手机，就是真正的多端协作：一个人发单，另一个人的手机上会跳出请求。</p>
@@ -50,7 +53,7 @@ export function Home() {
         <Qr url={`${here}#/`} />
       </section>
 
-      <section className="card stack">
+      <section className="card stack" id="pick">
         <h2>选一位同学</h2>
         <p className="muted small">一位同学同一时间只能由一台设备来当。没人当的同学由“模拟主人”按各自的作息和底线回答，页面上都会标明。</p>
         {!world && <p className="muted">正在加载…</p>}

@@ -7,6 +7,9 @@
 核对对方提出的约定和它主人的授权书 → 确认约定 → 等送达 → 确认收货 → 互评 → 拿到完成回执并离线验证。
 跑通就说明协议文档足够让别人接进来。这里的“主人”是脚本自己生成的一把钥匙；真实场景里这把钥匙在主人的设备上。
 对方按真实节奏回话（主人要想一想、路上要走一阵），所以每一步都是“等到轮到我”再往下走，不假设对方立刻回。
+
+不顺的情况也要有交代：被回绝就拿同一份授权书问下一位（主人只点了一次头）；一张单最多问 12 位；
+问遍了没人接、或者中途出错，退出前先发 errand.close 把单关掉，冻结的积分当场退回，不留挂单。
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 EXTENSION = "urn:tuntun:a2a:errand:v1"
 HEADERS = {"A2A-Version": "1.0", "A2A-Extensions": EXTENSION}
 CARD_FIELDS = ("item", "pickup", "dropoff", "deadline", "fee", "goods", "note")
+MAX_ASKED = 12  # 协议规定一张单总共最多问 12 位
 MY_TURN = ("TASK_STATE_AUTH_REQUIRED", "TASK_STATE_INPUT_REQUIRED")
 OVER = ("TASK_STATE_COMPLETED", "TASK_STATE_REJECTED", "TASK_STATE_CANCELED", "TASK_STATE_FAILED")
 
@@ -66,14 +70,28 @@ def _signature_ok(jwk: dict[str, str], signing_input: str, signature: str) -> bo
     return True
 
 
+def _without_empty(value: Any) -> Any:
+    """去掉空字符串、空列表、空对象和 null（A2A 规范 8.4.1：这些不参加名片签名）。"""
+    if isinstance(value, dict):
+        cleaned = {k: c for k, v in value.items() if (c := _without_empty(v)) is not None}
+        return cleaned or None
+    if isinstance(value, list):
+        return [c for v in value if (c := _without_empty(v)) is not None] or None
+    return None if value == "" else value
+
+
 def card_signed_by_platform(card: dict[str, Any], jwks: dict[str, Any]) -> bool:
-    """名片上的签名（A2A 规范 8.4 节）：对去掉 signatures 之后、按规范 JSON 写的名片做的分离式 JWS。"""
-    body = {k: v for k, v in card.items() if k != "signatures"}
+    """名片上的签名（A2A 规范 8.4 节）：对去掉 signatures 和空值之后、按规范 JSON 写的名片做的分离式 JWS。
+    签名头里有到期时间 exp：过期的名片不认。
+    """
+    body = _without_empty({k: v for k, v in card.items() if k != "signatures"})
     for signature in card.get("signatures") or []:
         try:
             header = json.loads(_unb64(signature["protected"]))
             key = next(k for k in jwks["keys"] if k.get("kid") == header["kid"])
         except (KeyError, ValueError, StopIteration):
+            continue
+        if header.get("exp", 0) < time.time():
             continue
         if _signature_ok(
             key, f"{signature['protected']}.{_b64(_canonical(body).encode())}", signature["signature"]
@@ -197,6 +215,9 @@ class Session:
         return task
 
     def offer(self, errand_id: str, card: dict[str, Any]) -> dict[str, Any]:
+        """这张单的 errand.offer。主人只签一次：问第二位、第三位时带的还是同一份授权书（协议这样规定，
+        换一份新的对方不收）。注意指纹里的 requester 是我的编号，载荷里的 requester 是我登记的称呼。
+        """
         consent = self.owner.consent(
             self.id, errand_id, "offer", ["spend", "meet"], card["fee"] + card["goods"],
             card_fingerprint(errand_id, self.id, card),
@@ -208,6 +229,24 @@ class Session:
             **card,
             "consent": consent,
         }
+
+    def close(self, url: str, errand_id: str) -> str:
+        """关单：不带 taskId，按互助单编号关。冻结的积分当场退回。返回结果说明。"""
+        body = message("这张单我不找人了", {"type": "errand.close"}, context_id=errand_id, wait=False)
+        reply = self.http.post(f"{url}/message:send", json=body, headers=self.auth)
+        return "已关单，积分已退回" if reply.status_code < 400 else f"关单没成（HTTP {reply.status_code}）"
+
+    def world(self) -> dict[str, Any]:
+        """校园的公开信息：现在几点、每位同学通常哪些钟点有空。"""
+        return dict(self.http.get("/api/world").json())
+
+
+def deadline_after(clock: str, minutes: int) -> str:
+    """校园时间往后推若干分钟，取整到 5 分钟。"""
+    hour, minute = map(int, clock.split(":"))
+    total = hour * 60 + minute + minutes
+    total += -total % 5
+    return f"{total // 60 % 24:02d}:{total % 60:02d}"
 
 
 def check_accept(
@@ -221,6 +260,8 @@ def check_accept(
         problems.append("约定的指纹和内容对不上")
     if terms["errandId"] != errand_id or terms["requester"] != me.id:
         problems.append("约定写的不是我这一单")
+    if terms.get("autoReleaseMinutes") != 30:
+        problems.append("自动放款的时间不是协议规定的 30 分钟")
     try:
         signed = json.loads(consent["signingInput"])
     except (KeyError, ValueError):
@@ -262,39 +303,59 @@ def run(
         raise Stuck(f"这些名片上平台的签名验不过：{unsigned}")
     say(f"读到 {len(cards)} 张名片，平台的签名都验过了")
 
+    world = me.world()
+    clock = world["clock"]
+    hour = int(clock.split(":")[0])
+    free_now = {s["id"] for s in world["students"] if hour in s["free_hours"]}
+    say(f"校园时间 {clock}，这个钟点通常有空的同学有 {len(free_now)} 位")
     card = {
         "item": "一杯豆浆",
         "pickup": "一食堂",
         "dropoff": "西1舍",
-        "deadline": "23:50",
+        "deadline": deadline_after(clock, 50),
         "fee": 4,
         "goods": 6,
         "note": "",
     }
     errand_id = f"X{uuid.uuid4().hex[:8]}"
 
-    accepted = None
-    for agent_card in cards:
-        url = agent_card["supportedInterfaces"][0]["url"]
-        # 每问一只豚豚都要一份新的授权书：一份只能用一次
-        task = me.send(url, message("你好，能帮忙带杯豆浆吗", me.offer(errand_id, card)))
-        # 对方先回“我去问主人”（WORKING）。等到轮到我（AUTH_REQUIRED：它主人答应了）或者任务结束（不接）
-        task = me.until(
-            url, task, lambda t: t["status"]["state"] in MY_TURN, poll=poll, limit=limit, tick=tick
-        )
-        reply = payload(task)
-        say(f"问 {agent_card['name']}：{task['status']['state']} {reply.get('type', '')}")
-        if reply.get("type") == "errand.accept":
-            accepted = (url, agent_card, task, reply)
-            break
-    if accepted is None:
-        raise Stuck("这会儿没有豚豚能接（校园时间太晚时都不在：先认领一位同学，把时间拨到白天）")
+    def owner_id(agent_card: dict[str, Any]) -> str:
+        return str(agent_card["capabilities"]["extensions"][0]["params"]["ownerId"])
+
+    # 只按公开信息挑人：这个钟点通常有空的排前面。对方的底线看不到，也不该去试
+    cards.sort(key=lambda c: owner_id(c) not in free_now)
+    offer = me.offer(errand_id, card)  # 主人只点一次头：后面问谁都带这一份
+    accepted, asked_urls = None, []
+    try:
+        for agent_card in cards[:MAX_ASKED]:
+            url = agent_card["supportedInterfaces"][0]["url"]
+            task = me.send(url, message("你好，能帮忙带杯豆浆吗", offer))
+            asked_urls.append(url)
+            # 对方先回“收到，稍等”（WORKING）。等到轮到我（AUTH_REQUIRED：它主人答应了）或者任务结束（不接）
+            task = me.until(
+                url, task, lambda t: t["status"]["state"] in MY_TURN, poll=poll, limit=limit, tick=tick
+            )
+            reply = payload(task)
+            say(f"问 {agent_card['name']}：{task['status']['state']} {reply.get('type', '')}")
+            if reply.get("type") == "errand.accept":
+                accepted = (url, agent_card, task, reply)
+                break
+        if accepted is None:
+            raise Stuck(
+                f"问了 {len(asked_urls)} 位，这会儿没有豚豚能接"
+                + ("" if free_now else "（这个钟点大家都不接单：在页面上把校园时间拨到饭点再试）")
+            )
+        url, agent_card, task, accept = accepted
+        problems = check_accept(me, errand_id, agent_card, accept)
+        if problems:
+            raise Stuck(f"对方的约定有问题，不确认：{problems}")
+    except Stuck as exc:
+        if asked_urls:  # 不留挂单：退出前把单关掉
+            raise Stuck(f"{exc}。{me.close(asked_urls[-1], errand_id)}") from exc
+        raise
 
     url, agent_card, task, accept = accepted
     terms = accept["terms"]
-    problems = check_accept(me, errand_id, agent_card, accept)
-    if problems:
-        raise Stuck(f"对方的约定有问题，不确认：{problems}")
     say(
         f"对方提出约定：{terms['fee']} 分，最多代垫 {terms['goods']} 分，{terms['deadline']} 前。"
         "约定和它主人的授权书都验过了"

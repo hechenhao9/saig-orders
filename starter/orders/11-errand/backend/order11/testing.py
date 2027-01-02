@@ -58,12 +58,13 @@ class Phone:
     student: str
     session: str = ""
     key: str = ""  # 本机私钥（PEM）；空表示没登记钥匙，同意由平台见证
+    recovery: str = ""  # 恢复码：认领时只给一次
 
     @classmethod
-    def claim(cls, http: Any, student: str, *, with_key: bool = False) -> Phone:
-        reply = http.post(f"/api/students/{student}/claim")
+    def claim(cls, http: Any, student: str, *, with_key: bool = False, recovery: str = "") -> Phone:
+        reply = http.post(f"/api/students/{student}/claim", json={"recovery": recovery})
         assert reply.status_code == 200, reply.text
-        phone = cls(http, student, reply.json()["session"])
+        phone = cls(http, student, reply.json()["session"], recovery=reply.json()["recovery"])
         if with_key:
             phone.key = mandate.new_private_key()
             phone.put("/api/me/key", {"jwk": mandate.public_jwk(phone.key)})
